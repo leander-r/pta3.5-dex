@@ -1,7 +1,7 @@
 // ============================================================
 // PokemonCard Component Tests (focused subset)
 // ============================================================
-// PokemonCard is ~2500 lines covering many editor panels; this file does not
+// PokemonCard's editor spans several tab files; this file does not
 // attempt exhaustive coverage. It focuses on: collapsed-tile rendering,
 // expand-to-edit, the Stats/Moves tab readouts, and a regression test for
 // a real bug found while writing these tests (see below).
@@ -10,14 +10,17 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import PokemonCard from '../PokemonCard.jsx';
-import { useGameData, useModal, usePokemonContext, useUI } from '../../../contexts/index.js';
+import { useGameData, usePokedex, useModal, useConfirmModal, useDetailModal, usePokemonContext, useHelp } from '../../../contexts/index.js';
 import { MAX_TOTAL_MOVES } from '../../../data/constants.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useGameData: vi.fn(),
+    usePokedex: vi.fn(),
     useModal: vi.fn(),
+    useConfirmModal: vi.fn(),
+    useDetailModal: vi.fn(),
     usePokemonContext: vi.fn(),
-    useUI: vi.fn(),
+    useHelp: vi.fn(),
 }));
 
 const GAME_DATA = { natures: { Hardy: {} }, items: {}, moves: {} };
@@ -38,20 +41,20 @@ const BASE_POKEMON = {
 let updatePokemon, restorePokemon, deletePokemon, setEditing, applySpeciesToPokemon;
 
 function renderCard({ pokedex = [], ...props } = {}) {
-    useGameData.mockReturnValue({
-        pokedex, pokedexLoading: false, GAME_DATA,
-        customSpecies: [], setCustomSpecies: vi.fn(), customMoves: [],
-    });
+    useGameData.mockReturnValue({ GAME_DATA, customMoves: [] });
+    usePokedex.mockReturnValue({ pokedex, pokedexLoading: false, customSpecies: [], setCustomSpecies: vi.fn() });
+    useConfirmModal.mockReturnValue({ showConfirm: vi.fn() });
+    useDetailModal.mockReturnValue({ showDetail: vi.fn() });
     useModal.mockReturnValue({
-        showDetail: vi.fn(), setShowCustomSpeciesModal: vi.fn(), setEditingCustomSpeciesId: vi.fn(),
-        setShowMoveLearnModal: vi.fn(), setMoveLearnData: vi.fn(), showConfirm: vi.fn(), openCustomMoveModal: vi.fn(),
+        setShowCustomSpeciesModal: vi.fn(), setEditingCustomSpeciesId: vi.fn(),
+        setShowMoveLearnModal: vi.fn(), setMoveLearnData: vi.fn(), openCustomMoveModal: vi.fn(),
     });
     applySpeciesToPokemon = vi.fn();
     usePokemonContext.mockReturnValue({
         getEvolutionOptions: () => ({ canEvolve: [], canDevolve: null }),
         applySpeciesToPokemon,
     });
-    useUI.mockReturnValue({ showHelp: vi.fn() });
+    useHelp.mockReturnValue({ showHelp: vi.fn() });
 
     updatePokemon = vi.fn();
     restorePokemon = vi.fn();
@@ -139,7 +142,7 @@ describe('expanded / editing view', () => {
 
     // Regression test: the Info tab's inline species-search dropdown used to
     // reimplement species/ability/move application itself instead of delegating to
-    // PokemonContext.applySpeciesToPokemon (the function RegionalFormModal uses) — and
+    // PokemonContext.applySpeciesToPokemon — and
     // had diverged: it never set pokemon.ability (the field actually rendered
     // elsewhere), only an unused pokemon.abilities/availableAbilities shape. Pin that
     // picking a species from this dropdown now goes through the one real code path.

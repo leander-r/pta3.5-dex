@@ -5,8 +5,7 @@
 // daily bonus tracking.
 
 import React, { useState, useMemo } from 'react';
-import { useTrainerContext, useModal, useUI, useData } from '../../contexts/index.js';
-import { useGameData } from '../../contexts/GameDataContext.jsx';
+import { useDetailModal, useHelp, useGameData, useTrainerContext, useData } from '../../contexts/index.js';
 
 const TYPE_COLORS = {
     armor:     '#546e7a',
@@ -31,8 +30,8 @@ const TrainerEquipment = () => {
     const { trainer, equipItem, unequipItem, markBonusUsed, resetDailyBonus } = useTrainerContext();
     const { GAME_DATA } = useGameData();
     const { inventory } = useData();
-    const { showDetail } = useModal();
-    const { showHelp } = useUI();
+    const { showDetail } = useDetailModal();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
     const [quickEquipValue, setQuickEquipValue] = useState('');
 

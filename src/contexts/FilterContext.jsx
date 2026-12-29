@@ -5,7 +5,7 @@
 // and AbilitiesSection. Isolated so filter changes don't
 // re-render the rest of the app.
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useMemo } from 'react';
 
 const FilterContext = createContext(null);
 
@@ -32,22 +32,14 @@ export const FilterProvider = ({ children }) => {
         sortDir: 'asc'
     });
 
-    const [moveSearchQuery, setMoveSearchQuery] = useState('');
-    const [moveTypeFilter, setMoveTypeFilter] = useState('all');
-    const [moveCategoryFilter, setMoveCategoryFilter] = useState('all');
-
-    const value = {
+    const value = useMemo(() => ({
         movesFilter,
         setMovesFilter,
         abilitiesFilter,
-        setAbilitiesFilter,
-        moveSearchQuery,
-        setMoveSearchQuery,
-        moveTypeFilter,
-        setMoveTypeFilter,
-        moveCategoryFilter,
-        setMoveCategoryFilter
-    };
+        setAbilitiesFilter
+    }), [
+        movesFilter, setMovesFilter, abilitiesFilter, setAbilitiesFilter
+    ]);
 
     return (
         <FilterContext.Provider value={value}>

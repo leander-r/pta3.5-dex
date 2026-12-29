@@ -99,24 +99,6 @@ export const TABS = {
 };
 
 /**
- * Reference sub-tab identifiers
- */
-export const REFERENCE_TABS = {
-    TYPES: 'types',
-    MOVES: 'moves',
-    ABILITIES: 'abilities',
-    FEATURES: 'features'
-};
-
-/**
- * Pokemon view modes
- */
-export const POKEMON_VIEW = {
-    PARTY: 'party',
-    RESERVE: 'reserve'
-};
-
-/**
  * Maximum feature drops (swap a gained feature for +1 stat) per trainer career
  */
 export const MAX_FEATURE_DROPS = 4;

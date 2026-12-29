@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -14,8 +14,8 @@ import toast from '../../utils/toast.js';
 const TrainerClasses = () => {
     const { trainer, setTrainer } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
     // PTA3 class unlock levels: 1 at Lv1, 2 at Lv3, 3 at Lv7, 4 at Lv11
     const maxClasses = trainer.level < 3 ? 1 : trainer.level < 7 ? 2 : trainer.level < 11 ? 3 : 4;
     const currentClasses = trainer.classes || [];
@@ -294,7 +294,6 @@ const TrainerClasses = () => {
                         const clsLevel = classLevels[cls] ?? trainer.level;
                         const isPrimary = cls === (trainer.primaryBaseClass || currentClasses[0]);
                         const isSecondary = (trainer.secondaryBaseClasses || []).includes(cls);
-                        const isBase = GAME_DATA.trainerClasses?.[cls]?.type === 'base';
                         const badgeLabel = isPrimary ? 'Primary' : isSecondary ? 'Secondary' : 'Adv';
                         const accentColor = isPrimary ? '#f5a623' : isSecondary ? '#4caf50' : '#667eea';
                         const bg = isPrimary

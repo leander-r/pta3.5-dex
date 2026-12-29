@@ -9,7 +9,7 @@ import React, { useMemo, useState } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { addItemToInventory } from '../../utils/inventoryUtils.js';
-import { useGameData, useModal, useTrainerContext, useData, useUI } from '../../contexts/index.js';
+import { usePokedex, useConfirmModal, useUI, useModal, useGameData, useTrainerContext, useData } from '../../contexts/index.js';
 import CustomItemModal from '../modals/CustomItemModal.jsx';
 
 const ACTION_BTN = {
@@ -74,8 +74,10 @@ const SectionHeading = ({ children, count, onCreate, createLabel, createDisabled
  * custom move), DataContext for inventory, UIContext to jump to a Pokémon.
  */
 const CustomContentSection = () => {
-    const { customSpecies, setCustomSpecies, customMoves, setCustomMoves, customOrigins, setCustomOrigins } = useGameData();
-    const { showConfirm, setShowCustomSpeciesModal, setEditingCustomSpeciesId, openCustomMoveModal, setShowCustomOriginModal, setEditingCustomOriginId } = useModal();
+    const { customSpecies, setCustomSpecies } = usePokedex();
+    const { customMoves, setCustomMoves, customOrigins, setCustomOrigins } = useGameData();
+    const { showConfirm } = useConfirmModal();
+    const { setShowCustomSpeciesModal, setEditingCustomSpeciesId, openCustomMoveModal, setShowCustomOriginModal, setEditingCustomOriginId } = useModal();
     const { trainers, setActiveTrainerId } = useTrainerContext();
     const { inventory, setInventory } = useData();
     const { setActiveTab, setEditingPokemon } = useUI();

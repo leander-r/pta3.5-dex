@@ -3,7 +3,7 @@
 // ============================================================
 // Manages data persistence: save, load, import, export
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.js';
 import { getActualStats, calculatePokemonHP } from '../utils/dataUtils.js';
 import { copyToClipboard, getPokemonBadges } from '../utils/exportUtils.js';
@@ -14,8 +14,9 @@ import { readBackupHistory, pushBackup, dropOldestBackup } from '../utils/autoBa
 import { gameDataLoadPromise } from '../data/gameDataLoader.js';
 import { buildEmbed } from '../utils/discordEmbeds.js';
 import toast from '../utils/toast.js';
+import { useConfirmModal } from './ConfirmModalContext.jsx';
+import { usePokedex } from './PokedexContext.jsx';
 import { useUI } from './UIContext.jsx';
-import { useModal } from './ModalContext.jsx';
 import { useTrainerContext } from './TrainerContext.jsx';
 import { useGameData } from './GameDataContext.jsx';
 import {
@@ -56,9 +57,10 @@ export const useData = () => {
 
 export const DataProvider = ({ children }) => {
     const { triggerSaveIndicator } = useUI();
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { trainers, setTrainers, activeTrainerId, setActiveTrainerId } = useTrainerContext();
-    const { customSpecies, setCustomSpecies, customMoves, setCustomMoves, customOrigins, setCustomOrigins, GAME_DATA } = useGameData();
+    const { customSpecies, setCustomSpecies } = usePokedex();
+    const { customMoves, setCustomMoves, customOrigins, setCustomOrigins, GAME_DATA } = useGameData();
 
     // Inventory owned here; shared with PokemonProvider via useData()
     const [inventory, setInventory] = useState([]);
@@ -807,7 +809,7 @@ export const DataProvider = ({ children }) => {
         return () => clearInterval(autoSaveInterval);
     }, []);
 
-    const value = {
+    const value = useMemo(() => ({
         // Inventory State
         inventory,
         setInventory,
@@ -842,7 +844,12 @@ export const DataProvider = ({ children }) => {
         discordWebhook,
         setDiscordWebhook,
         sendToDiscord
-    };
+    }), [
+        inventory, setInventory, npcs, setNpcs, saveData, loadData, restoreAutoBackup,
+        loadDemoTrainer, exportAllData, exportSingleTrainer, importData, saveSlots, saveToSlot,
+        loadFromSlot, deleteSlot, renameSlot, exportTrainerText, exportPokemonText, exportTeamText,
+        copyToClipboard, discordWebhook, setDiscordWebhook, sendToDiscord
+    ]);
 
     return (
         <DataContext.Provider value={value}>

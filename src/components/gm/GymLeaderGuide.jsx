@@ -3,7 +3,7 @@
 // ============================================================
 
 import React from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { GYM_STAT_PASSIVES, GYM_ABILITY_PASSIVES, GYM_TRAINER_FEATURES, ELITE_STAT_PASSIVES, ELITE_ABILITY_PASSIVES, ELITE_TRAINER_FEATURES } from '../../data/gymPassives.js';
 
@@ -25,7 +25,7 @@ const PassiveRow = ({ name, effect, freq }) => (
 );
 
 const GymLeaderGuide = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 

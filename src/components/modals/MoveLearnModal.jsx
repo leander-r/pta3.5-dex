@@ -6,7 +6,7 @@
 
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
+import { useDetailModal, useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
 
 /**
  * MoveLearnModal - Modal for learning new moves (level-up or manual)
@@ -23,7 +23,8 @@ import { useModal, useGameData, usePokemonContext } from '../../contexts/index.j
  */
 const MoveLearnModal = () => {
     // Get from contexts
-    const { showDetail, showMoveLearnModal, setShowMoveLearnModal, moveLearnData, setMoveLearnData } = useModal();
+    const { showDetail } = useDetailModal();
+    const { showMoveLearnModal, setShowMoveLearnModal, moveLearnData, setMoveLearnData } = useModal();
     const { GAME_DATA } = useGameData();
     const { learnMove } = usePokemonContext();
     const handleClose = () => {

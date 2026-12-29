@@ -1,10 +1,11 @@
 // ============================================================
 // Modal Context
 // ============================================================
-// Manages all modal state so modal open/close doesn't re-render
+// Manages state for every modal except the confirm dialog and detail popup
+// (see ConfirmModalContext and DetailModalContext), so modal open/close doesn't re-render
 // the entire app tree — only components subscribed to ModalContext.
 
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const ModalContext = createContext(null);
 
@@ -17,40 +18,6 @@ export const useModal = () => {
 };
 
 export const ModalProvider = ({ children }) => {
-    // Confirm / Prompt Modal
-    const [confirmModal, setConfirmModal] = useState({
-        show: false, title: '', message: '', confirmLabel: 'Confirm',
-        cancelLabel: 'Cancel', danger: false, inputConfig: null,
-        onConfirm: null, onCancel: null
-    });
-
-    const showConfirm = useCallback((options) => {
-        setConfirmModal({
-            show: true, confirmLabel: 'Confirm', cancelLabel: 'Cancel',
-            danger: false, inputConfig: null, onConfirm: null, onCancel: null,
-            ...options
-        });
-    }, []);
-
-    // Detail Modal
-    const [detailModal, setDetailModal] = useState({
-        show: false,
-        type: '',
-        name: '',
-        data: null
-    });
-
-    const showDetail = useCallback((type, name, data) => {
-        setDetailModal({ show: true, type, name, data });
-    }, []);
-
-    // Move / Feature / Reference info modals
-    const [showMoveModal, setShowMoveModal] = useState(false);
-    const [selectedMove, setSelectedMove] = useState(null);
-    const [showFeatureModal, setShowFeatureModal] = useState(false);
-    const [selectedFeature, setSelectedFeature] = useState(null);
-    const [showReferenceModal, setShowReferenceModal] = useState(false);
-
     // Custom Feature Modal
     const [showCustomFeatureModal, setShowCustomFeatureModal] = useState(false);
     const [customFeature, setCustomFeature] = useState({
@@ -106,10 +73,6 @@ export const ModalProvider = ({ children }) => {
     const [showCustomOriginModal, setShowCustomOriginModal] = useState(false);
     const [editingCustomOriginId, setEditingCustomOriginId] = useState(null);
 
-    // Regional Form Modal
-    const [showRegionalFormModal, setShowRegionalFormModal] = useState(false);
-    const [regionalFormData, setRegionalFormData] = useState(null);
-
     // Move Learning Modal
     const [showMoveLearnModal, setShowMoveLearnModal] = useState(false);
     const [moveLearnData, setMoveLearnData] = useState(null);
@@ -147,29 +110,7 @@ export const ModalProvider = ({ children }) => {
     const openPrintSheet  = useCallback(() => setShowPrintSheetModal(true),  []);
     const closePrintSheet = useCallback(() => setShowPrintSheetModal(false), []);
 
-    const value = {
-        // Confirm Modal
-        confirmModal,
-        setConfirmModal,
-        showConfirm,
-
-        // Detail Modal
-        detailModal,
-        setDetailModal,
-        showDetail,
-
-        // Move / Feature / Reference info modals
-        showMoveModal,
-        setShowMoveModal,
-        selectedMove,
-        setSelectedMove,
-        showFeatureModal,
-        setShowFeatureModal,
-        selectedFeature,
-        setSelectedFeature,
-        showReferenceModal,
-        setShowReferenceModal,
-
+    const value = useMemo(() => ({
         // Custom Feature Modal
         showCustomFeatureModal,
         setShowCustomFeatureModal,
@@ -182,7 +123,6 @@ export const ModalProvider = ({ children }) => {
         customMove,
         setCustomMove,
         customMoveForPokemon,
-        setCustomMoveForPokemon,
         openCustomMoveModal,
 
         // Custom Species Modal
@@ -196,12 +136,6 @@ export const ModalProvider = ({ children }) => {
         setShowCustomOriginModal,
         editingCustomOriginId,
         setEditingCustomOriginId,
-
-        // Regional Form Modal
-        showRegionalFormModal,
-        setShowRegionalFormModal,
-        regionalFormData,
-        setRegionalFormData,
 
         // Move Learning Modal
         showMoveLearnModal,
@@ -225,9 +159,7 @@ export const ModalProvider = ({ children }) => {
 
         // Comparison Modal
         showComparisonModal,
-        setShowComparisonModal,
         comparisonIds,
-        setComparisonIds,
         openComparison,
         closeComparison,
 
@@ -240,7 +172,18 @@ export const ModalProvider = ({ children }) => {
         showPrintSheetModal,
         openPrintSheet,
         closePrintSheet
-    };
+    }), [
+        showCustomFeatureModal, setShowCustomFeatureModal, customFeature, setCustomFeature,
+        showCustomMoveModal, setShowCustomMoveModal, customMove, setCustomMove, customMoveForPokemon,
+        openCustomMoveModal, showCustomSpeciesModal, setShowCustomSpeciesModal,
+        editingCustomSpeciesId, setEditingCustomSpeciesId, showCustomOriginModal,
+        setShowCustomOriginModal, editingCustomOriginId, setEditingCustomOriginId,
+        showMoveLearnModal, setShowMoveLearnModal, moveLearnData, setMoveLearnData, pendingMoveLearn,
+        setPendingMoveLearn, showCardModal, setShowCardModal, cardType, setCardType,
+        selectedCardPokemon, setSelectedCardPokemon, showBulkHonorsModal, setShowBulkHonorsModal,
+        showComparisonModal, comparisonIds, openComparison, closeComparison, showSaveLoadModal,
+        openSaveLoadModal, closeSaveLoadModal, showPrintSheetModal, openPrintSheet, closePrintSheet
+    ]);
 
     return (
         <ModalContext.Provider value={value}>

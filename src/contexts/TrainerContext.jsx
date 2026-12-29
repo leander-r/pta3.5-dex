@@ -4,7 +4,7 @@
 // Manages trainer state and actions
 
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
-import { GAME_DATA } from '../data/configs.js';
+import { useConfirmModal } from './ConfirmModalContext.jsx';
 import { useGameData } from './GameDataContext.jsx';
 import {
     DEFAULT_TRAINER,
@@ -22,7 +22,6 @@ import {
 import { getPointBuyCost, calcModifier } from '../utils/dataUtils.js';
 import toast from '../utils/toast.js';
 import { useUI } from './UIContext.jsx';
-import { useModal } from './ModalContext.jsx';
 
 // Returns { creationDelta, levelDelta } (negative = spend, positive = refund).
 // Returns null when the move is impossible (not enough points).
@@ -91,9 +90,12 @@ export const useTrainerContext = () => {
     return context;
 };
 
+// One shared array, so a trainer without a list doesn't look changed on every render
+const EMPTY_LIST = [];
+
 export const TrainerProvider = ({ children }) => {
     const { showLevelUpNotification } = useUI();
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { GAME_DATA: liveGameData } = useGameData();
 
     // Multi-Trainer Management (owned here; DataProvider populates after loading saved data)
@@ -123,9 +125,9 @@ export const TrainerProvider = ({ children }) => {
     }, [activeTrainerId, setTrainers]);
 
     // Get pokemon for current trainer
-    const party = trainer.party || [];
-    const reserve = trainer.reserve || [];
-    const pokemon = [...party, ...reserve];
+    const party = trainer.party || EMPTY_LIST;
+    const reserve = trainer.reserve || EMPTY_LIST;
+    const pokemon = useMemo(() => [...party, ...reserve], [party, reserve]);
 
     // Helper to update party pokemon
     const setParty = useCallback((updater) => {
@@ -720,7 +722,7 @@ export const TrainerProvider = ({ children }) => {
         toast.success(lines.join(' | '));
     }, [trainer, setTrainer]);
 
-    const value = {
+    const value = useMemo(() => ({
         // Trainer State
         trainers,
         setTrainers,
@@ -774,7 +776,15 @@ export const TrainerProvider = ({ children }) => {
 
         // Rest & Recovery
         restAndRecover
-    };
+    }), [
+        trainers, setTrainers, activeTrainerId, setActiveTrainerId, trainer, setTrainer, party,
+        reserve, pokemon, setParty, setReserve, addNewTrainer, deleteTrainer, duplicateTrainer,
+        archiveTrainer, unarchiveTrainer, calculateModifier, calculateMaxHP, updateTrainerStat,
+        undoStatAllocation, lastStatSnapshot, levelUpTrainer, levelDownTrainer, awardHonors,
+        respecTrainer, rollMilestoneHP, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop,
+        moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon,
+        equipItem, unequipItem, markBonusUsed, resetDailyBonus, restAndRecover
+    ]);
 
     return (
         <TrainerContext.Provider value={value}>

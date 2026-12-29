@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -47,7 +47,7 @@ const POKECREDIT_PAYOUTS = [
 ];
 
 const RewardTables = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [d100Roll, setD100Roll] = useState(null);
     const [d100Result, setD100Result] = useState(null);
 

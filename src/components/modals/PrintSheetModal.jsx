@@ -6,9 +6,7 @@
 
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal } from '../../contexts/index.js';
-import { useTrainerContext } from '../../contexts/TrainerContext.jsx';
-import { usePokemonContext } from '../../contexts/PokemonContext.jsx';
+import { useModal, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { generatePrintSheetHTML } from '../../utils/exportUtils.js';
 import toast from '../../utils/toast.js';
 

@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -26,7 +26,7 @@ const JUDGE_PANEL_RESULTS = [
 ];
 
 const ContestTracker = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [contestType, setContestType]         = useState('Cool');
     const [contestants, setContestants]         = useState(['', '', '', '']);
     const [judgeCategories, setJudgeCategories] = useState(['', '', '']);

@@ -1,11 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { copyToClipboard } from '../../utils/exportUtils.js';
-import { useModal } from '../../contexts/index.js';
-import toast from '../../utils/toast.js';
+import { useConfirmModal } from '../../contexts/index.js';
 
 const RollHistory = ({ rollHistory, setRollHistory }) => {
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const [showExportOptions, setShowExportOptions] = useState(false);
     const exportDropdownRef = useRef(null);
 

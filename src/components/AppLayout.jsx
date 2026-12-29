@@ -50,13 +50,11 @@ import ToastContainer from './common/ToastContainer.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
 
 // Contexts
-import { useUI } from '../contexts/UIContext.jsx';
-import { useModal } from '../contexts/ModalContext.jsx';
-import { useGameData } from '../contexts/GameDataContext.jsx';
+import { usePokedex, useConfirmModal, useUI, useGameData } from '../contexts/index.js';
 
 // ── Clear Cache Button ───────────────────────────────────────
 const ClearCacheButton = () => {
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     return (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button
@@ -103,7 +101,8 @@ const AppLayout = () => {
         showSaveIndicator, isAutoSave, lastSaveTime,
         levelUpNotification
     } = useUI();
-    const { pokedex, pokedexLoading, pokedexError, gameDataLoaded } = useGameData();
+    const { pokedex, pokedexLoading, pokedexError } = usePokedex();
+    const { gameDataLoaded } = useGameData();
 
     // Track which tabs have been visited so we mount them on first visit and
     // keep them mounted (CSS-hidden) thereafter — preserving local component state

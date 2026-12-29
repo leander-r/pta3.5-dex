@@ -4,7 +4,7 @@
 // Campaign notes, session notes, and quest log
 
 import React, { useState, useCallback, useRef } from 'react';
-import { useTrainerContext, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 
 const QUEST_STATUSES = [
@@ -19,8 +19,8 @@ const QUEST_STATUSES = [
  */
 const NotesTab = () => {
     const { trainer, setTrainer } = useTrainerContext();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
     const [noteTab, setNoteTab] = useState('campaign');
     const [isFocused, setIsFocused] = useState(false);
     const [lastSaved, setLastSaved] = useState(null);

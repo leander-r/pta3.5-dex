@@ -21,11 +21,6 @@ export const getPointBuyCost = (value) => {
 };
 
 /**
- * Format number with commas
- */
-export const formatNumber = (num) => (num || 0).toLocaleString();
-
-/**
  * Apply nature to Pokémon stats (PTA3: ±1 on affected stat)
  */
 export const applyNature = (baseStats, nature) => {

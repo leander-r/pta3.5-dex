@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useGameData, useUI, useModal, useData } from '../../contexts/index.js';
+import { usePokedex, useConfirmModal, useHelp, useGameData, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
@@ -227,7 +227,8 @@ const TeamPokemonRow = ({ poke, onDamage, onHeal, onRemove, onAddPassive, onRemo
 };
 
 const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
-    const { GAME_DATA, pokedex, customSpecies } = useGameData();
+    const { GAME_DATA } = useGameData();
+    const { pokedex, customSpecies } = usePokedex();
     const [pickingSpecies, setPickingSpecies] = useState(false);
     const [pickingFeature, setPickingFeature] = useState(false);
     const trainerFeatures = npc.trainerFeatures || [];
@@ -456,8 +457,8 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
 
 const NpcRoster = () => {
     const { npcs, setNpcs } = useData();
-    const { showHelp } = useUI();
-    const { showConfirm } = useModal();
+    const { showHelp } = useHelp();
+    const { showConfirm } = useConfirmModal();
     const [search, setSearch] = useState('');
 
     const filteredNpcs = useMemo(() => {

@@ -7,9 +7,6 @@ import { SPECIAL_FORM_INFO, VALID_SPECIAL_FORMS } from '../data/specialForms.js'
 import { validateAvatar } from './avatarUtils.js';
 import toast from './toast.js';
 
-const getGenderSymbol = (gender) =>
-    gender === 'male' ? '♂' : gender === 'female' ? '♀' : gender === 'genderless' ? '⚪' : '';
-
 /**
  * Short "✨ Shiny" / "💠 Tera: Fire" / "🔴 Alpha" tags for a Pokémon.
  * Shared by DataContext's text exports and the print sheet so newer PTA3/GMG
@@ -228,26 +225,6 @@ const IMPORT_LIMITS = {
     MAX_STAT: 30, // Max ATK/DEF/SATK/SDEF/SPD value
     MAX_HP_STAT: 5000, // Max HP value
 };
-
-/**
- * Standard Pokemon types (used as reference, but homebrew types allowed)
- */
-const STANDARD_TYPES = [
-    'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
-    'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
-    'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-];
-
-/**
- * Standard natures (used as reference, but homebrew natures allowed)
- */
-const STANDARD_NATURES = [
-    'Hardy', 'Lonely', 'Brave', 'Adamant', 'Naughty',
-    'Bold', 'Docile', 'Relaxed', 'Impish', 'Lax',
-    'Timid', 'Hasty', 'Serious', 'Jolly', 'Naive',
-    'Modest', 'Mild', 'Quiet', 'Bashful', 'Rash',
-    'Calm', 'Gentle', 'Sassy', 'Careful', 'Quirky'
-];
 
 /**
  * Valid genders (strict - no homebrew needed for genders)

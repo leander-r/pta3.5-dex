@@ -6,14 +6,14 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import TrainerClasses from '../TrainerClasses.jsx';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../../contexts/index.js';
+import { useTrainerContext, useGameData, useConfirmModal, useHelp } from '../../../contexts/index.js';
 import toast from '../../../utils/toast.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useTrainerContext: vi.fn(),
     useGameData: vi.fn(),
-    useModal: vi.fn(),
-    useUI: vi.fn(),
+    useConfirmModal: vi.fn(),
+    useHelp: vi.fn(),
 }));
 vi.mock('../../../utils/toast.js', () => ({
     default: { warning: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn() },
@@ -47,8 +47,8 @@ function setup(trainerOverrides = {}) {
     showConfirm = vi.fn((opts) => opts.onConfirm && opts.onConfirm());
     useTrainerContext.mockReturnValue({ trainer, setTrainer });
     useGameData.mockReturnValue({ GAME_DATA });
-    useModal.mockReturnValue({ showConfirm });
-    useUI.mockReturnValue({ showHelp: vi.fn() });
+    useConfirmModal.mockReturnValue({ showConfirm });
+    useHelp.mockReturnValue({ showHelp: vi.fn() });
 
     render(<TrainerClasses />);
     fireEvent.click(screen.getByRole('button', { name: /expand classes/i }));

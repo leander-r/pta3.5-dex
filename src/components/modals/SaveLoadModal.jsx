@@ -6,8 +6,7 @@
 
 import React, { useState, useEffect } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, useUI } from '../../contexts/index.js';
-import { useData } from '../../contexts/DataContext.jsx';
+import { useHelp, useModal, useData } from '../../contexts/index.js';
 import { readBackupHistory } from '../../utils/autoBackup.js';
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -308,7 +307,7 @@ const AutoBackupCard = ({ payload, savedAt, index, onLoad }) => {
 
 const SaveLoadModal = () => {
     const { showSaveLoadModal, closeSaveLoadModal } = useModal();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const { saveSlots, saveToSlot, loadFromSlot, deleteSlot, renameSlot, restoreAutoBackup } = useData();
 
     const [autoBackups, setAutoBackups] = useState([]);

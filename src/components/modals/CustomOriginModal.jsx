@@ -9,7 +9,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, useGameData } from '../../contexts/index.js';
+import { useConfirmModal, useModal, useGameData } from '../../contexts/index.js';
 import { GAME_DATA } from '../../data/configs.js';
 import toast from '../../utils/toast.js';
 
@@ -30,7 +30,8 @@ const DEFAULT_ORIGIN = {
 };
 
 const CustomOriginModal = () => {
-    const { showCustomOriginModal, setShowCustomOriginModal, editingCustomOriginId, setEditingCustomOriginId, showConfirm } = useModal();
+    const { showCustomOriginModal, setShowCustomOriginModal, editingCustomOriginId, setEditingCustomOriginId } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { customOrigins, setCustomOrigins } = useGameData();
 
     const [origin, setOrigin] = useState({ ...DEFAULT_ORIGIN });

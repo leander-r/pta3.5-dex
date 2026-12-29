@@ -6,7 +6,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { calculateSTAB, getActualStats, calculatePokemonHP, parseDice, getStageDiceDelta, parseHealFormula, parseCritThreshold, calcModifier } from '../../utils/dataUtils.js';
 import toast from '../../utils/toast.js';
-import { useGameData, useModal, useTrainerContext, usePokemonContext, useData, useUI } from '../../contexts/index.js';
+import { usePokedex, useDetailModal, useHelp, useUI, useGameData, useTrainerContext, usePokemonContext, useData } from '../../contexts/index.js';
 import { MAX_ROLL_HISTORY, MAX_MOVE_TABLE, Z_MOVE_TABLE, TERA_CROWN_TABLE } from '../../data/constants.js';
 import { getPokemonSprite, getPokemonDisplayImage, getMegaSprite, getGigantamaxSprite } from '../../utils/pokemonSprite.js';
 import TypeMatchupDisplay from './TypeMatchupDisplay.jsx';
@@ -108,12 +108,14 @@ const buildPokemonRollEntry = ({
 
 
 const BattleTab = () => {
-    const { GAME_DATA, pokedex } = useGameData();
-    const { showDetail } = useModal();
+    const { GAME_DATA } = useGameData();
+    const { pokedex } = usePokedex();
+    const { showDetail } = useDetailModal();
     const { trainer, setTrainer, party, reserve, calculateMaxHP, restAndRecover } = useTrainerContext();
     const { updatePokemon } = usePokemonContext();
     const { sendToDiscord, inventory, setInventory, npcs, setNpcs } = useData();
-    const { showHelp, setActiveTab } = useUI();
+    const { showHelp } = useHelp();
+    const { setActiveTab } = useUI();
 
     const [mode, setMode] = useState('pokemon');
     const [actorSource, setActorSource] = useState('player'); // 'player' | 'npc' — who the roller acts for

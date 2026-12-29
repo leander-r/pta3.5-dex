@@ -5,7 +5,7 @@
 
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, usePokemonContext, useGameData } from '../../contexts/index.js';
+import { useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
 import { GAME_DATA } from '../../data/configs.js';
 import toast from '../../utils/toast.js';
 

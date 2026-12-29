@@ -6,7 +6,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
-import { useModal, useFilter } from '../../contexts/index.js';
+import { useDetailModal, useFilter } from '../../contexts/index.js';
 
 const PAGE_SIZE = 60;
 
@@ -15,7 +15,7 @@ const PAGE_SIZE = 60;
  * Uses ModalContext for showDetail, FilterContext for filter state
  */
 const MovesSection = () => {
-    const { showDetail } = useModal();
+    const { showDetail } = useDetailModal();
     const { movesFilter: filter, setMovesFilter: setFilter } = useFilter();
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 

@@ -4,7 +4,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { useModal, useFilter } from '../../contexts/index.js';
+import { useDetailModal, useFilter } from '../../contexts/index.js';
 
 const PAGE_SIZE = 60;
 
@@ -13,7 +13,7 @@ const PAGE_SIZE = 60;
  * Uses ModalContext for showDetail, FilterContext for filter state
  */
 const AbilitiesSection = () => {
-    const { showDetail } = useModal();
+    const { showDetail } = useDetailModal();
     const { abilitiesFilter: filter, setAbilitiesFilter: setFilter } = useFilter();
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 

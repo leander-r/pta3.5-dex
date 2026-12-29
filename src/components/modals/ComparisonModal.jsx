@@ -3,7 +3,7 @@
 // ============================================================
 
 import React from 'react';
-import { useModal, useTrainerContext, useGameData } from '../../contexts/index.js';
+import { useDetailModal, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
@@ -15,7 +15,8 @@ const STAT_LABELS = {
 const STAT_KEYS = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
 
 const ComparisonModal = () => {
-    const { showComparisonModal, comparisonIds, closeComparison, showDetail } = useModal();
+    const { showComparisonModal, comparisonIds, closeComparison } = useModal();
+    const { showDetail } = useDetailModal();
     const { pokemon: allPokemon } = useTrainerContext();
     const { GAME_DATA: gameData } = useGameData();
 

@@ -15,9 +15,13 @@ import { PokemonProvider, usePokemonContext } from '../PokemonContext.jsx';
 
 // ── Minimal stand-ins for sibling contexts ───────────────────
 
-const GameDataCtx = createContext(null);
+// The real TrainerContext reads this one
 vi.mock('../GameDataContext.jsx', () => ({
-    useGameData: () => useContext(GameDataCtx),
+    useGameData: () => ({}),
+}));
+const PokedexCtx = createContext(null);
+vi.mock('../PokedexContext.jsx', () => ({
+    usePokedex: () => useContext(PokedexCtx),
 }));
 
 let confirmImpl = (opts) => opts.onConfirm && opts.onConfirm();
@@ -29,6 +33,9 @@ const ModalCtx = createContext(null);
 vi.mock('../ModalContext.jsx', () => ({
     useModal: () => useContext(ModalCtx),
 }));
+vi.mock('../ConfirmModalContext.jsx', () => ({
+    useConfirmModal: () => useContext(ModalCtx),
+}));
 const DataCtx = createContext(null);
 vi.mock('../DataContext.jsx', () => ({
     useData: () => useContext(DataCtx),
@@ -36,8 +43,8 @@ vi.mock('../DataContext.jsx', () => ({
 
 const showLevelUpNotification = vi.fn();
 
-function GameDataStub({ pokedex = [], customSpecies = [], children }) {
-    return <GameDataCtx.Provider value={{ pokedex, customSpecies }}>{children}</GameDataCtx.Provider>;
+function PokedexStub({ pokedex = [], customSpecies = [], children }) {
+    return <PokedexCtx.Provider value={{ pokedex, customSpecies }}>{children}</PokedexCtx.Provider>;
 }
 
 function UIStub({ children }) {
@@ -84,7 +91,7 @@ function useCombined() {
 
 function makeWrapper({ pokedex = [BULBASAUR], customSpecies = [] } = {}) {
     return ({ children }) => (
-        <GameDataStub pokedex={pokedex} customSpecies={customSpecies}>
+        <PokedexStub pokedex={pokedex} customSpecies={customSpecies}>
             <UIStub>
                 <ModalStub>
                     <TrainerProvider>
@@ -94,7 +101,7 @@ function makeWrapper({ pokedex = [BULBASAUR], customSpecies = [] } = {}) {
                     </TrainerProvider>
                 </ModalStub>
             </UIStub>
-        </GameDataStub>
+        </PokedexStub>
     );
 }
 

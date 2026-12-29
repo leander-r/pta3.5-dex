@@ -7,15 +7,17 @@
 // applies to their own inventory/roster, not tracked ongoing state.
 
 import React, { useState } from 'react';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useDetailModal, useHelp, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
 const TrainerOrigin = () => {
     const { trainer, setTrainer } = useTrainerContext();
     const { GAME_DATA, customOrigins } = useGameData();
-    const { showConfirm, showDetail, setShowCustomOriginModal, setEditingCustomOriginId } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showDetail } = useDetailModal();
+    const { setShowCustomOriginModal, setEditingCustomOriginId } = useModal();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
     const [pendingOrigin, setPendingOrigin] = useState(null);
     const [selectedByGroup, setSelectedByGroup] = useState({}); // { groupIndex: string[] }

@@ -11,7 +11,7 @@ import { sanitizeImportedCustomSpecies } from '../../utils/importSanitizers.js';
 import { POKEMON_TYPES, getCombinedTypeEffectiveness } from '../../data/typeChart.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import toast from '../../utils/toast.js';
-import { useGameData, useUI, useModal, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
+import { useUI, useModal, usePokedex, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { MAX_POKEMON_IMPORT_BYTES } from '../../data/constants.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
 
@@ -21,11 +21,11 @@ import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUti
  */
 const PokemonTab = () => {
     // Get state from contexts
-    const { pokedex, pokedexLoading, GAME_DATA, customSpecies, setCustomSpecies } = useGameData();
+    const { customSpecies, setCustomSpecies } = usePokedex();
     const { pokemonView, setPokemonView, editingPokemon: editingPokemonId, setEditingPokemon: setEditingPokemonId } = useUI();
-    const { showDetail, setShowCustomSpeciesModal, setEditingCustomSpeciesId, openComparison } = useModal();
+    const { openComparison } = useModal();
     const { trainer, setTrainer, party, reserve, setParty, setReserve, moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon } = useTrainerContext();
-    const { addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon, getEvolutionOptions, evolvePokemon, devolvePokemon } = usePokemonContext();
+    const { addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon, evolvePokemon, devolvePokemon } = usePokemonContext();
     const [filter, setFilter] = useState(() => ({
         search: '',
         type: safeLocalStorageGet('pta35-pokemon-filter-type', '')
@@ -63,7 +63,6 @@ const PokemonTab = () => {
 
     const handleLoadPreset = (preset) => {
         const all = [...party, ...reserve];
-        const ids = new Set(preset.pokemonIds);
         const newParty = preset.pokemonIds.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, MAX_PARTY_SIZE);
         const newReserve = all.filter(p => !newParty.find(np => np.id === p.id));
         setParty(newParty);
@@ -143,6 +142,42 @@ const PokemonTab = () => {
         setDragOverId(null);
     }, [dragId, reorderPokemon, pokemonView]);
     const handleDragEnd = useCallback(() => { setDragId(null); setDragOverId(null); }, []);
+
+    // Each card gets its own callbacks that never change, so memo(PokemonCard) can skip
+    // cards whose Pokémon didn't change. They read the current actions through a ref,
+    // because the actions themselves are recreated whenever any Pokémon is edited.
+    const latestRef = useRef(null);
+    latestRef.current = { updatePokemon, restorePokemon, deletePokemon, moveToParty, moveToReserve, movePokemonUp, movePokemonDown, evolvePokemon, devolvePokemon, inParty: pokemonView === 'party' };
+    const cardCallbacksRef = useRef(new Map());
+    const getCardCallbacks = (id) => {
+        let callbacks = cardCallbacksRef.current.get(id);
+        if (!callbacks) {
+            const call = (action, ...args) => latestRef.current[action](id, ...args);
+            callbacks = {
+                setEditing: (editing) => setEditingPokemonId(editing ? id : null),
+                updatePokemon: (updates) => call('updatePokemon', updates),
+                restorePokemon: (snapshot) => call('restorePokemon', snapshot),
+                deletePokemon: () => call('deletePokemon'),
+                onMoveToParty: () => call('moveToParty'),
+                onMoveToReserve: () => call('moveToReserve'),
+                onMoveUp: () => call('movePokemonUp', latestRef.current.inParty),
+                onMoveDown: () => call('movePokemonDown', latestRef.current.inParty)
+            };
+            cardCallbacksRef.current.set(id, callbacks);
+        }
+        return callbacks;
+    };
+    // evolve/devolve already take the id from the card, so one pair serves every card
+    const evolveCard = useCallback((...args) => latestRef.current.evolvePokemon(...args), []);
+    const devolveCard = useCallback((...args) => latestRef.current.devolvePokemon(...args), []);
+
+    // Forget callbacks of Pokémon that are gone
+    useEffect(() => {
+        const ids = new Set([...party, ...reserve].map(p => p.id));
+        for (const id of cardCallbacksRef.current.keys()) {
+            if (!ids.has(id)) cardCallbacksRef.current.delete(id);
+        }
+    }, [party, reserve]);
 
     const toggleCompareSelect = useCallback((id) => {
         setCompareSelected(prev => {
@@ -809,20 +844,13 @@ const PokemonTab = () => {
                                 key={pokemon.id}
                                 pokemon={pokemon}
                                 isEditing={editingPokemonId === pokemon.id}
-                                setEditing={(editing) => setEditingPokemonId(editing ? pokemon.id : null)}
-                                updatePokemon={(updates) => updatePokemon(pokemon.id, updates)}
-                                restorePokemon={(snapshot) => restorePokemon(pokemon.id, snapshot)}
-                                deletePokemon={() => deletePokemon(pokemon.id)}
+                                {...getCardCallbacks(pokemon.id)}
                                 isInParty={pokemonView === 'party'}
                                 canMoveToParty={pokemonView === 'reserve' && party.length < MAX_PARTY_SIZE}
-                                onMoveToParty={() => moveToParty(pokemon.id)}
-                                onMoveToReserve={() => moveToReserve(pokemon.id)}
-                                onMoveUp={() => movePokemonUp(pokemon.id, pokemonView === 'party')}
-                                onMoveDown={() => movePokemonDown(pokemon.id, pokemonView === 'party')}
                                 canMoveUp={actualIndex > 0}
                                 canMoveDown={actualIndex < currentList.length - 1}
-                                evolvePokemon={evolvePokemon}
-                                devolvePokemon={devolvePokemon}
+                                evolvePokemon={evolveCard}
+                                devolvePokemon={devolveCard}
                                 isDragging={dragId === pokemon.id}
                                 isDragOver={dragOverId === pokemon.id}
                                 onDragStart={handleDragStart}

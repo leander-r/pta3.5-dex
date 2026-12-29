@@ -6,7 +6,7 @@
 //   - "Character/Account" (purple): new/clone trainer, appearance, archive/delete
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useTrainerContext, useData, useUI, useModal } from '../../contexts/index.js';
+import { useConfirmModal, useTheme, useHelp, useUI, useModal, useTrainerContext, useData } from '../../contexts/index.js';
 import { useOnboarding } from '../../hooks/useOnboarding.js';
 import toast from '../../utils/toast.js';
 import { IconSave, IconPerson, IconPokeball, IconKebab } from './NavIcons.jsx';
@@ -145,8 +145,11 @@ const Header = () => {
         unarchiveTrainer
     } = useTrainerContext();
     const { exportSingleTrainer, exportAllData, importData, restoreAutoBackup, loadDemoTrainer } = useData();
-    const { theme, setTheme, compactMode, setCompactMode, setEditingPokemon, openGettingStarted, openHelpHub } = useUI();
-    const { showConfirm, openSaveLoadModal, setShowCardModal, openPrintSheet } = useModal();
+    const { theme, setTheme, compactMode, setCompactMode } = useTheme();
+    const { setEditingPokemon } = useUI();
+    const { openGettingStarted, openHelpHub } = useHelp();
+    const { showConfirm } = useConfirmModal();
+    const { openSaveLoadModal, setShowCardModal, openPrintSheet } = useModal();
     const { dismissed: onboardingDismissed } = useOnboarding();
 
     // Active (non-archived) and archived trainer lists

@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useGameData, useUI, useData } from '../../contexts/index.js';
+import { useHelp, useGameData, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
@@ -63,7 +63,7 @@ const NpcGenerator = () => {
     // set on purpose (e.g. a hand-tuned boss).
     const [levelTouched, setLevelTouched] = useState(false);
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const { setNpcs } = useData();
 
     const classes = Object.keys(NPC_STATS[tier]);

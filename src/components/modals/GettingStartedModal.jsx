@@ -1,10 +1,11 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useUI } from '../../contexts/index.js';
+import { useHelp, useUI } from '../../contexts/index.js';
 import OnboardingChecklist from '../common/OnboardingChecklist.jsx';
 
 const GettingStartedModal = () => {
-    const { showGettingStarted, closeGettingStarted, setActiveTab } = useUI();
+    const { showGettingStarted, closeGettingStarted } = useHelp();
+    const { setActiveTab } = useUI();
     const { modalRef } = useModalKeyboard(showGettingStarted, closeGettingStarted);
 
     if (!showGettingStarted) return null;

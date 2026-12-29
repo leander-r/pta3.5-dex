@@ -4,7 +4,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { useData, useModal, useTrainerContext, usePokemonContext, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useDetailModal, useHelp, useTrainerContext, usePokemonContext, useData } from '../../contexts/index.js';
 import { calculatePokemonHP, parseDice, parseHealFormula } from '../../utils/dataUtils.js';
 import { addItemToInventory } from '../../utils/inventoryUtils.js';
 import { EQUIPPABLE_ITEM_TYPES as EQUIPPABLE_TYPES } from '../../data/constants.js';
@@ -59,10 +59,11 @@ const rollHealFormula = (formula, maxHP) => {
  */
 const InventoryTab = () => {
     const { inventory, setInventory } = useData();
-    const { showConfirm, setDetailModal } = useModal();
+    const { showConfirm } = useConfirmModal();
+    const { setDetailModal } = useDetailModal();
     const { party, trainer, equipItem, unequipItem } = useTrainerContext();
     const { updatePokemon } = usePokemonContext();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [filter, setFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [showSearch, setShowSearch] = useState(false);

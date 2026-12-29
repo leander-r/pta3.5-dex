@@ -3,13 +3,13 @@
 // ============================================================
 // Manages Pokemon state and actions including move learning
 
-import React, { createContext, useContext, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GAME_DATA } from '../data/configs.js';
 import { MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
 import { EVOLUTION_CHAINS } from '../data/evolutionChains.js';
-import { getActualStats, calculatePokemonHP, calculateSTAB as calcSTAB } from '../utils/dataUtils.js';
 import toast from '../utils/toast.js';
-import { useGameData } from './GameDataContext.jsx';
+import { useConfirmModal } from './ConfirmModalContext.jsx';
+import { usePokedex } from './PokedexContext.jsx';
 import { useUI } from './UIContext.jsx';
 import { useModal } from './ModalContext.jsx';
 import { useTrainerContext } from './TrainerContext.jsx';
@@ -117,17 +117,16 @@ const resolveAbilityUpdates = (currentPoke, newAbilities) => {
 // PTA3: No stat allocation helpers needed — stats are fixed from Pokédex
 
 export const PokemonProvider = ({ children }) => {
-    const { pokedex, customSpecies } = useGameData();
+    const { pokedex, customSpecies } = usePokedex();
     const { showLevelUpNotification,
             pokemonView, setPokemonView,
-            editingPokemon, setEditingPokemon } = useUI();
-    const { showConfirm,
-            pendingMoveLearn, setPendingMoveLearn,
-            showMoveLearnModal, setShowMoveLearnModal, setMoveLearnData } = useModal();
+            setEditingPokemon } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { pendingMoveLearn, setPendingMoveLearn, showMoveLearnModal, setShowMoveLearnModal, setMoveLearnData } = useModal();
     const { party, reserve, setParty, setReserve } = useTrainerContext();
     const { inventory, setInventory } = useData();
 
-    const pokemon = [...(party || []), ...(reserve || [])];
+    const pokemon = useMemo(() => [...party, ...reserve], [party, reserve]);
 
     // Keep a ref to party so addPokemon can read its length without depending on it
     const partyRef = useRef(party);
@@ -227,9 +226,6 @@ export const PokemonProvider = ({ children }) => {
     const updatePokemon = useCallback((id, updates) => {
         // 1. Find where the Pokemon lives
         const inParty = party.some(p => p.id === id);
-        const currentPokemon = inParty
-            ? party.find(p => p.id === id)
-            : reserve.find(p => p.id === id);
 
         // 2. Build the updater function (PTA3: no stat-point accounting on level change)
         const updateFn = (prev) => prev.map(p => {
@@ -245,7 +241,7 @@ export const PokemonProvider = ({ children }) => {
             setReserve(updateFn);
         }
 
-    }, [party, reserve, setParty, setReserve]);
+    }, [party, setParty, setReserve]);
 
     // Restore Pokemon to a previous snapshot (used by the Cancel button in edit mode).
     // Bypasses updatePokemon's level-change / move-learn logic — it's a direct replace.
@@ -402,14 +398,17 @@ export const PokemonProvider = ({ children }) => {
         return { canEvolve, canDevolve };
     }, [customSpecies]);
 
-    // Check if inventory has an item
+    // Check if inventory has an item. Reads through a ref so that inventory edits don't
+    // change this callback, which would re-render everything that uses this context.
+    const inventoryRef = useRef(inventory);
+    inventoryRef.current = inventory;
     const hasItemInInventory = useCallback((itemName) => {
-        if (!itemName || !inventory) return true;
-        return inventory.some(item =>
+        if (!itemName || !inventoryRef.current) return true;
+        return inventoryRef.current.some(item =>
             item.name.toLowerCase() === itemName.toLowerCase() &&
             (item.quantity || 1) > 0
         );
-    }, [inventory]);
+    }, []);
 
     // Remove item from inventory
     const removeItemFromInventory = useCallback((itemName) => {
@@ -488,17 +487,6 @@ export const PokemonProvider = ({ children }) => {
             }
         }
     }, [pendingMoveLearn, showMoveLearnModal, party, reserve, learnMove, setPendingMoveLearn, setMoveLearnData, setShowMoveLearnModal]);
-
-    // Calculate Pokemon max HP (PTA3: fixed species HP stat, nature ±1 applied)
-    const calculatePokemonMaxHP = useCallback((poke) => {
-        const actualStats = getActualStats(poke);
-        return actualStats.hp;
-    }, []);
-
-    // Calculate STAB bonus
-    const calculateSTAB = useCallback((level) => {
-        return calcSTAB(level);
-    }, []);
 
     // Apply species data to a Pokemon (called directly or after regional form selection)
     const applySpeciesToPokemon = useCallback((pokemonId, speciesData, regionalForm) => {
@@ -717,15 +705,11 @@ export const PokemonProvider = ({ children }) => {
         });
     }, [party, reserve, pokedex, customSpecies, addItemToInventory, applyDevolutionToPokemon, showLevelUpNotification, showConfirm]);
 
-    const value = {
+    const value = useMemo(() => ({
         // State
         party,
         reserve,
         pokemon,
-        pokemonView,
-        setPokemonView,
-        editingPokemon,
-        setEditingPokemon,
 
         // CRUD
         addPokemon,
@@ -746,13 +730,12 @@ export const PokemonProvider = ({ children }) => {
         // Inventory helpers
         hasItemInInventory,
         removeItemFromInventory,
-        addItemToInventory,
-
-        // Calculations
-        calculatePokemonMaxHP,
-        calculateSTAB,
-        getActualStats
-    };
+        addItemToInventory
+    }), [
+        party, reserve, pokemon, addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon,
+        applySpeciesToPokemon, learnMove, getEvolutionOptions, evolvePokemon, devolvePokemon,
+        hasItemInInventory, removeItemFromInventory, addItemToInventory
+    ]);
 
     return (
         <PokemonContext.Provider value={value}>

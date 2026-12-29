@@ -3,7 +3,7 @@
 // ============================================================
 
 import React from 'react';
-import { useTrainerContext, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useTrainerContext } from '../../contexts/index.js';
 import { CREATION_STAT_POINTS, HONOR_THRESHOLDS, MAX_TRAINER_LEVEL, HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
@@ -23,8 +23,8 @@ const TrainerProfile = () => {
         calculateMaxHP,
         awardHonors
     } = useTrainerContext();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
 
     const handleAvatarChange = async (e) => {
         const file = e.target.files?.[0];

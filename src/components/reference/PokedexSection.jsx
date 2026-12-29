@@ -4,7 +4,7 @@
 // Read-only browser for all species: search, type filter, accordion
 
 import React, { useState, useMemo } from 'react';
-import { useGameData } from '../../contexts/index.js';
+import { usePokedex } from '../../contexts/index.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
@@ -368,7 +368,7 @@ const SpeciesDetail = ({ species }) => {
 const PAGE_SIZE = 60;
 
 const PokedexSection = () => {
-    const { pokedex, customSpecies, pokedexLoading } = useGameData();
+    const { pokedex, customSpecies, pokedexLoading } = usePokedex();
     const [search, setSearch]         = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [expandedId, setExpandedId] = useState(null);

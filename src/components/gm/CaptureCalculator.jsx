@@ -6,7 +6,7 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -61,7 +61,7 @@ const INITIATIVE_MODS = [
 ];
 
 const CaptureCalculator = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [rarity, setRarity]       = useState('common');
     const [stage, setStage]         = useState(0);   // 0=first, 1=second, 2=third
     const [hpMod, setHpMod]         = useState(1);   // index into HP_MODS (damaged above half = common default)

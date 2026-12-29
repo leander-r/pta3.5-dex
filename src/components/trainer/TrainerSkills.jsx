@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../contexts/index.js';
+import { useDetailModal, useHelp, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { calcModifier } from '../../utils/dataUtils.js';
 
@@ -44,8 +44,8 @@ const getSkillCheckBonus = (statValue, talents) => calcModifier(statValue) + (TA
 const TrainerSkills = () => {
     const { trainer, setTrainer } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
-    const { showDetail } = useModal();
+    const { showHelp } = useHelp();
+    const { showDetail } = useDetailModal();
     const currentSkills = trainer.skills || {};
 
     const handleCycleTalents = (skillName) => {

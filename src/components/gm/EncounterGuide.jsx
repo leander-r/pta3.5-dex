@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 import { GAME_DATA } from '../../data/configs.js';
@@ -77,7 +77,7 @@ const SKILL_DC_TABLE = [
 ];
 
 const EncounterGuide = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [d20Roll, setD20Roll] = useState(null);
     const [natureRoll, setNatureRoll] = useState(null);
 

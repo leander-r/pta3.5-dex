@@ -1,6 +1,6 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_CONTENT } from './HelpModal.jsx';
 
 /**
@@ -10,7 +10,7 @@ import { HELP_CONTENT } from './HelpModal.jsx';
  * is not hidden on mobile) makes all topics reachable from anywhere.
  */
 const HelpHubModal = () => {
-    const { showHelpHub, closeHelpHub, showHelp } = useUI();
+    const { showHelpHub, closeHelpHub, showHelp } = useHelp();
     const { modalRef } = useModalKeyboard(showHelpHub, closeHelpHub);
 
     if (!showHelpHub) return null;

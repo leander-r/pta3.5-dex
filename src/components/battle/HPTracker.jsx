@@ -1,10 +1,10 @@
 import React, { useRef } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 
 const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
     const inputRef = useRef(null);
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const hpPercent = maxHP > 0 ? (currentHP / maxHP) * 100 : 0;
 
     return (

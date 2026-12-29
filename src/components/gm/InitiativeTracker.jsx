@@ -7,7 +7,7 @@
 // permanent HP changes are still applied back in the Trainer/Pokémon tab.
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useUI, useModal, useData, useTrainerContext, useGameData } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useGameData, useTrainerContext, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
@@ -359,8 +359,8 @@ const InitiativeTracker = () => {
     const { npcs, sendToDiscord } = useData();
     const { trainers } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
-    const { showConfirm } = useModal();
+    const { showHelp } = useHelp();
+    const { showConfirm } = useConfirmModal();
 
     useEffect(() => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ combatants, round, currentTurn })); } catch {}

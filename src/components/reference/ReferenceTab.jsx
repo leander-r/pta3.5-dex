@@ -4,7 +4,7 @@
 // Quick reference section with type chart, moves, abilities, etc.
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 
 // Sub-components for each reference section
@@ -22,7 +22,7 @@ import CustomContentSection from './CustomContentSection.jsx';
  * Sub-components use context for showDetail directly
  */
 const ReferenceTab = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [activeSection, setActiveSection] = useState('pokedex');
 
     const sections = [

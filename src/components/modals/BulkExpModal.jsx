@@ -6,8 +6,7 @@
 
 import React, { useState } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal } from '../../contexts/index.js';
-import { useTrainerContext } from '../../contexts/TrainerContext.jsx';
+import { useModal, useTrainerContext } from '../../contexts/index.js';
 import { HONOR_THRESHOLDS, MAX_TRAINER_LEVEL } from '../../data/constants.js';
 
 const BulkHonorsModal = () => {

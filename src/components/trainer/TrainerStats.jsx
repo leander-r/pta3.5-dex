@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useTrainerContext, useUI, usePokemonContext } from '../../contexts/index.js';
+import { useHelp, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { calculatePokemonHP } from '../../utils/dataUtils.js';
@@ -33,7 +33,7 @@ const TrainerStats = () => {
         setTrainer
     } = useTrainerContext();
     const { updatePokemon, party, reserve } = usePokemonContext();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
 
     const maxHp = calculateMaxHP();

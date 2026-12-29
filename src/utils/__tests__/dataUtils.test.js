@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
     calcModifier,
-    formatNumber,
     parseDice,
     applySpeedCombatStage,
     getStageDiceDelta,
@@ -30,16 +29,6 @@ describe('calcModifier', () => {
 
     it('returns 5 for stat 10', () => {
         expect(calcModifier(10)).toBe(5);
-    });
-});
-
-describe('formatNumber', () => {
-    it('formats 1234567 with commas', () => {
-        expect(formatNumber(1234567)).toBe('1,234,567');
-    });
-
-    it('returns 0 for falsy values', () => {
-        expect(formatNumber(0)).toBe('0');
     });
 });
 

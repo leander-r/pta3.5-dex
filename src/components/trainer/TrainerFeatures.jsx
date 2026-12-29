@@ -6,7 +6,7 @@
 // Custom/GM-granted features can still be added manually.
 
 import React, { useState, useMemo } from 'react';
-import { useModal, useTrainerContext, useGameData, useUI } from '../../contexts/index.js';
+import { useDetailModal, useHelp, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 
 const STAT_LABELS = {
@@ -19,10 +19,11 @@ const STAT_LABELS = {
  * Only custom (GM-granted) features require manual management.
  */
 const TrainerFeatures = () => {
-    const { showDetail, setShowCustomFeatureModal } = useModal();
+    const { showDetail } = useDetailModal();
+    const { setShowCustomFeatureModal } = useModal();
     const { trainer, setTrainer, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
     const [showUpcoming, setShowUpcoming] = useState(false);
     const [dropTarget, setDropTarget] = useState(null); // feature name selected to drop
