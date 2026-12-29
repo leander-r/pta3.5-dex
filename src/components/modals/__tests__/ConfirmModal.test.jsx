@@ -82,7 +82,7 @@ describe('ConfirmModal', () => {
 
         const header = document.querySelector('.modal-header');
         expect(header).not.toBeNull();
-        expect(header.style.background).toContain('#e74c3c');
+        expect(header.style.background).toContain('rgb(231, 76, 60)');
     });
 
     it('applies purple gradient in non-danger mode', () => {

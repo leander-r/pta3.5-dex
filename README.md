@@ -133,7 +133,7 @@ No installation required — works in any modern browser.
 
 ### Run Locally
 
-**Prerequisites:** [Node.js](https://nodejs.org/) v18 or higher
+**Prerequisites:** [Node.js](https://nodejs.org/) v22.22.2 or higher
 
 ```bash
 git clone https://github.com/leander-r/pta3.5-dex.git
