@@ -7,6 +7,7 @@ import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getActualStats, calculatePokemonHP, calculateSTAB } from '../../utils/dataUtils.js';
 import { exportSinglePokemon, copyPokemonToClipboard } from '../../utils/exportUtils.js';
 import toast from '../../utils/toast.js';
+import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
 import { useGameData, useModal, usePokemonContext, useUI } from '../../contexts/index.js';
 import { MAX_TOTAL_MOVES } from '../../data/constants.js';
 import { STATUS_CONDITIONS } from '../../data/statusConditions.js';
@@ -1572,7 +1573,8 @@ const PokemonCard = ({
                             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                 {(() => {
                                     const autoSprite = getPokemonSprite(pokemon);
-                                    const displayImg = pokemon.avatar || autoSprite;
+                                    const avatar = displayAvatar(pokemon.avatar);
+                                    const displayImg = avatar || autoSprite;
                                     if (displayImg) {
                                         return (
                                             <div style={{ position: 'relative' }}>
@@ -1584,11 +1586,11 @@ const PokemonCard = ({
                                                         height: '80px',
                                                         borderRadius: '8px',
                                                         objectFit: 'cover',
-                                                        border: pokemon.avatar ? '2px solid #ddd' : '2px solid transparent',
-                                                        imageRendering: !pokemon.avatar ? 'pixelated' : 'auto',
+                                                        border: avatar ? '2px solid #ddd' : '2px solid transparent',
+                                                        imageRendering: !avatar ? 'pixelated' : 'auto',
                                                     }}
                                                 />
-                                                {pokemon.avatar && (
+                                                {avatar && (
                                                     <button
                                                         onClick={() => updatePokemon({ avatar: '' })}
                                                         style={{
@@ -1651,14 +1653,14 @@ const PokemonCard = ({
                                         <input
                                             type="file"
                                             accept="image/*"
-                                            onChange={(e) => {
+                                            onChange={async (e) => {
                                                 const file = e.target.files?.[0];
-                                                if (file) {
-                                                    const reader = new FileReader();
-                                                    reader.onload = (event) => {
-                                                        updatePokemon({ avatar: event.target.result });
-                                                    };
-                                                    reader.readAsDataURL(file);
+                                                e.target.value = '';
+                                                if (!file) return;
+                                                try {
+                                                    updatePokemon({ avatar: await readAvatarFile(file, 256, 30 * 1024) });
+                                                } catch {
+                                                    toast.error('Could not load that image. Try a different file.');
                                                 }
                                             }}
                                             style={{ display: 'none' }}

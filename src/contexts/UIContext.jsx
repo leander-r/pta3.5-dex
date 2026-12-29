@@ -24,17 +24,17 @@ export const UIProvider = ({ children }) => {
 
     // Theme State - respects saved preference, falls back to system preference
     const [theme, setTheme] = useState(() => {
-        const saved = safeLocalStorageGet('pta-theme', null);
+        const saved = safeLocalStorageGet('pta35-theme', null);
         const initial = saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', initial);
         return initial;
     });
 
     // Compact/dense UI mode
-    const [compactMode, setCompactMode] = useState(() => safeLocalStorageGet('pta-compact-mode', false));
+    const [compactMode, setCompactMode] = useState(() => safeLocalStorageGet('pta35-compact-mode', false));
     useEffect(() => {
         document.documentElement.setAttribute('data-compact', compactMode ? 'true' : 'false');
-        safeLocalStorageSet('pta-compact-mode', compactMode);
+        safeLocalStorageSet('pta35-compact-mode', compactMode);
     }, [compactMode]);
 
     // Save Indicator State
@@ -66,7 +66,7 @@ export const UIProvider = ({ children }) => {
     // Save theme to localStorage and apply to document
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
-        safeLocalStorageSet('pta-theme', theme);
+        safeLocalStorageSet('pta35-theme', theme);
     }, [theme]);
 
     // Show save indicator

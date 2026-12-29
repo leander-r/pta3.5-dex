@@ -4,6 +4,7 @@
 
 import { getActualStats, calculatePokemonHP } from './dataUtils.js';
 import { SPECIAL_FORM_INFO, VALID_SPECIAL_FORMS } from '../data/specialForms.js';
+import { validateAvatar } from './avatarUtils.js';
 import toast from './toast.js';
 
 const getGenderSymbol = (gender) =>
@@ -26,21 +27,28 @@ export const getPokemonBadges = (poke) => {
 };
 
 /**
- * Copy text to clipboard
+ * Copy text to the clipboard, reporting the real outcome to the user.
+ * Falls back to execCommand where the async Clipboard API is missing or refused.
+ * @returns {Promise<boolean>} whether the text was copied
  */
-export const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text).then(() => {
-        toast.success('Copied to clipboard!');
-    }).catch(err => {
-        // Fallback
+export const copyToClipboard = async (text, successMessage = 'Copied to clipboard!') => {
+    let copied = false;
+    try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+    } catch {
         const textArea = document.createElement('textarea');
         textArea.value = text;
         document.body.appendChild(textArea);
         textArea.select();
-        document.execCommand('copy');
+        try {
+            copied = document.execCommand('copy');
+        } catch {}
         document.body.removeChild(textArea);
-        toast.success('Copied to clipboard!');
-    });
+    }
+    if (copied) toast.success(successMessage);
+    else toast.error('Could not copy to clipboard.');
+    return copied;
 };
 
 /**
@@ -55,18 +63,9 @@ export const downloadCardAsImage = async (cardId, filename) => {
     }
 
     try {
-        // Use html2canvas library loaded from CDN
-        if (typeof html2canvas === 'undefined') {
-            // Load html2canvas dynamically
-            await new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-                script.onload = resolve;
-                script.onerror = () => reject(new Error('Failed to load html2canvas'));
-                document.head.appendChild(script);
-            });
-        }
-        await captureCard(card, filename);
+        // Bundled with the app and only loaded on first export
+        const { default: html2canvas } = await import('html2canvas');
+        await captureCard(card, filename, html2canvas);
     } catch (err) {
         console.error('Error loading html2canvas:', err);
         const exportErr = new Error('Image export failed.');
@@ -99,7 +98,7 @@ const imgToDataURL = async (src) => {
 /**
  * Helper function to capture card as image
  */
-const captureCard = async (card, filename) => {
+const captureCard = async (card, filename, html2canvas) => {
     // Pre-convert any external <img> srcs to data URLs before html2canvas runs.
     // html2canvas cannot read cross-origin images (e.g. Pokémon Showdown sprites)
     // due to browser CORS restrictions, so we do the fetch ourselves first.
@@ -380,32 +379,6 @@ const validatePokemonSkill = (skill) => {
 };
 
 /**
- * Validate avatar - only allow valid image data URLs or empty
- */
-const validateAvatar = (avatar) => {
-    if (!avatar || typeof avatar !== 'string') return '';
-
-    // Check length limit
-    if (avatar.length > IMPORT_LIMITS.MAX_AVATAR_LENGTH) return '';
-
-    // Only allow data URLs that are images
-    if (avatar.startsWith('data:image/')) {
-        // Validate it's a proper data URL format
-        const validImageTypes = ['data:image/png;', 'data:image/jpeg;', 'data:image/gif;', 'data:image/webp;'];
-        if (validImageTypes.some(type => avatar.startsWith(type))) {
-            return avatar;
-        }
-    }
-
-    // Also allow HTTPS URLs to images (external sprites)
-    if (avatar.startsWith('https://') && avatar.length < 500) {
-        return sanitizeString(avatar, 500);
-    }
-
-    return '';
-};
-
-/**
  * Import single Pokemon from JSON data with full validation
  * Returns the Pokemon object if valid, null otherwise
  */
@@ -506,7 +479,7 @@ export const importSinglePokemon = (jsonData) => {
             statBonuses: validateStatBonuses(pokemon.statBonuses),
             currentDamage: clampNumber(pokemon.currentDamage, 0, 9999, 0),
             gender,
-            avatar: validateAvatar(pokemon.avatar),
+            avatar: validateAvatar(pokemon.avatar, IMPORT_LIMITS.MAX_AVATAR_LENGTH),
             pokemonSkills,
             regionalForm: pokemon.regionalForm ? sanitizeString(String(pokemon.regionalForm), 30) : null,
             heldItem: sanitizeString(pokemon.heldItem || '', 50),
@@ -528,63 +501,74 @@ export const importSinglePokemon = (jsonData) => {
     }
 };
 
+// The print sheet is built as an HTML string and written into a same-origin window, so
+// anything interpolated into it must be escaped (text) or coerced to a number (stats).
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const safeNum = (value, fallback = 0) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+};
+
 /**
  * Generate a printable character sheet as a standalone HTML string.
- * Open in a new tab — the page auto-triggers window.print().
+ * Contains no script: the opener calls print(), because the new window inherits the
+ * app's Content-Security-Policy, which blocks inline scripts.
  */
 export const generatePrintSheetHTML = (trainer, party) => {
     const genderSymbol = trainer.gender === 'male' ? '♂' : trainer.gender === 'female' ? '♀' : '';
-    const classesDisplay = trainer.classes?.length > 0 ? trainer.classes.join(' / ') : 'Trainer';
+    const classesDisplay = trainer.classes?.length > 0 ? escapeHtml(trainer.classes.join(' / ')) : 'Trainer';
     // PTA3: trainer HP = 20 base + sum of 1d4 milestone rolls
-    const maxHP = (trainer.maxHp ?? 20) + (trainer.hpRolls || []).reduce((s, v) => s + v, 0);
+    const maxHP = safeNum(trainer.maxHp, 20) + (trainer.hpRolls || []).reduce((s, v) => s + safeNum(v), 0);
 
     // PTA3: trainers have 5 stats (no HP stat)
     const statTable = (stats) => `
         <table class="stat-table">
             <thead><tr><th>ATK</th><th>DEF</th><th>SATK</th><th>SDEF</th><th>SPD</th></tr></thead>
             <tbody><tr>
-                <td>${stats?.atk ?? 0}</td><td>${stats?.def ?? 0}</td>
-                <td>${stats?.satk ?? 0}</td><td>${stats?.sdef ?? 0}</td><td>${stats?.spd ?? 0}</td>
+                <td>${safeNum(stats?.atk)}</td><td>${safeNum(stats?.def)}</td>
+                <td>${safeNum(stats?.satk)}</td><td>${safeNum(stats?.sdef)}</td><td>${safeNum(stats?.spd)}</td>
             </tr></tbody>
         </table>`;
 
     const skillsList = (() => {
         if (!trainer.skills) return '';
-        if (Array.isArray(trainer.skills)) return trainer.skills.join(', ') || '—';
-        return Object.entries(trainer.skills)
+        if (Array.isArray(trainer.skills)) return escapeHtml(trainer.skills.join(', ')) || '—';
+        return escapeHtml(Object.entries(trainer.skills)
             .filter(([, rank]) => rank > 0)
             .map(([name, rank]) => rank === 2 ? `${name} (★★)` : name)
-            .join(', ') || '—';
+            .join(', ')) || '—';
     })();
 
-    const featuresList = (trainer.features || [])
+    const featuresList = escapeHtml((trainer.features || [])
         .map(f => (typeof f === 'object' ? f.name || 'Unknown' : f))
-        .filter(Boolean).join(', ') || '—';
+        .filter(Boolean).join(', ')) || '—';
 
     const badgeCount = trainer.badges?.length || 0;
-    const honors = trainer.honors ?? 0;
-    const equippedList = (trainer.equippedItems || []).join(', ') || '—';
+    const honors = safeNum(trainer.honors);
+    const equippedList = escapeHtml((trainer.equippedItems || []).join(', ')) || '—';
 
     const partyCards = (party || []).map(poke => {
-        const sp = poke.species && poke.species !== poke.name ? ` (${poke.species})` : '';
-        const types = (poke.types || []).join(' / ') || '—';
-        const pokeMaxHP = calculatePokemonHP(poke);
-        const abilities = [poke.ability, poke.ability2, poke.ability3].filter(Boolean).join(', ') || '—';
+        const sp = poke.species && poke.species !== poke.name ? ` (${escapeHtml(poke.species)})` : '';
+        const types = escapeHtml((poke.types || []).join(' / ')) || '—';
+        const pokeMaxHP = safeNum(calculatePokemonHP(poke));
+        const abilities = escapeHtml([poke.ability, poke.ability2, poke.ability3].filter(Boolean).join(', ')) || '—';
         const movesRows = (poke.moves || []).map(m =>
-            `<tr><td>${m.name || '?'}</td><td>${m.type || '?'}</td><td>${m.category || '?'}</td><td>${m.damage || '—'}</td><td>${m.frequency || '—'}</td></tr>`
+            `<tr><td>${escapeHtml(m.name || '?')}</td><td>${escapeHtml(m.type || '?')}</td><td>${escapeHtml(m.category || '?')}</td><td>${escapeHtml(m.damage || '—')}</td><td>${escapeHtml(m.frequency || '—')}</td></tr>`
         ).join('') || '<tr><td colspan="5" style="color:#999;">No moves</td></tr>';
         const badges = getPokemonBadges(poke);
         const badgesHtml = badges.length > 0
-            ? `<span class="poke-badges">${badges.map(b => `<span class="badge-pill">${b}</span>`).join('')}</span>`
+            ? `<span class="poke-badges">${badges.map(b => `<span class="badge-pill">${escapeHtml(b)}</span>`).join('')}</span>`
             : '';
 
         return `
         <div class="poke-card">
             <div class="poke-header">
-                <strong>${poke.name || poke.species || 'Unknown'}${sp}</strong>
+                <strong>${escapeHtml(poke.name || poke.species || 'Unknown')}${sp}</strong>
                 <span>${types} · Max HP: ${pokeMaxHP}${badgesHtml}</span>
             </div>
-            <p style="margin:4px 0;font-size:12px;"><strong>Nature:</strong> ${poke.nature || 'Hardy'} &nbsp; <strong>Abilities:</strong> ${abilities}</p>
+            <p style="margin:4px 0;font-size:12px;"><strong>Nature:</strong> ${escapeHtml(poke.nature || 'Hardy')} &nbsp; <strong>Abilities:</strong> ${abilities}</p>
             ${statTable(getActualStats(poke))}
             <table class="move-table">
                 <thead><tr><th>Move</th><th>Type</th><th>Cat.</th><th>Damage</th><th>Frequency</th></tr></thead>
@@ -598,7 +582,7 @@ export const generatePrintSheetHTML = (trainer, party) => {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${trainer.name || 'Trainer'} — PTA Character Sheet</title>
+<title>${escapeHtml(trainer.name || 'Trainer')} — PTA Character Sheet</title>
 <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -673,8 +657,8 @@ export const generatePrintSheetHTML = (trainer, party) => {
 <div class="page">
 
     <div class="trainer-header">
-        <h1>${trainer.name || 'Unnamed'} ${genderSymbol}</h1>
-        <div class="trainer-meta">Level ${trainer.level ?? 0} ${classesDisplay} · ${honors} Honors</div>
+        <h1>${escapeHtml(trainer.name || 'Unnamed')} ${genderSymbol}</h1>
+        <div class="trainer-meta">Level ${safeNum(trainer.level)} ${classesDisplay} · ${honors} Honors</div>
     </div>
 
     <h2>Trainer Stats</h2>
@@ -682,9 +666,9 @@ export const generatePrintSheetHTML = (trainer, party) => {
     ${statTable(trainer.stats)}
 
     <div class="info-row">
-        <span><strong>Money:</strong> ₽${(trainer.money || 0).toLocaleString()}</span>
+        <span><strong>Money:</strong> ₽${safeNum(trainer.money).toLocaleString()}</span>
         <span><strong>Badges:</strong> <span class="badge-count">${badgeCount}</span></span>
-        ${trainer.age ? `<span><strong>Age:</strong> ${trainer.age}</span>` : ''}
+        ${trainer.age ? `<span><strong>Age:</strong> ${escapeHtml(trainer.age)}</span>` : ''}
     </div>
 
     <h2>Features</h2>
@@ -703,7 +687,6 @@ export const generatePrintSheetHTML = (trainer, party) => {
         Generated by PTA3 Dex · ${new Date().toLocaleDateString()}
     </p>
 </div>
-<script>window.onload = function() { window.print(); };<\/script>
 </body>
 </html>`;
 };
@@ -722,18 +705,5 @@ export const copyPokemonToClipboard = (pokemon) => {
         version: '1.0'
     };
 
-    const dataStr = JSON.stringify(exportData);
-
-    navigator.clipboard.writeText(dataStr).then(() => {
-        toast.success(`${pokemon.name || pokemon.species || 'Pokemon'} copied to clipboard!`);
-    }).catch(err => {
-        // Fallback
-        const textArea = document.createElement('textarea');
-        textArea.value = dataStr;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        toast.success(`${pokemon.name || pokemon.species || 'Pokemon'} copied to clipboard!`);
-    });
+    return copyToClipboard(JSON.stringify(exportData), `${pokemon.name || pokemon.species || 'Pokemon'} copied to clipboard!`);
 };

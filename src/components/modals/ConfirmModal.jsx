@@ -30,7 +30,11 @@ const ConfirmModal = () => {
         }
     }, [confirmModal.show, confirmModal.inputConfig]);
 
-    const handleClose = () => {
+    // Dismissing (×, backdrop, Escape) never runs onCancel: some dialogs use the Cancel
+    // button for a second real action such as "Replace All", which must be clicked on purpose.
+    const handleDismiss = () => setConfirmModal({ ...DEFAULT_STATE });
+
+    const handleCancel = () => {
         const { onCancel } = confirmModal;
         setConfirmModal({ ...DEFAULT_STATE });
         if (onCancel) onCancel();
@@ -43,7 +47,7 @@ const ConfirmModal = () => {
         if (onConfirm) onConfirm(value);
     };
 
-    const { modalRef } = useModalKeyboard(confirmModal.show, handleClose);
+    const { modalRef } = useModalKeyboard(confirmModal.show, handleDismiss);
 
     if (!confirmModal.show) return null;
 
@@ -54,7 +58,7 @@ const ConfirmModal = () => {
         : 'linear-gradient(135deg, #667eea, #764ba2)';
 
     return (
-        <div className="modal-overlay" onClick={handleClose} role="presentation">
+        <div className="modal-overlay" onClick={handleDismiss} role="presentation">
             <div
                 ref={modalRef}
                 className="modal"
@@ -87,7 +91,7 @@ const ConfirmModal = () => {
                         {title}
                     </h3>
                     <button
-                        onClick={handleClose}
+                        onClick={handleDismiss}
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -155,7 +159,7 @@ const ConfirmModal = () => {
                     padding: '16px 25px 25px 25px'
                 }}>
                     <button
-                        onClick={handleClose}
+                        onClick={handleCancel}
                         style={{
                             padding: '10px 20px',
                             border: '1px solid var(--border-color, #ddd)',

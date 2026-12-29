@@ -46,6 +46,10 @@
     <meta name="x-signature" content="6c65616e6465725f727372">
     <meta name="description" content="Unofficial fan-made character manager for Pokémon Tabletop Adventures (PTA). Not affiliated with Nintendo, Game Freak, or The Pokémon Company.">
     <meta name="robots" content="noindex, nofollow">
+    <!-- Limits the app to the hosts it really uses: Showdown sprites; PokeAPI and
+         raw.githubusercontent.com (game data, fallback sprites for card export); Discord webhooks.
+         Scripts are same-origin only. Inline styles are allowed because React's style props need them. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://play.pokemonshowdown.com; connect-src 'self' https://play.pokemonshowdown.com https://pokeapi.co https://raw.githubusercontent.com https://discord.com https://discordapp.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <!-- Mobile app meta tags -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">

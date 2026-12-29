@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToTab } from './helpers.js';
 
 // Minimal mock data — mirrors smoke.spec.js
 const MOCK_POKEDEX = [
@@ -18,7 +19,7 @@ async function setupPage(page) {
 }
 
 async function goToInventoryTab(page) {
-    await page.locator('.nav-button', { hasText: 'Inventory' }).click();
+    await goToTab(page, 'Inventory');
     await expect(
         page.locator('.nav-button[aria-current="page"]')
     ).toContainText('Inventory', { timeout: 10_000 });

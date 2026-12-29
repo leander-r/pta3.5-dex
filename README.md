@@ -77,7 +77,7 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 
 ### Data & User Experience
 - **Auto-Save** — All changes saved instantly to localStorage; no Save button needed
-- **Save Slots** — Three named save slots plus an auto-backup for point-in-time snapshots
+- **Save Slots** — Three named save slots plus automatic backups of your last five saves
 - **Multi-Trainer** — Manage multiple trainers; clone or archive characters
 - **Dark Mode** — Toggle between light and dark themes; preference persists across sessions
 - **Compact Mode** — Tighter layout for smaller screens

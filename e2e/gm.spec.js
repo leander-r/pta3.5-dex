@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToTab } from './helpers.js';
 
 const MOCK_POKEDEX = [];
 const MOCK_GAME_DATA = { moves: {}, abilities: {}, items: {}, features: {}, natures: {} };
@@ -15,7 +16,7 @@ test.beforeEach(async ({ page }) => {
     await setupPage(page);
     // GM Tools lives under the mobile "More" overflow on narrow viewports, but the
     // default desktop viewport used in CI shows it directly in the nav bar.
-    await page.locator('.nav-button', { hasText: 'GM Tools' }).click();
+    await goToTab(page, 'GM Tools');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('GM Tools');
 });
 

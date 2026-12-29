@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openAccountMenu } from './helpers.js';
 
 // Minimal mock data — mirrors smoke.spec.js
 const MOCK_POKEDEX = [
@@ -94,7 +95,7 @@ test.describe('Trainer tab — fresh state', () => {
         const before = await html.getAttribute('data-theme');
 
         // Toggle theme — lives in the Character & Account menu
-        await page.locator('[aria-label="Open Character & Account menu"]').click();
+        await openAccountMenu(page);
         await page.locator('.header-menu-item', { hasText: /mode/i }).click();
 
         const toggled = await html.getAttribute('data-theme');
@@ -117,7 +118,7 @@ test.describe('Trainer tab — seeded level-1 trainer', () => {
     test.beforeEach(async ({ page }) => {
         // Seed localStorage BEFORE the page loads
         await page.addInitScript((saveData) => {
-            localStorage.setItem('pta-enhanced-save-data', saveData);
+            localStorage.setItem('pta35-save-data', saveData);
         }, SEEDED_SAVE);
 
         await setupPage(page);

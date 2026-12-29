@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToTab } from './helpers.js';
 
 const MOCK_POKEDEX = [
     { id: 1, species: 'Bulbasaur', types: ['Grass', 'Poison'],
@@ -18,7 +19,7 @@ async function setupPage(page) {
 
 test.beforeEach(async ({ page }) => {
     await setupPage(page);
-    await page.locator('.nav-button', { hasText: 'Quick Reference' }).click();
+    await goToTab(page, 'Quick Reference');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('Quick Reference');
 });
 

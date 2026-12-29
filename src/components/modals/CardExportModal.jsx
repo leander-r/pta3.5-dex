@@ -7,6 +7,7 @@ import React from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { copyToClipboard, downloadCardAsImage } from '../../utils/exportUtils.js';
+import { displayAvatar } from '../../utils/avatarUtils.js';
 import toast from '../../utils/toast.js';
 import { getActualStats, calculatePokemonHP, calculateSTAB } from '../../utils/dataUtils.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
@@ -261,13 +262,7 @@ const CardExportModal = () => {
                 title: 'Export Failed',
                 message: 'Image export failed. Would you like to copy the card data as text instead?',
                 confirmLabel: 'Copy Text',
-                onConfirm: () => {
-                    navigator.clipboard.writeText(cardText).then(() => {
-                        toast.success('Card data copied to clipboard!');
-                    }).catch(() => {
-                        toast.error('Export failed. Try taking a screenshot manually (Print Screen key).');
-                    });
-                }
+                onConfirm: () => copyToClipboard(cardText, 'Card data copied to clipboard!')
             });
         }
     };
@@ -489,7 +484,7 @@ const TrainerCard = ({ trainer, pokemon }) => (
                 width: '88px',
                 height: '88px',
                 borderRadius: '50%',
-                background: trainer.avatar ? `url(${trainer.avatar}) center/cover` : 'linear-gradient(135deg, #fff 0%, #f0f0f0 100%)',
+                background: displayAvatar(trainer.avatar) ? `url(${trainer.avatar}) center/cover` : 'linear-gradient(135deg, #fff 0%, #f0f0f0 100%)',
                 border: '4px solid rgba(255,255,255,0.6)',
                 boxShadow: '0 4px 15px rgba(0,0,0,0.2)',
                 display: 'flex',
@@ -499,7 +494,7 @@ const TrainerCard = ({ trainer, pokemon }) => (
                 flexShrink: 0,
                 color: '#f5a623'
             }}>
-                {!trainer.avatar && '👤'}
+                {!displayAvatar(trainer.avatar) && '👤'}
             </div>
             <div style={{ flex: 1 }}>
                 <h2 style={{ margin: 0, fontSize: '26px', fontWeight: 800, textShadow: '0 2px 8px rgba(0,0,0,0.3)', color: 'white' }}>
@@ -728,7 +723,7 @@ const TeamCard = ({ trainer, party }) => (
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                background: trainer.avatar ? `url(${trainer.avatar}) center/cover` : 'linear-gradient(135deg, #f5a623 0%, #e8941c 100%)',
+                background: displayAvatar(trainer.avatar) ? `url(${trainer.avatar}) center/cover` : 'linear-gradient(135deg, #f5a623 0%, #e8941c 100%)',
                 border: '3px solid rgba(245, 166, 35, 0.6)',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                 display: 'flex',
@@ -737,7 +732,7 @@ const TeamCard = ({ trainer, party }) => (
                 fontSize: '26px',
                 flexShrink: 0
             }}>
-                {!trainer.avatar && '👤'}
+                {!displayAvatar(trainer.avatar) && '👤'}
             </div>
             <div style={{ flex: 1 }}>
                 <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 700, textShadow: '0 2px 4px rgba(0,0,0,0.4)', color: 'white' }}>

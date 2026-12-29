@@ -7,6 +7,7 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import PokemonCard from './PokemonCard.jsx';
 import { MAX_PARTY_SIZE } from '../../data/constants.js';
 import { importSinglePokemon } from '../../utils/exportUtils.js';
+import { sanitizeImportedCustomSpecies } from '../../utils/importSanitizers.js';
 import { POKEMON_TYPES, getCombinedTypeEffectiveness } from '../../data/typeChart.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import toast from '../../utils/toast.js';
@@ -27,10 +28,10 @@ const PokemonTab = () => {
     const { addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon, getEvolutionOptions, evolvePokemon, devolvePokemon } = usePokemonContext();
     const [filter, setFilter] = useState(() => ({
         search: '',
-        type: safeLocalStorageGet('pta-pokemon-filter-type', '')
+        type: safeLocalStorageGet('pta35-pokemon-filter-type', '')
     }));
-    const [sortDir, setSortDir] = useState(() => safeLocalStorageGet('pta-pokemon-sort-dir', 'asc'));
-    const [lastSortBy, setLastSortBy] = useState(() => safeLocalStorageGet('pta-pokemon-sort-by', ''));
+    const [sortDir, setSortDir] = useState(() => safeLocalStorageGet('pta35-pokemon-sort-dir', 'asc'));
+    const [lastSortBy, setLastSortBy] = useState(() => safeLocalStorageGet('pta35-pokemon-sort-by', ''));
     const [showImportOptions, setShowImportOptions] = useState(false);
     const fileInputRef = useRef(null);
     const importDropdownRef = useRef(null);
@@ -122,7 +123,7 @@ const PokemonTab = () => {
                 if (parsed.type !== 'pta-custom-species' || !Array.isArray(parsed.customSpecies)) {
                     toast.error('Invalid custom species file.'); return;
                 }
-                const incoming = parsed.customSpecies.filter(s => s && typeof s.species === 'string');
+                const incoming = sanitizeImportedCustomSpecies(parsed.customSpecies);
                 setCustomSpecies(prev => {
                     const existing = new Set(prev.map(s => s.species?.toLowerCase()));
                     const fresh = incoming.filter(s => !existing.has(s.species?.toLowerCase()));
@@ -162,9 +163,9 @@ const PokemonTab = () => {
     }, [pokemonView]);
 
     // Persist filter and sort preferences across sessions
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-filter-type', filter.type); }, [filter.type]);
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-sort-dir', sortDir); }, [sortDir]);
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-sort-by', lastSortBy); }, [lastSortBy]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-filter-type', filter.type); }, [filter.type]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-sort-dir', sortDir); }, [sortDir]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-sort-by', lastSortBy); }, [lastSortBy]);
 
     // Close import dropdown when clicking outside
     useEffect(() => {

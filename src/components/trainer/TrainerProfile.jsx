@@ -6,6 +6,8 @@ import React from 'react';
 import { useTrainerContext, useModal, useUI } from '../../contexts/index.js';
 import { CREATION_STAT_POINTS, HONOR_THRESHOLDS, MAX_TRAINER_LEVEL, HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
+import toast from '../../utils/toast.js';
 
 /**
  * TrainerProfile - Trainer profile management
@@ -24,29 +26,15 @@ const TrainerProfile = () => {
     const { showConfirm } = useModal();
     const { showHelp } = useUI();
 
-    const handleAvatarChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const img = new Image();
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    const maxSize = 150;
-                    let width = img.width, height = img.height;
-                    if (width > height) {
-                        if (width > maxSize) { height *= maxSize / width; width = maxSize; }
-                    } else {
-                        if (height > maxSize) { width *= maxSize / height; height = maxSize; }
-                    }
-                    canvas.width = width;
-                    canvas.height = height;
-                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                    setTrainer(prev => ({ ...prev, avatar: canvas.toDataURL('image/jpeg', 0.8) }));
-                };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
+    const handleAvatarChange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = ''; // lets the same file be picked again after a failure
+        if (!file) return;
+        try {
+            const avatar = await readAvatarFile(file, 150);
+            setTrainer(prev => ({ ...prev, avatar }));
+        } catch {
+            toast.error('Could not load that image. Try a different file.');
         }
     };
 
@@ -135,14 +123,14 @@ const TrainerProfile = () => {
                         width: '40px',
                         height: '40px',
                         borderRadius: '50%',
-                        background: trainer.avatar ? 'transparent' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: displayAvatar(trainer.avatar) ? 'transparent' : 'linear-gradient(135deg, #667eea, #764ba2)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         overflow: 'hidden',
                         border: '2px solid rgba(102,126,234,0.35)'
                     }}>
-                        {trainer.avatar
+                        {displayAvatar(trainer.avatar)
                             ? <img src={trainer.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             : <span style={{ fontSize: '20px' }}>👤</span>
                         }

@@ -3,7 +3,7 @@
 // ============================================================
 
 import { getPointBuyCost } from './dataUtils.js';
-import { CREATION_STAT_POINTS, MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
+import { CREATION_STAT_POINTS, CURRENT_SAVE_VERSION, MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
 
 /**
  * Size caps applied to a save payload crossing a trust boundary (file import).
@@ -199,7 +199,7 @@ const migratePokemon = (pokemon) => {
  * @returns {{ data: Object, cleaned: boolean }}
  */
 export const cleanupLegacyFeatures = (data, knownFeatures = {}) => {
-    if (!data?.trainers) return { data, cleaned: false };
+    if (!Array.isArray(data?.trainers)) return { data, cleaned: false };
     let anyChanged = false;
     const trainers = data.trainers.map(trainer => {
         if (!Array.isArray(trainer.features) || trainer.features.length === 0) return trainer;
@@ -228,7 +228,7 @@ export const cleanupLegacyFeatures = (data, knownFeatures = {}) => {
  * @returns {{ data: Object, fixed: boolean }}
  */
 export const fixStatPointAccounting = (data) => {
-    if (!data?.trainers) return { data, fixed: false };
+    if (!Array.isArray(data?.trainers)) return { data, fixed: false };
     let anyChanged = false;
     const trainers = data.trainers.map(trainer => {
         if (trainer.level !== 0 || !trainer.stats) return trainer;
@@ -265,5 +265,113 @@ export const migrateSaveData = (data) => {
     return {
         data: { ...data, trainers: migratedTrainers, _migrated: true },
         migrated: true
+    };
+};
+
+// ============================================================
+// Versioned migration pipeline
+// ============================================================
+
+/** Skills used to be a plain array of names; they are now { name: talents }. */
+export const migrateSkillsToObject = (skills) => {
+    if (!skills) return {};
+    if (Array.isArray(skills)) return Object.fromEntries(skills.map(s => [s, 1]));
+    return skills;
+};
+
+/** Very old trainers had `class` + `advancedClass` instead of a classes array. */
+const migrateClasses = (trainer) => trainer.classes
+    ? trainer
+    : { ...trainer, classes: [trainer.class, trainer.advancedClass].filter(Boolean) };
+
+/** One trainer: pokemon[] → party/reserve, skills array → object, missing classLevels filled in. */
+const migrateTrainerStructure = (trainer) => {
+    const { pokemon, ...rest } = trainer;
+    const allPokemon = Array.isArray(pokemon) ? pokemon : [];
+    const hasSplit = trainer.party !== undefined || trainer.reserve !== undefined;
+    const migrated = {
+        ...rest,
+        party: hasSplit ? (trainer.party || []) : allPokemon.slice(0, MAX_PARTY_SIZE),
+        reserve: hasSplit ? (trainer.reserve || []) : allPokemon.slice(MAX_PARTY_SIZE),
+        skills: migrateSkillsToObject(trainer.skills)
+    };
+    // Conservative: assume every class was taken at level 1
+    if (Array.isArray(migrated.classes) && migrated.classes.length > 0 && !migrated.classLevels) {
+        migrated.classLevels = Object.fromEntries(migrated.classes.map(cls => [cls, migrated.level || 1]));
+    }
+    return migrated;
+};
+
+/**
+ * Ordered steps; each takes a payload up to version `to`. Every step also checks the
+ * data's shape, so running one on data that doesn't need it changes nothing.
+ */
+const SAVE_MIGRATIONS = [
+    {
+        to: 1, // { trainer, pokemon } → { trainers: [...], activeTrainerId }
+        migrate: (data) => {
+            if (!data.trainer || data.trainers) return data;
+            const { trainer, pokemon, ...rest } = data;
+            const migrated = migrateClasses({
+                ...trainer,
+                id: trainer.id || Date.now(),
+                pokemon: pokemon || trainer.pokemon || []
+            });
+            return { ...rest, trainers: [migrated], activeTrainerId: migrated.id };
+        }
+    },
+    {
+        to: 2, // per-trainer structure
+        migrate: (data) => Array.isArray(data.trainers)
+            ? { ...data, trainers: data.trainers.filter(t => t && typeof t === 'object').map(migrateTrainerStructure) }
+            : data
+    },
+    {
+        to: 3, // old PTA rules → PTA3 rules
+        migrate: (data) => migrateSaveData(data).data
+    }
+];
+
+/**
+ * The version a payload can be trusted to be at. pta-dex files carry version numbers of
+ * their own but no app marker, and this app wrote '2.1' for years without enforcing it, so
+ * only a marked save at version 3 or later may skip steps.
+ */
+const getSaveVersion = (data) => {
+    const version = Math.floor(Number(data?.version));
+    return data?.app === 'pta3' && version >= 3 ? version : 0;
+};
+
+/**
+ * Bring any save payload (main save, slot, backup, import) up to the current format.
+ *
+ * @param {Object} data
+ * @param {Object} options
+ * @param {Object} options.features     - GAME_DATA.features; legacy features are only cleaned up
+ *                                        when this is loaded, so being offline can't wipe them
+ * @param {boolean} options.trustVersion - false for imported files, whose version field may be edited
+ * @param {Function} options.sanitize   - applied after migrating, before stat-point accounting
+ * @returns {{ data: Object, migrated: boolean, changed: boolean }} `migrated` means the trainer's
+ *          stats were converted from the old rules; `changed` means anything at all was updated
+ */
+export const prepareSave = (data, { features = {}, trustVersion = true, sanitize } = {}) => {
+    const startVersion = trustVersion ? getSaveVersion(data) : 0;
+    let current = data;
+    SAVE_MIGRATIONS.forEach(step => {
+        if (startVersion < step.to) current = step.migrate(current);
+    });
+    const { _migrated: migrated = false, ...rest } = current;
+    current = sanitize ? sanitize(rest) : rest;
+
+    let cleaned = false;
+    if (Object.keys(features).length > 0) {
+        ({ data: current, cleaned } = cleanupLegacyFeatures(current, features));
+    }
+    const { data: fixedData, fixed } = fixStatPointAccounting(current);
+
+    return {
+        data: { ...fixedData, version: Math.max(startVersion, CURRENT_SAVE_VERSION) },
+        migrated: !!migrated && !data._migrated,
+        changed: startVersion < CURRENT_SAVE_VERSION || cleaned || fixed
     };
 };

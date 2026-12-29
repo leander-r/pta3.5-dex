@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { importSinglePokemon } from '../exportUtils.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { importSinglePokemon, generatePrintSheetHTML, copyToClipboard } from '../exportUtils.js';
 
 const validPokemonData = {
     type: 'pta-pokemon',
@@ -105,5 +105,38 @@ describe('importSinglePokemon', () => {
         const data = { type: 'pta-pokemon' };
         const result = importSinglePokemon(data);
         expect(result).toBeNull();
+    });
+});
+
+describe('generatePrintSheetHTML', () => {
+    const XSS = '<img src=x onerror=alert(1)>';
+
+    it('escapes or coerces every value taken from the save', () => {
+        const stats = { hp: XSS, atk: XSS, def: XSS, satk: XSS, sdef: XSS, spd: XSS };
+        const html = generatePrintSheetHTML({
+            name: XSS, level: XSS, age: XSS, money: XSS, honors: XSS, maxHp: XSS, hpRolls: [XSS], classes: [XSS],
+            stats, skills: { [XSS]: 2 }, features: [XSS, { name: XSS }], equippedItems: [XSS], badges: []
+        }, [{
+            name: XSS, species: `${XSS}2`, types: [XSS], nature: XSS, ability: XSS, teraType: XSS, baseStats: stats,
+            moves: [{ name: XSS, type: XSS, category: XSS, damage: XSS, frequency: XSS }]
+        }]);
+        expect(html).not.toContain('<img');
+        expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    });
+
+    it('contains no script, which the inherited CSP would block', () => {
+        expect(generatePrintSheetHTML({ name: 'Ash' }, [])).not.toMatch(/<script/i);
+    });
+});
+
+describe('copyToClipboard', () => {
+    afterEach(() => { delete document.execCommand; delete navigator.clipboard; });
+
+    it('uses the fallback when the Clipboard API is missing, and reports its real result', async () => {
+        document.execCommand = vi.fn(() => true);
+        expect(await copyToClipboard('x')).toBe(true);
+        document.execCommand = vi.fn(() => false);
+        expect(await copyToClipboard('x')).toBe(false);
+        expect(document.querySelector('textarea')).toBeNull();
     });
 });

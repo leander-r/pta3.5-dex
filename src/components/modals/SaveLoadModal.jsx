@@ -2,12 +2,13 @@
 // Save / Load Modal
 // ============================================================
 // FF-style named save slot system: 3 slots + auto-backup display.
-// Slots persist to localStorage key 'pta-save-slots'.
+// Slots persist to localStorage key 'pta35-save-slots'.
 
 import React, { useState, useEffect } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { useModal, useUI } from '../../contexts/index.js';
 import { useData } from '../../contexts/DataContext.jsx';
+import { readBackupHistory } from '../../utils/autoBackup.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -229,52 +230,48 @@ const SlotCard = ({ index, slot, onSave, onLoad, onDelete, onRename }) => {
     );
 };
 
-// ── Auto-Save Card ─────────────────────────────────────────────
+// ── Auto-Backup Section (rolling window, newest first) ─────────
 
-const AutoSaveCard = ({ autoSave, onLoad }) => {
-    const cardStyle = {
-        border: '1px solid var(--border-medium, #ddd)',
-        borderRadius: '10px',
-        padding: '14px 16px',
-        marginBottom: '16px',
-        background: 'var(--bg-secondary, #f8f8f8)'
-    };
+const BACKUP_CARD_STYLE = {
+    border: '1px solid var(--border-medium, #ddd)',
+    borderRadius: '10px',
+    padding: '14px 16px',
+    marginBottom: '10px',
+    background: 'var(--bg-secondary, #f8f8f8)'
+};
 
-    if (!autoSave) {
-        return (
-            <div style={cardStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{
-                        fontSize: '11px', fontWeight: '700', letterSpacing: '1px',
-                        color: 'var(--text-muted, #888)', textTransform: 'uppercase'
-                    }}>
-                        Auto Save
-                    </span>
-                    <span style={{ color: 'var(--text-muted, #888)', fontSize: '13px', fontStyle: 'italic' }}>
-                        No auto-backup yet
-                    </span>
-                </div>
-            </div>
-        );
+const SECTION_LABEL_STYLE = {
+    fontSize: '11px', fontWeight: '700', letterSpacing: '1px',
+    color: 'var(--text-muted, #888)', textTransform: 'uppercase',
+    marginBottom: '10px'
+};
+
+/** History entries whose stored JSON can still be read, with the parsed save attached. */
+const loadBackups = () => readBackupHistory().flatMap(({ savedAt, data }) => {
+    try {
+        const payload = JSON.parse(data);
+        return payload && typeof payload === 'object' ? [{ savedAt, payload }] : [];
+    } catch {
+        return [];
     }
+});
 
-    // Derive preview from raw trainer data — saveData() doesn't include _summary
-    const savedAt = autoSave.lastSaved;
-    const trainers = autoSave.trainers || [];
-    const active = trainers.find(t => t.id === autoSave.activeTrainerId) || trainers[0];
+const AutoBackupCard = ({ payload, savedAt, index, onLoad }) => {
+    const trainers = payload.trainers || [];
+    const active = trainers.find(t => t.id === payload.activeTrainerId) || trainers[0];
     const partyNames = (active?.party || []).slice(0, 3).map(p => p.name || p.species || 'Unknown');
 
     return (
-        <div style={cardStyle}>
+        <div style={BACKUP_CARD_STYLE}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '6px' }}>
                 <span style={{
                     fontSize: '11px', fontWeight: '700', letterSpacing: '1px',
                     color: 'var(--text-muted, #888)', textTransform: 'uppercase'
                 }}>
-                    Auto Save
+                    {index === 0 ? 'Most Recent' : `${index + 1} Saves Ago`}
                 </span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted, #888)' }}>
-                    {formatDate(savedAt)}
+                    {formatDate(payload.lastSaved)}
                 </span>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--text-primary)', marginBottom: '10px' }}>
@@ -293,7 +290,7 @@ const AutoSaveCard = ({ autoSave, onLoad }) => {
                 )}
             </div>
             <button
-                onClick={onLoad}
+                onClick={() => onLoad(savedAt)}
                 style={{
                     ...BTN_BASE,
                     background: 'var(--bg-secondary)',
@@ -301,7 +298,7 @@ const AutoSaveCard = ({ autoSave, onLoad }) => {
                     border: '1px solid var(--border-medium)'
                 }}
             >
-                Load Auto-Save
+                Load This Backup
             </button>
         </div>
     );
@@ -314,19 +311,13 @@ const SaveLoadModal = () => {
     const { showHelp } = useUI();
     const { saveSlots, saveToSlot, loadFromSlot, deleteSlot, renameSlot, restoreAutoBackup } = useData();
 
-    const [autoSave, setAutoSave] = useState(null);
+    const [autoBackups, setAutoBackups] = useState([]);
 
     const { modalRef } = useModalKeyboard(showSaveLoadModal, closeSaveLoadModal);
 
-    // Read auto-backup from localStorage when modal opens
+    // Read the backup history when the modal opens
     useEffect(() => {
-        if (!showSaveLoadModal) return;
-        try {
-            const raw = localStorage.getItem('pta35-auto-backup');
-            setAutoSave(raw ? JSON.parse(raw) : null);
-        } catch {
-            setAutoSave(null);
-        }
+        if (showSaveLoadModal) setAutoBackups(loadBackups());
     }, [showSaveLoadModal]);
 
     if (!showSaveLoadModal) return null;
@@ -409,17 +400,16 @@ const SaveLoadModal = () => {
 
                 {/* Body */}
                 <div style={{ padding: '0 25px 20px 25px', overflowY: 'auto', maxHeight: '70vh' }}>
-                    {/* Auto-save */}
-                    <AutoSaveCard autoSave={autoSave} onLoad={restoreAutoBackup} />
+                    <div style={SECTION_LABEL_STYLE}>Auto-Backups</div>
+                    {autoBackups.length === 0 ? (
+                        <div style={{ ...BACKUP_CARD_STYLE, color: 'var(--text-muted, #888)', fontSize: '13px' }}>
+                            No auto-backup yet. The last few saves will be kept here as you play.
+                        </div>
+                    ) : autoBackups.map(({ savedAt, payload }, i) => (
+                        <AutoBackupCard key={savedAt} savedAt={savedAt} payload={payload} index={i} onLoad={restoreAutoBackup} />
+                    ))}
 
-                    {/* Divider label */}
-                    <div style={{
-                        fontSize: '11px', fontWeight: '700', letterSpacing: '1px',
-                        color: 'var(--text-muted, #888)', textTransform: 'uppercase',
-                        marginBottom: '10px'
-                    }}>
-                        Save Slots
-                    </div>
+                    <div style={{ ...SECTION_LABEL_STYLE, marginTop: '18px' }}>Save Slots</div>
 
                     {/* Slot cards */}
                     {slots.map((slot, i) => (

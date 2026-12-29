@@ -39,3 +39,24 @@ export const safeLocalStorageSet = (key, value) => {
         return false;
     }
 };
+
+// Preferences this app used to keep under the same names as pta-dex, which shares its origin
+const SHARED_PREFERENCES = [
+    'theme', 'compact-mode', 'onboarding-dismissed',
+    'pokemon-filter-type', 'pokemon-sort-dir', 'pokemon-sort-by'
+];
+
+/**
+ * Copy preferences from the old shared keys to this app's own. The old keys are left in
+ * place because pta-dex still uses them. Call once, before the app renders.
+ */
+export const adoptSharedPreferences = () => {
+    try {
+        SHARED_PREFERENCES.forEach(name => {
+            const shared = localStorage.getItem(`pta-${name}`);
+            if (shared !== null && localStorage.getItem(`pta35-${name}`) === null) {
+                localStorage.setItem(`pta35-${name}`, shared);
+            }
+        });
+    } catch {}
+};

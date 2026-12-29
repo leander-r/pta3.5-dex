@@ -150,4 +150,15 @@ describe('ConfirmModal', () => {
             expect.objectContaining({ show: false })
         );
     });
+
+    it.each(['close button', 'backdrop', 'Escape'])('does not run onCancel when dismissed via %s', (how) => {
+        const onCancel = vi.fn();
+        const setConfirmModal = vi.fn();
+        renderModal({ ...BASE, onCancel }, setConfirmModal);
+        if (how === 'close button') fireEvent.click(screen.getByLabelText('Close modal'));
+        else if (how === 'backdrop') fireEvent.click(screen.getByRole('dialog').parentElement);
+        else fireEvent.keyDown(document, { key: 'Escape' });
+        expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
+        expect(onCancel).not.toHaveBeenCalled();
+    });
 });

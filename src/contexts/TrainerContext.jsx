@@ -256,7 +256,7 @@ export const TrainerProvider = ({ children }) => {
     // Update trainer stat
     const updateTrainerStat = useCallback((stat, value) => {
         const newValue = parseInt(value) || BASE_STAT_VALUE;
-        const oldValue = trainer.stats[stat] || BASE_STAT_VALUE;
+        const oldValue = trainer.stats?.[stat] || BASE_STAT_VALUE;
 
         if (newValue < BASE_STAT_VALUE || newValue === oldValue) return;
 
@@ -470,7 +470,7 @@ export const TrainerProvider = ({ children }) => {
         // Pop the stat snapshot saved when this level was reached and restore from it
         const statHistory = [...(trainer.statHistory || [])];
         const snapshot = statHistory.pop() || null;
-        const restoredStats = snapshot ? snapshot.stats : trainer.stats;
+        const restoredStats = (snapshot ? snapshot.stats : trainer.stats) || { ...DEFAULT_TRAINER.stats };
         const restoredLevelStatPoints = snapshot
             ? snapshot.levelStatPoints
             : Math.max(0, (trainer.levelStatPoints || 0) + (wasMilestone ? 2 : 0));
@@ -640,7 +640,7 @@ export const TrainerProvider = ({ children }) => {
     const dropFeatureForStat = useCallback((featureName, stat) => {
         if (!pendingFeatureDrop) return;
         if ((trainer.featureDropsUsed || 0) >= MAX_FEATURE_DROPS) return;
-        const currentVal = trainer.stats[stat] || 1;
+        const currentVal = trainer.stats?.[stat] || 1;
         if (currentVal >= 10) {
             toast.warning('That stat is already at 10!');
             return;

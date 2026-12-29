@@ -7,7 +7,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import App from './App.jsx';
+import { adoptSharedPreferences } from './utils/storageUtils.js';
 import './styles/global.css';
+
+adoptSharedPreferences();
 
 // Register service worker for PWA support
 if ('serviceWorker' in navigator) {

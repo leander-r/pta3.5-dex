@@ -7,6 +7,8 @@
 // regardless of whether PTA's internal Pokédex IDs match the national
 // Pokédex numbers.
 
+import { displayAvatar } from './avatarUtils.js';
+
 export const speciesSlug = (species) =>
     (species || '')
         .normalize('NFD')
@@ -213,4 +215,4 @@ export const getGigantamaxSprite = (pokemon) => {
 
 // Returns the effective display image: custom upload first, then auto sprite.
 export const getPokemonDisplayImage = (pokemon) =>
-    pokemon?.avatar || getPokemonSprite(pokemon) || null;
+    displayAvatar(pokemon?.avatar) || getPokemonSprite(pokemon) || null;

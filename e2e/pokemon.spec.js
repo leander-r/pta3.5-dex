@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToTab } from './helpers.js';
 
 const MOCK_POKEDEX = [
     { id: 1,  species: 'Bulbasaur', types: ['Grass', 'Poison'],
@@ -22,7 +23,7 @@ async function setupPage(page) {
 
 /** Navigate to the Pokémon Team tab. */
 async function goToPokemonTab(page) {
-    await page.locator('.nav-button', { hasText: 'Pokémon Team' }).click();
+    await goToTab(page, 'Pokémon Team');
     // Wait for the tab to become active
     await expect(
         page.locator('.nav-button[aria-current="page"]')

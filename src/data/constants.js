@@ -246,6 +246,17 @@ export const AUTOSAVE_DEBOUNCE_MS = 1000;
 export const AUTOSAVE_INTERVAL_MS = 2 * 60 * 1000;
 
 /**
+ * Save schema version. Bump it when adding a step to SAVE_MIGRATIONS (dataMigration.js).
+ * Saves written before versioning was enforced all say '2.1'.
+ */
+export const CURRENT_SAVE_VERSION = 3;
+
+/**
+ * How many past saves the rolling auto-backup keeps
+ */
+export const AUTO_BACKUP_GENERATIONS = 5;
+
+/**
  * Z-Move table — keyed by type, each dealing 8d12 damage, 1/day.
  */
 export const Z_MOVE_TABLE = {

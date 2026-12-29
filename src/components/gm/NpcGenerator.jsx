@@ -7,6 +7,7 @@ import { useGameData, useUI, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
+import { copyToClipboard } from '../../utils/exportUtils.js';
 
 const NPC_STATS = {
     junior: {
@@ -80,17 +81,13 @@ const NpcGenerator = () => {
 
     const milestonesAtLevel = HP_MILESTONE_LEVELS.filter(l => l <= level).length;
 
-    const copyToClipboard = () => {
+    const copyStatBlock = () => {
         const lines = [
             `NPC Trainer — ${selectedClass} (${tier.charAt(0).toUpperCase() + tier.slice(1)})`,
             milestonesAtLevel > 0 ? `HP: 20 + ${milestonesAtLevel}d4 (roll in NPC Roster)` : `HP: 20`,
             ...STAT_KEYS.map(k => `${STAT_LABELS[k]}: ${stats[k]} (+${Math.floor(stats[k] / 2)})`),
         ];
-        navigator.clipboard?.writeText(lines.join('\n')).then(() => {
-            toast.success('Stat block copied to clipboard');
-        }).catch(() => {
-            toast.error('Could not copy to clipboard');
-        });
+        copyToClipboard(lines.join('\n'), 'Stat block copied to clipboard');
     };
 
     const saveAsNpc = () => {
@@ -201,7 +198,7 @@ const NpcGenerator = () => {
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <button
-                                onClick={copyToClipboard}
+                                onClick={copyStatBlock}
                                 style={{ padding: '6px 14px', background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-medium)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                             >
                                 📋 Copy

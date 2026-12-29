@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
+import { copyToClipboard } from '../../utils/exportUtils.js';
 import { useModal } from '../../contexts/index.js';
 import toast from '../../utils/toast.js';
 
@@ -52,12 +53,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
     };
 
     const handleCopyLog = async () => {
-        try {
-            await navigator.clipboard.writeText(formatRollLog());
-            toast.success('Battle log copied to clipboard!');
-        } catch {
-            toast.error('Could not copy to clipboard.');
-        }
+        await copyToClipboard(formatRollLog(), 'Battle log copied to clipboard!');
         setShowExportOptions(false);
     };
 
