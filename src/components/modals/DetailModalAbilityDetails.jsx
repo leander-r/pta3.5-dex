@@ -2,11 +2,14 @@
 // Detail Modal — Ability Details
 // ============================================================
 
-import React from 'react';
-import { InfoBox, DetailBadge } from './detailModalShared.jsx';
+import React, { useMemo } from 'react';
+import { GAME_DATA } from '../../data/configs.js';
+import { speciesWithAbility } from '../../utils/speciesLookup.js';
+import { InfoBox, DetailBadge, SpeciesLinks, ReferenceLink } from './detailModalShared.jsx';
 
 // Ability Details Sub-component
-const AbilityDetails = ({ data }) => {
+const AbilityDetails = ({ data, name, allSpecies, openReference }) => {
+    const usableBy = useMemo(() => speciesWithAbility(name, allSpecies), [name, allSpecies]);
     const description = typeof data === 'string' ? data : data?.effect || data?.description || null;
     const frequency = data?.frequency;
     const trigger = data?.trigger;
@@ -57,6 +60,11 @@ const AbilityDetails = ({ data }) => {
                 <InfoBox label="Notes" icon="📝" variant="orange">
                     {data.notes}
                 </InfoBox>
+            )}
+
+            <SpeciesLinks label="Usable by" species={usableBy} onSelect={(species) => openReference('pokedex', species)} />
+            {GAME_DATA.abilities?.[name] && (
+                <ReferenceLink onClick={() => openReference('abilities', name)}>View in Abilities</ReferenceLink>
             )}
         </div>
     );

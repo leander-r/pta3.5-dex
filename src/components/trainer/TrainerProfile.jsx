@@ -3,7 +3,7 @@
 // ============================================================
 
 import React from 'react';
-import { useConfirmModal, useHelp, useTrainerContext } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useModal, useTrainerContext } from '../../contexts/index.js';
 import { CREATION_STAT_POINTS, HONOR_THRESHOLDS, MAX_TRAINER_LEVEL, HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
@@ -25,6 +25,7 @@ const TrainerProfile = () => {
     } = useTrainerContext();
     const { showConfirm } = useConfirmModal();
     const { showHelp } = useHelp();
+    const { setShowBulkHonorsModal } = useModal();
 
     const handleAvatarChange = async (e) => {
         const file = e.target.files?.[0];
@@ -324,6 +325,12 @@ const TrainerProfile = () => {
                             style={{ width: '22px', height: '22px', border: '1.5px solid #f5a62399', borderRadius: '4px', background: '#f5a62322', color: '#f5a623', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, lineHeight: 1 }}
                         >+</button>
                     </div>
+                    <button
+                        onClick={() => setShowBulkHonorsModal(true)}
+                        style={{ marginTop: '4px', padding: '4px 6px', background: 'none', border: 'none', color: 'var(--poke-orange-text)', fontSize: '11px', fontWeight: 'bold', textDecoration: 'underline', cursor: 'pointer' }}
+                    >
+                        Award Honors
+                    </button>
                 </div>
                 <div
                     style={{ textAlign: 'center', padding: '10px 6px', background: 'linear-gradient(180deg, #667eea25 0%, transparent 70%)', borderRadius: '8px', border: '1px solid #667eea55', borderTop: '3px solid #667eea', cursor: 'pointer' }}

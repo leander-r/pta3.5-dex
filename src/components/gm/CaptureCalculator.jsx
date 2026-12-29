@@ -6,8 +6,9 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useHelp } from '../../contexts/index.js';
+import { useHelp, useUI, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import { MAX_PARTY_SIZE } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
 
 // Base capture rates: rarity → [stage1, stage2, stage3]
@@ -70,6 +71,17 @@ const CaptureCalculator = () => {
     const [ball, setBall]           = useState('Poké Ball');
     const [roll, setRoll]           = useState(null);
     const [lastTarget, setLastTarget] = useState(null);
+    const [captured, setCaptured]   = useState(false);
+    const { setActiveTab } = useUI();
+    const { trainer, party } = useTrainerContext();
+    const { addPokemon } = usePokemonContext();
+    const partyFull = party.length >= MAX_PARTY_SIZE;
+
+    // The calculator doesn't know the species, so this opens a blank card to fill in
+    const addCaptured = (destination) => {
+        addPokemon(destination);
+        setActiveTab('pokemon');
+    };
 
     const target = useMemo(() => {
         const base = BASE_RATES[rarity][stage];
@@ -84,12 +96,14 @@ const CaptureCalculator = () => {
         if (ball === 'Master Ball') {
             setRoll(null);
             setLastTarget(null);
+            setCaptured(true);
             toast.success('Master Ball — automatic capture!');
             return;
         }
         const r = Math.floor(Math.random() * 100) + 1;
         setRoll(r);
         setLastTarget(target);
+        setCaptured(r < target);
         if (r < target) {
             toast.success(`Rolled ${r} — captured! (needed < ${target})`);
         } else {
@@ -225,6 +239,18 @@ const CaptureCalculator = () => {
             >
                 🎲 Roll d100
             </button>
+
+            {captured && (
+                <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px' }}>
+                    <span>Add the catch to {trainer.name || 'your trainer'}'s team:</span>
+                    <button className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} disabled={partyFull} onClick={() => addCaptured('party')}>
+                        {partyFull ? 'Party is full' : 'Add to Party'}
+                    </button>
+                    <button className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} onClick={() => addCaptured('reserve')}>
+                        Add to Reserve
+                    </button>
+                </div>
+            )}
 
             {/* Modifier breakdown — always visible */}
             <div style={{ marginTop: '12px', fontSize: '12px', padding: '10px', background: 'var(--input-bg)', borderRadius: '6px', border: '1px solid var(--border-light)' }}>

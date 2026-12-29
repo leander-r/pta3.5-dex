@@ -3,8 +3,8 @@
 // ============================================================
 // Quick reference section with type chart, moves, abilities, etc.
 
-import React, { useState } from 'react';
-import { useHelp } from '../../contexts/index.js';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useHelp, useUI, useFilter } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 
 // Sub-components for each reference section
@@ -16,6 +16,7 @@ import HonorThresholdsSection from './ExpChartSection.jsx';
 import GameRulesSection from './GameRulesSection.jsx';
 import PokedexSection from './PokedexSection.jsx';
 import CustomContentSection from './CustomContentSection.jsx';
+import ReferenceSearch from './ReferenceSearch.jsx';
 import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 /**
@@ -26,6 +27,25 @@ const ReferenceTab = () => {
     const onTabKeyDown = useTabListKeyboard();
     const { showHelp } = useHelp();
     const [activeSection, setActiveSection] = useState('pokedex');
+    const { referenceTarget, setReferenceTarget } = useUI();
+    const { setMovesFilter, setAbilitiesFilter } = useFilter();
+    const [pokedexTarget, setPokedexTarget] = useState(null);
+    const clearPokedexTarget = useCallback(() => setPokedexTarget(null), []);
+
+    // Filters left over from earlier could hide the entry, so they are cleared
+    const showEntry = useCallback((section, name) => {
+        if (section === 'pokedex') setPokedexTarget(name);
+        else if (section === 'moves') setMovesFilter({ search: name, type: '', category: '', frequency: '', sortBy: 'name', sortDir: 'asc' });
+        else if (section === 'abilities') setAbilitiesFilter({ search: name, sortDir: 'asc' });
+        setActiveSection(section);
+    }, [setMovesFilter, setAbilitiesFilter]);
+
+    // Asked for from elsewhere in the app
+    useEffect(() => {
+        if (!referenceTarget) return;
+        showEntry(referenceTarget.section, referenceTarget.name);
+        setReferenceTarget(null);
+    }, [referenceTarget, setReferenceTarget, showEntry]);
 
     const sections = [
         { id: 'pokedex', label: 'Pokédex' },
@@ -50,6 +70,8 @@ const ReferenceTab = () => {
                 >?</button>
             </h2>
 
+            <ReferenceSearch onSelect={showEntry} />
+
             {/* Tab Navigation */}
             <div className="tabs" role="tablist" aria-label="Reference sections" onKeyDown={onTabKeyDown}>
                 {sections.map(section => (
@@ -64,7 +86,7 @@ const ReferenceTab = () => {
             </div>
 
             {/* Content Sections */}
-            {activeSection === 'pokedex' && <PokedexSection />}
+            {activeSection === 'pokedex' && <PokedexSection target={pokedexTarget} onTargetShown={clearPokedexTarget} />}
             {activeSection === 'types' && <TypeChartSection />}
             {activeSection === 'natures' && <NaturesSection />}
             {activeSection === 'moves' && <MovesSection />}

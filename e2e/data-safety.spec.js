@@ -34,8 +34,7 @@ async function open(page, storage = {}) {
 }
 
 const importFile = async (page, data) => {
-    await openDataMenu(page);
-    await page.locator('.header-dropdown-menu input[type="file"]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await page.locator('#import-data-file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
 };
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('pta35-save-data')));
 const storedNames = async (page) => (await stored(page))?.trainers.map(t => t.name);

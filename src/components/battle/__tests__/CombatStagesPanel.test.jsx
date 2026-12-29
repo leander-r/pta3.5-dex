@@ -39,7 +39,6 @@ describe('CombatStagesPanel', () => {
 
     it('shows ATK/DEF/SATK/SDEF stages as damage dice, not a stat change (PTA3.5 rule)', () => {
         renderPanel({ combatStages: { atk: 2 } });
-        fireEvent.click(screen.getByRole('button', { name: /show combat stages/i }));
         // atk stages don't touch the stat anymore — they add damage dice, 1:1 with stage count
         const atkBox = screen.getByText('ATK').closest('.combat-stat-box');
         expect(within(atkBox).getByText(/dice:/)).toHaveTextContent('dice: +2');
@@ -47,14 +46,12 @@ describe('CombatStagesPanel', () => {
 
     it('shows negative stages as removed damage dice', () => {
         renderPanel({ combatStages: { def: -1 } });
-        fireEvent.click(screen.getByRole('button', { name: /show combat stages/i }));
         const defBox = screen.getByText('DEF').closest('.combat-stat-box');
         expect(within(defBox).getByText(/dice:/)).toHaveTextContent('dice: -1');
     });
 
     it('applies flat ±5 per stage to Speed (the one stat stages still modify directly)', () => {
         renderPanel({ combatStages: { spd: 2 } });
-        fireEvent.click(screen.getByRole('button', { name: /show combat stages/i }));
         // spd base 14, +2 stages * 5 = +10 -> 24
         const spdBox = screen.getByText('SPD').closest('.combat-stat-box');
         expect(within(spdBox).getByText('24')).toBeInTheDocument();
@@ -62,7 +59,6 @@ describe('CombatStagesPanel', () => {
 
     it('shows ACC/EVA as a flat modifier (no base stat math)', () => {
         renderPanel({ combatStages: { acc: 3 } });
-        fireEvent.click(screen.getByRole('button', { name: /show combat stages/i }));
         const accBox = screen.getByText('ACC').closest('.combat-stat-box');
         expect(within(accBox).getByText(/mod:/)).toHaveTextContent('mod: +3');
     });

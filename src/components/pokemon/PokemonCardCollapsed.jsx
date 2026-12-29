@@ -20,7 +20,7 @@ const PokemonCardCollapsed = ({
 }) => {
     const { GAME_DATA } = useGameData();
     const { showDetail } = useDetailModal();
-    // Collapsed tile overflow menu (Move Up/Down/Party/Reserve)
+    // Collapsed tile overflow menu (Move Up/Down)
     const [showTileMenu, setShowTileMenu] = useState(false);
     const tileMenuRef = useRef(null);
 
@@ -36,6 +36,7 @@ const PokemonCardCollapsed = ({
         return () => document.removeEventListener('mousedown', handleOutsideClick);
     }, [showTileMenu]);
 
+    const displayName = pokemon.name || pokemon.species || 'Pokémon';
     const maxHP = useMemo(() => calculatePokemonHP(pokemon), [pokemon]);
     const currentHP = maxHP - (pokemon.currentDamage || 0);
     const activeStatusConditions = STATUS_CONDITIONS.filter(c => pokemon.statusConditions?.[c.key]);
@@ -71,7 +72,7 @@ const PokemonCardCollapsed = ({
                         onChange={() => onToggleCompare?.(pokemon.id)}
                         onClick={(e) => e.stopPropagation()}
                         title="Select for comparison"
-                        aria-label={`Compare ${pokemon.name || pokemon.species || 'Pokémon'}`}
+                        aria-label={`Compare ${displayName}`}
                         style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                     />
                 ) : (
@@ -86,22 +87,35 @@ const PokemonCardCollapsed = ({
                 )}
             </div>
 
-            {/* Top-right overlay: overflow menu (reorder / party / reserve) */}
+            {/* Top-right overlay: move to party/reserve in one tap, then a menu for reordering */}
             {!compareMode && (
+                <button
+                    onClick={(e) => { e.stopPropagation(); if (isInParty) onMoveToReserve?.(); else onMoveToParty?.(); }}
+                    disabled={!isInParty && !canMoveToParty}
+                    title={isInParty ? 'Move to Reserve' : canMoveToParty ? 'Move to Party' : 'Party is full (6/6)'}
+                    aria-label={`Move ${displayName} to ${isInParty ? 'Reserve' : 'Party'}`}
+                    className="tile-menu-btn"
+                    style={{
+                        ...tileButtonStyle, position: 'absolute', top: '6px', right: '36px', zIndex: 2,
+                        color: isInParty ? 'var(--poke-orange-text)' : canMoveToParty ? 'var(--hp-high-text)' : 'var(--collapsed-btn-text)',
+                        cursor: isInParty || canMoveToParty ? 'pointer' : 'not-allowed',
+                        opacity: isInParty || canMoveToParty ? 1 : 0.5
+                    }}
+                >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                        <path d={isInParty ? 'M5 12h14M12 5l7 7-7 7' : 'M19 12H5M12 19l-7-7 7-7'}/>
+                    </svg>
+                </button>
+            )}
+            {!compareMode && (canMoveUp || canMoveDown) && (
                 <div ref={tileMenuRef} style={{ position: 'absolute', top: '6px', right: '6px', zIndex: 2 }}>
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowTileMenu(v => !v); }}
                         title="More actions"
-                        aria-label={`More actions for ${pokemon.name || pokemon.species || 'Pokémon'}`}
+                        aria-label={`More actions for ${displayName}`}
                         aria-expanded={showTileMenu}
                         className="tile-menu-btn"
-                        style={{
-                            position: 'relative',
-                            width: '22px', height: '22px', border: 'none', borderRadius: '50%',
-                            background: 'var(--collapsed-btn-bg)', color: 'var(--collapsed-btn-text)',
-                            fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', lineHeight: 1,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center'
-                        }}
+                        style={{ ...tileButtonStyle, position: 'relative' }}
                     >
                         ⋮
                     </button>
@@ -121,36 +135,6 @@ const PokemonCardCollapsed = ({
                                         <polyline points="6 9 12 15 18 9"></polyline>
                                     </svg>
                                     Move Down
-                                </button>
-                            )}
-                            {isInParty ? (
-                                <button
-                                    onClick={() => { onMoveToReserve && onMoveToReserve(); setShowTileMenu(false); }}
-                                    style={{ ...tileMenuItemStyle, color: '#e65100' }}
-                                    className="pokemon-tile-menu-item"
-                                >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#e65100" strokeWidth="2">
-                                        <path d="M5 12h14M12 5l7 7-7 7"/>
-                                    </svg>
-                                    Move to Reserve
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => { if (canMoveToParty) { onMoveToParty && onMoveToParty(); setShowTileMenu(false); } }}
-                                    disabled={!canMoveToParty}
-                                    title={canMoveToParty ? 'Move to Party' : 'Party is full (6/6)'}
-                                    style={{
-                                        ...tileMenuItemStyle,
-                                        color: canMoveToParty ? '#2e7d32' : 'var(--collapsed-btn-text)',
-                                        cursor: canMoveToParty ? 'pointer' : 'not-allowed',
-                                        opacity: canMoveToParty ? 1 : 0.6
-                                    }}
-                                    className="pokemon-tile-menu-item"
-                                >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={canMoveToParty ? '#2e7d32' : 'var(--collapsed-btn-text)'} strokeWidth="2">
-                                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                                    </svg>
-                                    Move to Party
                                 </button>
                             )}
                         </div>
@@ -257,6 +241,13 @@ const PokemonCardCollapsed = ({
             </div>
         </div>
     );
+};
+
+const tileButtonStyle = {
+    width: '22px', height: '22px', border: 'none', borderRadius: '50%', padding: 0,
+    background: 'var(--collapsed-btn-bg)', color: 'var(--collapsed-btn-text)',
+    fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', lineHeight: 1,
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
 };
 
 const tileMenuStyle = {

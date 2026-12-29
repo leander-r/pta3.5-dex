@@ -3,12 +3,14 @@
 // ============================================================
 // Read-only browser for all species: search, type filter, accordion
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { usePokedex } from '../../contexts/index.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
+import usePagination from '../../hooks/usePagination.js';
+import Pager from '../common/Pager.jsx';
 
 const STAT_LABELS = ['HP', 'ATK', 'DEF', 'SATK', 'SDEF', 'SPD'];
 const STAT_KEYS   = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -366,14 +368,12 @@ const SpeciesDetail = ({ species }) => {
 
 // ── Main component ────────────────────────────────────────────
 
-const PAGE_SIZE = 60;
 
-const PokedexSection = () => {
+const PokedexSection = ({ target, onTargetShown }) => {
     const { pokedex, customSpecies, pokedexLoading } = usePokedex();
     const [search, setSearch]         = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [expandedId, setExpandedId] = useState(null);
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
     const [view, setView] = useState(() => safeLocalStorageGet('pta35-pokedex-view', 'grid'));
     const isList = view === 'list';
     const changeView = (next) => { setView(next); safeLocalStorageSet('pta35-pokedex-view', next); };
@@ -393,6 +393,18 @@ const PokedexSection = () => {
             .sort((a, b) => (a.id || 0) - (b.id || 0)),
         [allSpecies, search, typeFilter]
     );
+
+    const { pageItems, listRef, pager } = usePagination(filtered, `${search}|${typeFilter}`);
+
+    // Show one species, asked for from elsewhere in the app
+    useEffect(() => {
+        if (!target || pokedexLoading) return;
+        const match = allSpecies.find(s => s.species?.toLowerCase() === target.toLowerCase());
+        setSearch(match?.species || target);
+        setTypeFilter('');
+        if (match) setExpandedId(match.id ?? match.species);
+        onTargetShown?.();
+    }, [target, pokedexLoading, allSpecies, onTargetShown]);
 
     const handleRowClick = (id) => setExpandedId(prev => prev === id ? null : id);
 
@@ -417,7 +429,7 @@ const PokedexSection = () => {
                         type="text"
                         placeholder="Search species…"
                         value={search}
-                        onChange={e => { setSearch(e.target.value); setVisibleCount(PAGE_SIZE); }}
+                        onChange={e => { setSearch(e.target.value); }}
                         style={{
                             width: '100%', padding: '8px 32px 8px 12px',
                             borderRadius: '8px', border: '1px solid var(--input-border)',
@@ -428,7 +440,7 @@ const PokedexSection = () => {
                     />
                     {search && (
                         <button
-                            onClick={() => { setSearch(''); setVisibleCount(PAGE_SIZE); }}
+                            onClick={() => { setSearch(''); }}
                             aria-label="Clear search"
                             style={{
                                 position: 'absolute', right: '8px', top: '50%',
@@ -442,7 +454,7 @@ const PokedexSection = () => {
                 </div>
                 <select aria-label="Filter by type"
                     value={typeFilter}
-                    onChange={e => { setTypeFilter(e.target.value); setVisibleCount(PAGE_SIZE); }}
+                    onChange={e => { setTypeFilter(e.target.value); }}
                     style={{
                         padding: '8px 10px', borderRadius: '8px',
                         border: '1px solid var(--input-border)',
@@ -487,8 +499,8 @@ const PokedexSection = () => {
                     No species found.
                 </div>
             ) : (
-                <div className={isList ? 'pokedex-list' : 'detail-tile-grid'}>
-                    {filtered.slice(0, visibleCount).map((s) => {
+                <div ref={listRef} className={isList ? 'pokedex-list' : 'detail-tile-grid'}>
+                    {pageItems.map((s) => {
                         const rowId      = s.id ?? s.species;
                         const isExpanded = expandedId === rowId;
                         const spriteUrl  = getPokemonDisplayImage(s);
@@ -554,19 +566,7 @@ const PokedexSection = () => {
                 </div>
             )}
 
-            {visibleCount < filtered.length && (
-                <button
-                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                    style={{
-                        width: '100%', marginTop: '10px', padding: '10px',
-                        borderRadius: '8px', border: '1px solid var(--border-light)',
-                        background: 'var(--surface-bg)', color: 'var(--text-primary)',
-                        fontSize: '13px', fontWeight: 600, cursor: 'pointer'
-                    }}
-                >
-                    Show {Math.min(PAGE_SIZE, filtered.length - visibleCount)} more ({filtered.length - visibleCount} remaining)
-                </button>
-            )}
+            <Pager {...pager} />
         </div>
     );
 };

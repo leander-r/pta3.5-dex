@@ -49,6 +49,36 @@ export const copyToClipboard = async (text, successMessage = 'Copied to clipboar
 };
 
 /**
+ * Hand a JSON export to the user: through the share sheet on touch devices that can share
+ * the file, as a download everywhere else or if sharing fails.
+ * @returns {Promise<boolean>} false if the user closed the share sheet
+ */
+export const shareOrDownloadJson = async (data, filename, title) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+
+    // Desktop browsers can share too, but there a download is what people expect
+    if (window.matchMedia?.('(pointer: coarse)').matches && navigator.share && navigator.canShare) {
+        try {
+            const file = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title });
+                return true;
+            }
+        } catch (err) {
+            if (err?.name === 'AbortError') return false;
+        }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    return true;
+};
+
+/**
  * Download card as image using html2canvas
  * Throws an error with card text attached if export fails, so callers can handle the fallback UX.
  */

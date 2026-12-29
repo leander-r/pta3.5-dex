@@ -2,13 +2,14 @@
 // Moves Section Component
 // ============================================================
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { useDetailModal, useFilter } from '../../contexts/index.js';
+import usePagination from '../../hooks/usePagination.js';
+import Pager from '../common/Pager.jsx';
 
-const PAGE_SIZE = 60;
 
 /**
  * MovesSection - Display and search moves database
@@ -17,9 +18,6 @@ const PAGE_SIZE = 60;
 const MovesSection = () => {
     const { showDetail } = useDetailModal();
     const { movesFilter: filter, setMovesFilter: setFilter } = useFilter();
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-    useEffect(() => { setVisibleCount(PAGE_SIZE); }, [filter]);
 
     const filteredMoves = useMemo(() => {
         return Object.entries(GAME_DATA.moves || {})
@@ -59,6 +57,7 @@ const MovesSection = () => {
             });
     }, [filter]);
 
+    const { pageItems, listRef, pager } = usePagination(filteredMoves, filter);
     const totalMoves = Object.keys(GAME_DATA.moves || {}).length;
 
     return (
@@ -184,14 +183,14 @@ const MovesSection = () => {
             </div>
 
             {/* Moves Grid */}
-            <div role="region" aria-label="Moves" tabIndex={0} style={{ maxHeight: '550px', overflowY: 'auto' }}>
+            <div ref={listRef} role="region" aria-label="Moves" tabIndex={0} style={{ maxHeight: '550px', overflowY: 'auto' }}>
                 {filteredMoves.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '40px', color: 'var(--moves-empty-text)' }}>
                         No moves found matching your filters.
                     </div>
                 ) : (
                     <div className="detail-tile-grid">
-                        {filteredMoves.slice(0, visibleCount).map(([move, data]) => (
+                        {pageItems.map(([move, data]) => (
                             <div
                                 key={move}
                                 className="detail-tile"
@@ -229,19 +228,7 @@ const MovesSection = () => {
                 )}
             </div>
 
-            {visibleCount < filteredMoves.length && (
-                <button
-                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                    style={{
-                        width: '100%', marginTop: '10px', padding: '10px',
-                        borderRadius: '8px', border: '1px solid var(--border-medium)',
-                        background: 'var(--input-bg)', color: 'var(--text-primary)',
-                        fontSize: '13px', fontWeight: 'bold', cursor: 'pointer'
-                    }}
-                >
-                    Show {Math.min(PAGE_SIZE, filteredMoves.length - visibleCount)} more ({filteredMoves.length - visibleCount} remaining)
-                </button>
-            )}
+            <Pager {...pager} />
         </div>
     );
 };

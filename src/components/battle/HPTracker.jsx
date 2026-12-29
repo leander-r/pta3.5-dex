@@ -1,11 +1,25 @@
 import React, { useRef } from 'react';
 import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import UndoButton from '../common/UndoButton.jsx';
+import useUndo from '../../hooks/useUndo.js';
 
-const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
+// `subject` identifies whose HP this is, so an undo can't land on another Pokémon
+const HPTracker = ({ label, subject, currentHP, maxHP, onDamage, onHeal, onFull }) => {
     const inputRef = useRef(null);
     const { showHelp } = useHelp();
     const hpPercent = maxHP > 0 ? (currentHP / maxHP) * 100 : 0;
+
+    const undo = useUndo(currentHP, `${subject}|${maxHP}`);
+    const damage = (val) => { undo.track(); onDamage(val); };
+    const heal = (val) => { undo.track(); onHeal(val); };
+    const full = () => { undo.track(); onFull(); };
+    const handleUndo = () => {
+        const delta = undo.before - currentHP;
+        if (delta > 0) onHeal(delta);
+        else onDamage(-delta);
+        undo.clear();
+    };
 
     return (
         <div className="hp-tracker-box" style={{ marginBottom: '12px', padding: '10px', borderRadius: '8px' }}>
@@ -18,6 +32,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                         aria-label="Help: HP tracking"
                         title="About HP tracking"
                     >?</button>
+                    {undo.canUndo && <UndoButton onClick={handleUndo} label={`Undo last ${label} change`} />}
                 </span>
                 <span style={{ fontSize: '14px', fontWeight: 'bold', color: hpPercent > 50 ? '#4caf50' : hpPercent > 25 ? '#ff9800' : '#f44336' }}>
                     {currentHP} / {maxHP}
@@ -38,7 +53,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                 {[10, 5, 1].map(val => (
                     <button
                         key={`dmg-${val}`}
-                        onClick={() => onDamage(val)}
+                        onClick={() => damage(val)}
                         aria-label={`Deal ${val} damage to ${label}`}
                         style={{ padding: '4px 8px', minHeight: '34px', background: '#f44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                     >
@@ -46,7 +61,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                     </button>
                 ))}
                 <button
-                    onClick={onFull}
+                    onClick={full}
                     aria-label={`Restore ${label} to full HP`}
                     style={{ padding: '4px 8px', minHeight: '34px', background: '#2196f3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                 >
@@ -55,7 +70,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                 {[1, 5, 10].map(val => (
                     <button
                         key={`heal-${val}`}
-                        onClick={() => onHeal(val)}
+                        onClick={() => heal(val)}
                         aria-label={`Heal ${val} HP for ${label}`}
                         style={{ padding: '4px 8px', minHeight: '34px', background: '#4caf50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                     >
@@ -75,7 +90,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                 <button
                     onClick={() => {
                         const val = parseInt(inputRef.current?.value);
-                        if (val > 0) { onDamage(val); inputRef.current.value = ''; }
+                        if (val > 0) { damage(val); inputRef.current.value = ''; }
                         else if (inputRef.current) inputRef.current.value = '';
                     }}
                     aria-label={`Deal custom damage to ${label}`}
@@ -86,7 +101,7 @@ const HPTracker = ({ label, currentHP, maxHP, onDamage, onHeal, onFull }) => {
                 <button
                     onClick={() => {
                         const val = parseInt(inputRef.current?.value);
-                        if (val > 0) { onHeal(val); inputRef.current.value = ''; }
+                        if (val > 0) { heal(val); inputRef.current.value = ''; }
                         else if (inputRef.current) inputRef.current.value = '';
                     }}
                     aria-label={`Heal custom HP for ${label}`}

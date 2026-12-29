@@ -3126,6 +3126,11 @@
             inset: -10px;
         }
 
+        /* Two of these sit side by side, so keep their tap areas apart */
+        .tile-menu-btn::after {
+            inset: -10px -4px;
+        }
+
         .detail-tile-remove:hover {
             background: #f44336;
             color: white;

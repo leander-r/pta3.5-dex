@@ -2,7 +2,7 @@
 // Shared pieces of the Detail Modal
 // ============================================================
 
-import React from 'react';
+import React, { useState } from 'react';
 
 // Shared styles for info boxes
 export const InfoBox = ({ label, icon, children, variant = 'default' }) => {
@@ -77,4 +77,37 @@ export const DetailBadge = ({ children, color, textColor = 'white' }) => (
     }}>
         {children}
     </span>
+);
+
+const SPECIES_SHOWN = 16;
+
+// "Learned by" / "Usable by": each species opens its Pokédex entry
+export const SpeciesLinks = ({ label, species, onSelect }) => {
+    const [showAll, setShowAll] = useState(false);
+    if (species.length === 0) return null;
+    const shown = showAll ? species : species.slice(0, SPECIES_SHOWN);
+    const style = { padding: '6px 12px', borderRadius: '16px', border: 'none', background: '#1565c0', color: 'white', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' };
+    return (
+        <InfoBox label={`${label} (${species.length})`} icon="🐾" variant="blue">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {shown.map(name => (
+                    <button key={name} title="Open in the Pokédex" onClick={() => onSelect(name)} style={style}>{name}</button>
+                ))}
+                {shown.length < species.length && (
+                    <button onClick={() => setShowAll(true)} style={{ ...style, background: 'white', color: '#1565c0', border: '1px solid #1565c0' }}>
+                        +{species.length - shown.length} more
+                    </button>
+                )}
+            </div>
+        </InfoBox>
+    );
+};
+
+export const ReferenceLink = ({ children, onClick }) => (
+    <button
+        onClick={onClick}
+        style={{ background: 'none', border: 'none', padding: '6px 0', color: 'var(--purple-text)', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', textDecoration: 'underline' }}
+    >
+        {children} →
+    </button>
 );

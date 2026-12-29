@@ -3,10 +3,10 @@
 // ============================================================
 // Shows full info for moves, features, abilities, skills, items
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useDetailModal } from '../../contexts/index.js';
+import { useDetailModal, usePokedex, useUI } from '../../contexts/index.js';
 import MoveDetails from './DetailModalMoveDetails.jsx';
 import FeatureDetails from './DetailModalFeatureDetails.jsx';
 import AbilityDetails from './DetailModalAbilityDetails.jsx';
@@ -18,6 +18,15 @@ const DetailModal = () => {
     // Get state from context
     const { detailModal, setDetailModal } = useDetailModal();
     const closeModal = () => setDetailModal({ show: false, type: '', name: '', data: null });
+
+    const { pokedex, customSpecies } = usePokedex();
+    const { openReference } = useUI();
+    const allSpecies = useMemo(() => [...(pokedex || []), ...(customSpecies || [])], [pokedex, customSpecies]);
+    const lookup = {
+        name: detailModal.name,
+        allSpecies,
+        openReference: (section, name) => { closeModal(); openReference(section, name); }
+    };
 
     const { modalRef } = useModalKeyboard(detailModal.show, closeModal);
 
@@ -142,7 +151,7 @@ const DetailModal = () => {
                 <div className="p-20">
                     {/* Move Details */}
                     {detailModal.type === 'move' && detailModal.data && (
-                        <MoveDetails data={detailModal.data} getContestTypeColor={getContestTypeColor} />
+                        <MoveDetails key={detailModal.name} {...lookup} data={detailModal.data} getContestTypeColor={getContestTypeColor} />
                     )}
 
                     {/* Feature Details */}
@@ -152,7 +161,7 @@ const DetailModal = () => {
 
                     {/* Ability Details */}
                     {detailModal.type === 'ability' && (
-                        <AbilityDetails data={detailModal.data} />
+                        <AbilityDetails key={detailModal.name} {...lookup} data={detailModal.data} />
                     )}
 
                     {/* Skill Details */}

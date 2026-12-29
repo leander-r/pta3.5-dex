@@ -15,6 +15,11 @@ import PokemonCardSkillsTab from './PokemonCardSkillsTab.jsx';
 import PokemonCardEvolutionTab from './PokemonCardEvolutionTab.jsx';
 import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
+// Shared by all cards, so opening the next Pokémon continues on the tab last worked in
+let lastEditTab = 'info';
+// A Pokémon without a species has to get one first, on the Info tab
+const initialEditTab = (pokemon) => (pokemon.species ? lastEditTab : 'info');
+
 const PokemonCard = ({
     // Pokemon-specific props (must be passed per-card)
     pokemon,
@@ -46,7 +51,13 @@ const PokemonCard = ({
     onToggleCompare
 }) => {
     const onTabKeyDown = useTabListKeyboard();
-    const [editTab, setEditTab] = useState('info');
+    const [editTab, setEditTabState] = useState(() => initialEditTab(pokemon));
+    const setEditTab = (tab) => { lastEditTab = tab; setEditTabState(tab); };
+    const [wasEditing, setWasEditing] = useState(isEditing);
+    if (wasEditing !== isEditing) {
+        setWasEditing(isEditing);
+        if (isEditing) setEditTabState(initialEditTab(pokemon));
+    }
 
     const primaryType = pokemon.types?.[0] || 'Normal';
     const secondaryType = pokemon.types?.[1] || null;

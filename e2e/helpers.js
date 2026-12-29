@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 
 /** Open a main tab by its full label. On mobile, secondary tabs are behind the "More" button. */
 export async function goToTab(page, label) {
+    await page.locator('.nav-button').first().waitFor(); // isVisible() below doesn't wait
     const button = page.locator('.nav-button', { hasText: label });
     if (await button.isVisible()) {
         await button.click();

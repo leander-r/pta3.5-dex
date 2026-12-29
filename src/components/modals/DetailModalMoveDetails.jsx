@@ -2,12 +2,16 @@
 // Detail Modal — Move Details
 // ============================================================
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import { GAME_DATA } from '../../data/configs.js';
+import { speciesWithMove } from '../../utils/speciesLookup.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
-import { InfoBox, StatBox, DetailBadge } from './detailModalShared.jsx';
+import { InfoBox, StatBox, DetailBadge, SpeciesLinks, ReferenceLink } from './detailModalShared.jsx';
 
 // Move Details Sub-component
-const MoveDetails = ({ data, getContestTypeColor }) => (
+const MoveDetails = ({ data, name, allSpecies, openReference, getContestTypeColor }) => {
+    const learnedBy = useMemo(() => speciesWithMove(name, allSpecies), [name, allSpecies]);
+    return (
     <div>
         {/* Type/Category badges */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
@@ -73,7 +77,13 @@ const MoveDetails = ({ data, getContestTypeColor }) => (
                 {data.notes}
             </InfoBox>
         )}
+
+        <SpeciesLinks label="Learned by" species={learnedBy} onSelect={(species) => openReference('pokedex', species)} />
+        {GAME_DATA.moves?.[name] && (
+            <ReferenceLink onClick={() => openReference('moves', name)}>View in Moves Database</ReferenceLink>
+        )}
     </div>
-);
+    );
+};
 
 export default MoveDetails;

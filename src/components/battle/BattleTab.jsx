@@ -1054,6 +1054,7 @@ const BattleTab = () => {
                                 return (
                                     <HPTracker
                                         label={isDynamaxed ? 'HP (Dynamax)' : 'HP'}
+                                        subject={`${selectedPokemon.id}|${isDynamaxed}`}
                                         currentHP={hp.current}
                                         maxHP={hp.max}
                                         onDamage={handleDamage}
@@ -1103,6 +1104,7 @@ const BattleTab = () => {
                                 getStatsWithMega={getStatsWithMega}
                                 updateCombatStage={updateCombatStage}
                                 resetCombatStages={resetCombatStages}
+                                restoreCombatStages={setCombatStages}
                                 onHelp={() => showHelp('combat-stages')}
                             />
 
@@ -1303,6 +1305,7 @@ const BattleTab = () => {
                             {/* Actor HP Tracker */}
                             <HPTracker
                                 label={actor.isNpc ? `${actor.name} HP` : 'Trainer HP'}
+                                subject={actor.id}
                                 currentHP={actorCurrentHP}
                                 maxHP={actorMaxHP}
                                 onDamage={handleActorDamage}

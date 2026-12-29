@@ -133,7 +133,9 @@ export const PokemonProvider = ({ children }) => {
     partyRef.current = party;
 
     // Add new Pokemon (PTA3: no stat allocation fields)
-    const addPokemon = useCallback(() => {
+    // `destination` ('party' | 'reserve') is for callers outside the Pokémon tab; there it
+    // follows the list being viewed.
+    const addPokemon = useCallback((destination = pokemonView) => {
         const newPokemon = {
             id: Date.now() * 1000 + Math.floor(Math.random() * 999),
             name: 'New Pokémon',
@@ -151,14 +153,10 @@ export const PokemonProvider = ({ children }) => {
             statBonuses: { atk: 0, def: 0, satk: 0, sdef: 0, spd: 0 }
         };
 
-        if (pokemonView === 'party' && partyRef.current.length < MAX_PARTY_SIZE) {
-            setParty(prev => [...prev, newPokemon]);
-        } else {
-            setReserve(prev => [...prev, newPokemon]);
-            if (pokemonView === 'party') {
-                setPokemonView('reserve');
-            }
-        }
+        const toParty = destination === 'party' && partyRef.current.length < MAX_PARTY_SIZE;
+        if (toParty) setParty(prev => [...prev, newPokemon]);
+        else setReserve(prev => [...prev, newPokemon]);
+        setPokemonView(toParty ? 'party' : 'reserve');
         setEditingPokemon(newPokemon.id);
         return newPokemon;
     }, [pokemonView, setParty, setReserve, setPokemonView, setEditingPokemon]);

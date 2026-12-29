@@ -103,7 +103,10 @@ describe('collapsed tile', () => {
 
 describe('expanded / editing view', () => {
     function renderEditing(props = {}) {
-        return renderCard({ isEditing: true, ...props });
+        const view = renderCard({ isEditing: true, ...props });
+        // Cards open on the tab used last, which may be from an earlier test
+        fireEvent.click(screen.getByRole('tab', { name: 'info' }));
+        return view;
     }
 
     it('renders the edit tabs and defaults to the info tab', () => {

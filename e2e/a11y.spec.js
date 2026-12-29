@@ -116,6 +116,26 @@ for (const card of ['Trainer', 'Team Card', 'Pokémon']) {
     });
 }
 
+test('expanded export menu, roster menu and lookup dialogs', async ({ page }) => {
+    await openApp(page, SAVE);
+    await openDataMenu(page);
+    await page.getByRole('button', { name: /^Export All Data/ }).click();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+
+    await goToTab(page, 'Pokémon Team');
+    await page.getByRole('button', { name: /⋯ More/ }).click();
+    await expectNoViolations(page);
+
+    await goToTab(page, 'Quick Reference');
+    await page.getByLabel('Search all reference sections').fill('o');
+    await expectNoViolations(page);
+    await page.getByRole('button', { name: /Overgrow/ }).click();
+    await page.getByRole('region', { name: 'Abilities' }).getByText('Overgrow').click();
+    await expect(page.getByRole('dialog')).toContainText('Usable by (1)');
+    await expectNoViolations(page);
+});
+
 test('tabs move with the arrow keys and take one Tab stop', async ({ page }) => {
     await openApp(page, SAVE);
     await goToTab(page, 'Quick Reference');

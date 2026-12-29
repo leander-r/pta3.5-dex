@@ -11,6 +11,7 @@ import NpcGenerator from './NpcGenerator.jsx';
 import NpcRoster from './NpcRoster.jsx';
 import InitiativeTracker from './InitiativeTracker.jsx';
 import ContestTracker from './ContestTracker.jsx';
+import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
 import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 const sections = [
@@ -26,7 +27,11 @@ const sections = [
 
 const GMTab = () => {
     const onTabKeyDown = useTabListKeyboard();
-    const [activeSection, setActiveSection] = useState('capture');
+    const [activeSection, setActiveSection] = useState(() => {
+        const last = safeLocalStorageGet('pta35-gm-last-section', 'capture');
+        return sections.some(s => s.id === last) ? last : 'capture';
+    });
+    const openSection = (id) => { setActiveSection(id); safeLocalStorageSet('pta35-gm-last-section', id); };
     return (
         <div>
             <h2 className="section-title">Game Master Tools</h2>
@@ -39,7 +44,7 @@ const GMTab = () => {
                     <button
                         key={s.id}
                         className={`tab ${activeSection === s.id ? 'active' : ''}`} role="tab" aria-selected={activeSection === s.id} tabIndex={activeSection === s.id ? 0 : -1}
-                        onClick={() => setActiveSection(s.id)}
+                        onClick={() => openSection(s.id)}
                     >
                         {s.label}
                     </button>

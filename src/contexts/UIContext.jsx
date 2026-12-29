@@ -32,6 +32,13 @@ export const UIProvider = ({ children }) => {
     const [editingPokemon, setEditingPokemon] = useState(null);
     const [pokemonView, setPokemonView] = useState('party');
 
+    // One-time request to show an entry in Quick Reference; ReferenceTab clears it once shown
+    const [referenceTarget, setReferenceTarget] = useState(null);
+    const openReference = useCallback((section, name) => {
+        setReferenceTarget({ section, name });
+        setActiveTab('reference');
+    }, []);
+
     // Show save indicator
     const triggerSaveIndicator = useCallback((isAuto = false) => {
         setIsAutoSave(isAuto);
@@ -50,6 +57,9 @@ export const UIProvider = ({ children }) => {
         // Navigation
         activeTab,
         setActiveTab,
+        referenceTarget,
+        setReferenceTarget,
+        openReference,
 
         // Save Indicator
         showSaveIndicator,
@@ -67,7 +77,7 @@ export const UIProvider = ({ children }) => {
         pokemonView,
         setPokemonView
     }), [
-        activeTab, setActiveTab, showSaveIndicator, isAutoSave, lastSaveTime, triggerSaveIndicator,
+        activeTab, setActiveTab, referenceTarget, setReferenceTarget, openReference, showSaveIndicator, isAutoSave, lastSaveTime, triggerSaveIndicator,
         levelUpNotification, showLevelUpNotification, editingPokemon, setEditingPokemon, pokemonView,
         setPokemonView
     ]);

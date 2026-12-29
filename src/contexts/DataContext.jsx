@@ -6,7 +6,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.js';
 import { getActualStats, calculatePokemonHP } from '../utils/dataUtils.js';
-import { copyToClipboard, getPokemonBadges } from '../utils/exportUtils.js';
+import { copyToClipboard, getPokemonBadges, shareOrDownloadJson } from '../utils/exportUtils.js';
 import { prepareSave, capImportedPayloadSizes } from '../utils/dataMigration.js';
 import { sanitizeImportedSave } from '../utils/importSanitizers.js';
 import { mergeInventory, mergeByName, withUniqueIds, hasProgress, summarizeTrainers, formatExportedAt } from '../utils/importMerge.js';
@@ -438,71 +438,66 @@ export const DataProvider = ({ children }) => {
 
     // ── End Save Slot helpers ──────────────────────────────────
 
-    // Export all data as JSON file
-    const exportAllData = useCallback(() => {
-        const exportData = {
-            app: 'pta3',
-            trainers,
-            activeTrainerId,
-            inventory,
-            customSpecies,
-            customMoves,
-            customOrigins,
-            npcs,
-            exportedAt: new Date().toISOString(),
-            version: CURRENT_SAVE_VERSION,
-            _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
-            _summary: {
-                trainerCount: trainers.length,
-                trainerNames: trainers.map(t => t.name || 'Unnamed').join(', '),
-                totalMoney: trainers.reduce((sum, t) => sum + (t.money || 0), 0),
-                inventoryItemCount: inventory.length,
-                totalPokemon: trainers.reduce((sum, t) => sum + (t.party?.length || 0) + (t.reserve?.length || 0), 0),
-                npcCount: npcs.length
-            }
-        };
-        const dataStr = JSON.stringify(exportData, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `pta3-all-trainers-${new Date().toISOString().split('T')[0]}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
-    }, [trainers, activeTrainerId, inventory, customSpecies, customMoves, customOrigins, npcs]);
+    // Everything the user has. File and clipboard exports both use this.
+    const buildFullExport = useCallback(() => ({
+        app: 'pta3',
+        trainers,
+        activeTrainerId,
+        inventory,
+        customSpecies,
+        customMoves,
+        customOrigins,
+        npcs,
+        exportedAt: new Date().toISOString(),
+        version: CURRENT_SAVE_VERSION,
+        _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
+        _summary: {
+            trainerCount: trainers.length,
+            trainerNames: trainers.map(t => t.name || 'Unnamed').join(', '),
+            totalMoney: trainers.reduce((sum, t) => sum + (t.money || 0), 0),
+            inventoryItemCount: inventory.length,
+            totalPokemon: trainers.reduce((sum, t) => sum + (t.party?.length || 0) + (t.reserve?.length || 0), 0),
+            npcCount: npcs.length
+        }
+    }), [trainers, activeTrainerId, inventory, customSpecies, customMoves, customOrigins, npcs]);
 
-    // Export single trainer (no global inventory — use exportAllData for that)
-    const exportSingleTrainer = useCallback((trainerToExport) => {
-        const exportData = {
-            app: 'pta3',
-            trainer: {
-                ...trainerToExport,
-                money: trainerToExport.money || 0,
-                party: trainerToExport.party || [],
-                reserve: trainerToExport.reserve || []
-            },
-            pokemon: [...(trainerToExport.party || []), ...(trainerToExport.reserve || [])],
-            exportedAt: new Date().toISOString(),
-            version: CURRENT_SAVE_VERSION,
-            _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
-            _summary: {
-                trainerName: trainerToExport.name || 'Unnamed',
-                trainerLevel: trainerToExport.level || 0,
-                money: trainerToExport.money || 0,
-                partyCount: (trainerToExport.party || []).length,
-                reserveCount: (trainerToExport.reserve || []).length
-            }
-        };
-        const dataStr = JSON.stringify(exportData, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${trainerToExport.name || 'trainer'}-pta3-data.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-    }, []);
+    const exportAllData = useCallback(async () => {
+        const saved = await shareOrDownloadJson(buildFullExport(), `pta3-all-trainers-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex backup');
+        if (!saved) return;
+        try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
+    }, [buildFullExport]);
+
+    const copyAllData = useCallback(() => copyToClipboard(JSON.stringify(buildFullExport()), 'All data copied to clipboard!'), [buildFullExport]);
+
+    // Single trainer (no global inventory — use the full export for that)
+    const buildTrainerExport = useCallback((trainerToExport) => ({
+        app: 'pta3',
+        trainer: {
+            ...trainerToExport,
+            money: trainerToExport.money || 0,
+            party: trainerToExport.party || [],
+            reserve: trainerToExport.reserve || []
+        },
+        pokemon: [...(trainerToExport.party || []), ...(trainerToExport.reserve || [])],
+        exportedAt: new Date().toISOString(),
+        version: CURRENT_SAVE_VERSION,
+        _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
+        _summary: {
+            trainerName: trainerToExport.name || 'Unnamed',
+            trainerLevel: trainerToExport.level || 0,
+            money: trainerToExport.money || 0,
+            partyCount: (trainerToExport.party || []).length,
+            reserveCount: (trainerToExport.reserve || []).length
+        }
+    }), []);
+
+    const exportSingleTrainer = useCallback((trainerToExport) =>
+        shareOrDownloadJson(buildTrainerExport(trainerToExport), `${trainerToExport.name || 'trainer'}-pta3-data.json`, `${trainerToExport.name || 'Trainer'} — PTA3.5 Dex`),
+    [buildTrainerExport]);
+
+    const copySingleTrainer = useCallback((trainerToExport) =>
+        copyToClipboard(JSON.stringify(buildTrainerExport(trainerToExport)), `${trainerToExport.name || 'Trainer'} copied to clipboard!`),
+    [buildTrainerExport]);
 
     // Validate an untrusted, already-parsed payload, show the user what it holds next to what
     // they have now, then apply it. Any import source must go through here.
@@ -619,6 +614,28 @@ export const DataProvider = ({ children }) => {
         } catch (err) {
             console.error('Import error:', err);
             toast.error('Error importing data: Invalid file format');
+        } finally {
+            isImportingRef.current = false;
+        }
+    }, [importPayload]);
+
+    // Import data copied on another device; checked exactly like a file
+    const importDataFromText = useCallback(async (text) => {
+        if (isImportingRef.current) return;
+        if (!text?.trim()) {
+            toast.error('The clipboard is empty.');
+            return;
+        }
+        if (text.length > MAX_TRAINER_IMPORT_BYTES) {
+            toast.error('Clipboard data is too large. Maximum import size is 5MB.');
+            return;
+        }
+        isImportingRef.current = true;
+        try {
+            await importPayload(JSON.parse(text));
+        } catch (err) {
+            console.error('Import error:', err);
+            toast.error('The clipboard does not hold an export from this app.');
         } finally {
             isImportingRef.current = false;
         }
@@ -826,6 +843,9 @@ export const DataProvider = ({ children }) => {
         exportAllData,
         exportSingleTrainer,
         importData,
+        importDataFromText,
+        copyAllData,
+        copySingleTrainer,
 
         // Save Slots
         saveSlots,
@@ -846,7 +866,7 @@ export const DataProvider = ({ children }) => {
         sendToDiscord
     }), [
         inventory, setInventory, npcs, setNpcs, saveData, loadData, restoreAutoBackup,
-        loadDemoTrainer, exportAllData, exportSingleTrainer, importData, saveSlots, saveToSlot,
+        loadDemoTrainer, exportAllData, exportSingleTrainer, importData, importDataFromText, copyAllData, copySingleTrainer, saveSlots, saveToSlot,
         loadFromSlot, deleteSlot, renameSlot, exportTrainerText, exportPokemonText, exportTeamText,
         copyToClipboard, discordWebhook, setDiscordWebhook, sendToDiscord
     ]);
