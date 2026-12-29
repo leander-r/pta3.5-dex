@@ -13,6 +13,7 @@ import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import toast from '../../utils/toast.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const STORAGE_KEY = 'pta35-initiative-tracker';
 const STAT_KEYS = ['atk', 'def', 'satk', 'sdef', 'spd'];
@@ -119,7 +120,7 @@ const AddFromNpcRoster = ({ npcs, onAdd, GAME_DATA, combatants }) => (
                             }}
                             disabled={team.length === 0 || (npcAdded && allTeamAdded)}
                             title={team.length === 0 ? undefined : (npcAdded && allTeamAdded) ? 'Already in the tracker' : undefined}
-                            style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: (team.length === 0 || (npcAdded && allTeamAdded)) ? 'not-allowed' : 'pointer', fontSize: '11px', opacity: (team.length === 0 || (npcAdded && allTeamAdded)) ? 0.5 : 1 }}>
+                            style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: (team.length === 0 || (npcAdded && allTeamAdded)) ? 'not-allowed' : 'pointer', fontSize: '11px', opacity: (team.length === 0 || (npcAdded && allTeamAdded)) ? 0.5 : 1 }}>
                             ＋ NPC + Team
                         </button>
                     </div>
@@ -167,7 +168,7 @@ const AddFromPlayers = ({ trainers, onAdd, combatants }) => (
                             }}
                             disabled={party.length === 0 || (trainerAdded && allPartyAdded)}
                             title={party.length === 0 ? undefined : (trainerAdded && allPartyAdded) ? 'Already in the tracker' : undefined}
-                            style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: (party.length === 0 || (trainerAdded && allPartyAdded)) ? 'not-allowed' : 'pointer', fontSize: '11px', opacity: (party.length === 0 || (trainerAdded && allPartyAdded)) ? 0.5 : 1 }}>
+                            style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: (party.length === 0 || (trainerAdded && allPartyAdded)) ? 'not-allowed' : 'pointer', fontSize: '11px', opacity: (party.length === 0 || (trainerAdded && allPartyAdded)) ? 0.5 : 1 }}>
                             ＋ Trainer + Party
                         </button>
                     </div>
@@ -216,7 +217,7 @@ const AddCustom = ({ onAdd }) => {
                 style={{ width: '80px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '13px' }} />
             <input type="number" placeholder="Speed" title="Speed stat — determines default turn order and the optional d20 + Speed roll" value={spd} onChange={(e) => setSpd(e.target.value)}
                 style={{ width: '80px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '13px' }} />
-            <button onClick={submit} style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Add</button>
+            <button onClick={submit} style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Add</button>
         </div>
     );
 };
@@ -278,7 +279,7 @@ const QuickCheckPanel = ({ c, onRoll }) => {
             <input type="number" value={vsTarget} onChange={(e) => setVsTarget(e.target.value)} placeholder="vs (optional)" title="Opposing target number — leave blank to just show the total"
                 style={{ width: '92px', padding: '4px 6px', borderRadius: '5px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '12px', textAlign: 'center' }} />
             <button onClick={roll} disabled={mode === 'stat' && !statKey}
-                style={{ padding: '5px 12px', borderRadius: '5px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                style={{ padding: '5px 12px', borderRadius: '5px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
                 🎲 Roll
             </button>
             {lastResult && (
@@ -488,7 +489,7 @@ const InitiativeTracker = () => {
                             Clear Rolls
                         </button>
                         <button onClick={nextTurn} disabled={combatants.length === 0}
-                            style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: combatants.length === 0 ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 'bold', opacity: combatants.length === 0 ? 0.5 : 1 }}>
+                            style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: combatants.length === 0 ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 'bold', opacity: combatants.length === 0 ? 0.5 : 1 }}>
                             ⏭ Next Turn
                         </button>
                         <button onClick={clearAll} disabled={combatants.length === 0}
@@ -500,9 +501,7 @@ const InitiativeTracker = () => {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {sorted.length === 0 && (
-                        <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--input-bg)', borderRadius: '8px' }}>
-                            No combatants yet — add some above.
-                        </div>
+                        <EmptyState compact icon="⚔️" title="No combatants yet">Add some above.</EmptyState>
                     )}
                     {sorted.map((c, idx) => (
                         <CombatantRow

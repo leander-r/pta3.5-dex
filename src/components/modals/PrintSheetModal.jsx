@@ -54,7 +54,7 @@ const PrintSheetModal = () => {
             >
                 {/* Header */}
                 <div className="modal-header" style={{ background: 'linear-gradient(135deg, #f5a623, #e8941c)' }}>
-                    <h2 id="print-sheet-title" style={{ margin: 0, color: 'white', fontSize: '16px', fontWeight: 700 }}>
+                    <h2 id="print-sheet-title" style={{ margin: 0, color: '#1a1a2e', fontSize: '18px', fontWeight: 800 }}>
                         Print Character Sheet
                     </h2>
                     <button

@@ -7,6 +7,7 @@ import { GAME_DATA } from '../../data/configs.js';
 import { useDetailModal, useFilter } from '../../contexts/index.js';
 import usePagination from '../../hooks/usePagination.js';
 import Pager from '../common/Pager.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 
 /**
@@ -108,9 +109,7 @@ const AbilitiesSection = () => {
             {/* Abilities Grid */}
             <div ref={listRef} role="region" aria-label="Abilities" tabIndex={0} style={{ maxHeight: '500px', overflowY: 'auto' }}>
                 {filteredAbilities.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--abilities-empty-text)' }}>
-                        No abilities found matching your search.
-                    </div>
+                    <EmptyState icon="🔍" title="No abilities found">Try a different search.</EmptyState>
                 ) : (
                     <div className="detail-tile-grid">
                         {pageItems.map(([name, desc]) => (

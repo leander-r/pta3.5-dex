@@ -170,7 +170,7 @@ const CustomOriginModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -180,7 +180,7 @@ const CustomOriginModal = () => {
                 >
                     <h3
                         id="custom-origin-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         <span style={{ fontSize: '22px' }}>📜</span>
                         {editingIndex !== null ? 'Edit Custom Origin' : 'Create Custom Origin'}

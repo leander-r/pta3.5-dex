@@ -139,7 +139,7 @@ const EncounterGuide = () => {
                     ))}
                 </div>
                 <button onClick={rollD20}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
                     🎲 Roll d20
                     {d20Roll !== null && <span style={{ marginLeft: '8px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '10px' }}>{d20Roll}</span>}
                 </button>
@@ -152,7 +152,7 @@ const EncounterGuide = () => {
                     Randomly determine the nature of a wild Pokémon.
                 </p>
                 <button onClick={rollNature}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
                     🎲 Roll Nature
                 </button>
                 {natureRoll && (

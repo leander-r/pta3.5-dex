@@ -55,7 +55,7 @@ const ConfirmModal = () => {
 
     const headerBg = danger
         ? 'linear-gradient(135deg, #e74c3c, #c0392b)'
-        : 'linear-gradient(135deg, #667eea, #764ba2)';
+        : 'var(--gradient-purple)';
 
     return (
         <div className="modal-overlay" onClick={handleDismiss} role="presentation">
@@ -82,6 +82,7 @@ const ConfirmModal = () => {
                     <h3
                         id="confirm-modal-title"
                         style={{
+                            color: 'white',
                             margin: 0,
                             fontSize: '18px',
                             fontWeight: '800',
@@ -172,7 +173,7 @@ const ConfirmModal = () => {
                             padding: '10px 20px',
                             border: 'none',
                             borderRadius: '6px',
-                            background: danger ? '#e74c3c' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                            background: danger ? '#e74c3c' : 'var(--gradient-purple)',
                             color: 'white',
                             cursor: (inputConfig && !inputValue.trim()) ? 'not-allowed' : 'pointer',
                             fontSize: '14px',

@@ -24,7 +24,7 @@ const PokemonCardHeader = ({ pokemon, updatePokemon, setEditing, restorePokemon,
                         placeholder="Nickname"
                         className="pokemon-expanded-nickname"
                         style={{
-                            background: 'rgba(255,255,255,0.2)',
+                            background: 'rgba(0,0,0,0.55)',
                             border: 'none',
                             borderRadius: '6px',
                             padding: '8px 12px',
@@ -43,7 +43,7 @@ const PokemonCardHeader = ({ pokemon, updatePokemon, setEditing, restorePokemon,
                             setEditing(false);
                         }}
                         style={{
-                            background: 'rgba(0,0,0,0.25)',
+                            background: 'rgba(0,0,0,0.55)',
                             border: '1px solid rgba(255,255,255,0.3)',
                             borderRadius: '6px',
                             padding: '8px 12px',
@@ -56,7 +56,7 @@ const PokemonCardHeader = ({ pokemon, updatePokemon, setEditing, restorePokemon,
                     <button
                         onClick={() => setEditing(false)}
                         style={{
-                            background: 'rgba(255,255,255,0.2)',
+                            background: 'rgba(0,0,0,0.55)',
                             border: 'none',
                             borderRadius: '6px',
                             padding: '8px 12px',

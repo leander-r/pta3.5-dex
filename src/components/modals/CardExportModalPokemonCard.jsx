@@ -7,7 +7,7 @@ import { getTypeColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { getActualStats, calculatePokemonHP, calculateSTAB } from '../../utils/dataUtils.js';
 import { GAME_DATA } from '../../data/configs.js';
-import { CARD_TOKENS, StatBar, SectionHeader, getNatureIndicator, getFrequencyAbbr, PokemonStatusBadges } from './cardExportModalShared.jsx';
+import { CARD_TOKENS, StatBar, SectionHeader, getNatureIndicator, getFrequencyAbbr, PokemonStatusBadges, shinyFrame, hideBrokenImage } from './cardExportModalShared.jsx';
 
 const PokemonCard = ({ poke }) => {
     const actualStats = getActualStats(poke);
@@ -99,6 +99,7 @@ const PokemonCard = ({ poke }) => {
                             background: 'rgba(255,255,255,0.2)',
                             border: '4px solid rgba(255,255,255,0.5)',
                             boxShadow: '0 6px 20px rgba(0,0,0,0.3)',
+                            ...shinyFrame(poke.isShiny, '4px'),
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -108,7 +109,7 @@ const PokemonCard = ({ poke }) => {
                             position: 'relative'
                         }}>
                             {spriteUrl
-                                ? <img src={spriteUrl} alt={poke.species || poke.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                                ? <img src={spriteUrl} alt={poke.species || poke.name} onError={hideBrokenImage} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                                 : '?'
                             }
                         </div>

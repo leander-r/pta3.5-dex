@@ -6,14 +6,15 @@ import React, { useState } from 'react';
 
 // Shared styles for info boxes
 export const InfoBox = ({ label, icon, children, variant = 'default' }) => {
+    const tone = (name, border) => ({ bg: `var(--tone-${name}-bg)`, border, text: `var(--tone-${name}-text)` });
     const variants = {
-        default: { bg: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)', border: '#e0e0e0', labelColor: '#666', textColor: '#333' },
-        orange: { bg: 'linear-gradient(135deg, #fff8e7 0%, #fff3e0 100%)', border: '#ffc966', labelColor: '#e65100', textColor: '#bf360c' },
-        purple: { bg: 'linear-gradient(135deg, #f3e5f5 0%, #ede7f6 100%)', border: '#ce93d8', labelColor: '#7b1fa2', textColor: '#4a148c' },
-        blue: { bg: 'linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%)', border: '#90caf9', labelColor: '#1565c0', textColor: '#0d47a1' },
-        green: { bg: 'linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%)', border: '#a5d6a7', labelColor: '#2e7d32', textColor: '#1b5e20' },
-        red: { bg: 'linear-gradient(135deg, #ffebee 0%, #fce4ec 100%)', border: '#ef9a9a', labelColor: '#c62828', textColor: '#b71c1c' },
-        pink: { bg: 'linear-gradient(135deg, #fce4ec 0%, #f3e5f5 100%)', border: '#f8bbd9', labelColor: '#ad1457', textColor: '#880e4f' }
+        default: { bg: 'var(--bg-section)', border: 'var(--border-light)', text: 'var(--text-secondary)' },
+        orange: tone('orange', '#ffc966'),
+        purple: tone('purple', '#ce93d8'),
+        blue: tone('blue', '#90caf9'),
+        green: tone('green', '#a5d6a7'),
+        red: tone('red', '#ef9a9a'),
+        pink: tone('pink', '#f8bbd9')
     };
     const v = variants[variant] || variants.default;
     return (
@@ -27,7 +28,7 @@ export const InfoBox = ({ label, icon, children, variant = 'default' }) => {
         }}>
             <div style={{
                 fontSize: '11px',
-                color: v.labelColor,
+                color: v.text,
                 fontWeight: '700',
                 marginBottom: '6px',
                 textTransform: 'uppercase',
@@ -39,7 +40,7 @@ export const InfoBox = ({ label, icon, children, variant = 'default' }) => {
                 {icon && <span>{icon}</span>}
                 {label}
             </div>
-            <div style={{ fontSize: '14px', lineHeight: '1.6', color: v.textColor }}>
+            <div style={{ fontSize: '14px', lineHeight: '1.6', color: 'var(--text-primary)' }}>
                 {children}
             </div>
         </div>
@@ -47,7 +48,10 @@ export const InfoBox = ({ label, icon, children, variant = 'default' }) => {
 };
 
 // Stat box for move stats
-export const StatBox = ({ label, value, color }) => (
+export const StatBox = ({ label, value, color }) => {
+    // Pulled toward the theme's text colour, so it's readable on light and dark
+    const text = `color-mix(in srgb, ${color} 60%, var(--text-primary))`;
+    return (
     <div style={{
         background: `linear-gradient(135deg, ${color}15 0%, ${color}08 100%)`,
         padding: '12px',
@@ -56,10 +60,11 @@ export const StatBox = ({ label, value, color }) => (
         border: `2px solid ${color}30`,
         transition: 'transform 0.2s ease, box-shadow 0.2s ease'
     }}>
-        <div style={{ fontSize: '10px', color: color, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
-        <div style={{ fontSize: '18px', fontWeight: '800', color: color, marginTop: '4px' }}>{value}</div>
+        <div style={{ fontSize: '10px', color: text, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
+        <div style={{ fontSize: '18px', fontWeight: '800', color: text, marginTop: '4px' }}>{value}</div>
     </div>
-);
+    );
+};
 
 // Badge component for tags
 export const DetailBadge = ({ children, color, textColor = 'white' }) => (
@@ -94,7 +99,7 @@ export const SpeciesLinks = ({ label, species, onSelect }) => {
                     <button key={name} title="Open in the Pokédex" onClick={() => onSelect(name)} style={style}>{name}</button>
                 ))}
                 {shown.length < species.length && (
-                    <button onClick={() => setShowAll(true)} style={{ ...style, background: 'white', color: '#1565c0', border: '1px solid #1565c0' }}>
+                    <button onClick={() => setShowAll(true)} style={{ ...style, background: 'var(--bg-primary)', color: 'var(--tone-blue-text)', border: '1px solid currentColor' }}>
                         +{species.length - shown.length} more
                     </button>
                 )}

@@ -55,7 +55,7 @@ const BulkHonorsModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -65,7 +65,7 @@ const BulkHonorsModal = () => {
                 >
                     <h3
                         id="bulk-honors-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         Award Honors
                     </h3>
@@ -80,7 +80,7 @@ const BulkHonorsModal = () => {
                     </button>
                 </div>
 
-                <div className="modal-content" style={{ padding: '20px' }}>
+                <div className="modal-content modal-body" style={{ padding: '20px' }}>
                     {/* Current Status */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
                         <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
@@ -102,7 +102,7 @@ const BulkHonorsModal = () => {
                         </div>
                     )}
                     {currentLevel >= MAX_TRAINER_LEVEL && (
-                        <div style={{ marginBottom: '16px', fontSize: '13px', color: '#4caf50', textAlign: 'center', fontWeight: '600' }}>
+                        <div style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--success-text)', textAlign: 'center', fontWeight: '600' }}>
                             Maximum level reached!
                         </div>
                     )}
@@ -139,7 +139,7 @@ const BulkHonorsModal = () => {
                     {/* Result from last award */}
                     {lastResult && (
                         <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', border: '1px solid #a5d6a7' }}>
-                            <div style={{ fontWeight: '600', color: '#2e7d32', marginBottom: '6px' }}>Honors Awarded!</div>
+                            <div style={{ fontWeight: '600', color: 'var(--success-text)', marginBottom: '6px' }}>Honors Awarded!</div>
                             <div>+{lastResult.honorAmount} Honor{lastResult.honorAmount !== 1 ? 's' : ''} — total now {lastResult.newHonors}</div>
                         </div>
                     )}

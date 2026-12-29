@@ -1,5 +1,7 @@
 import React from 'react';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 const HelpBtn = ({ onClick, color = 'rgba(255,255,255,0.6)', hoverTitle }) => (
     <button
@@ -231,9 +233,7 @@ const MoveSelector = ({
                     : undefined,
             }}>
                 {displayMoves.length === 0 && (
-                    <div className="text-muted" style={{ textAlign: 'center', padding: '12px', fontSize: '13px', gridColumn: '1 / -1' }}>
-                        No moves learned yet
-                    </div>
+                    <EmptyState compact icon="⚔️" title="No moves learned yet" style={{ gridColumn: '1 / -1' }}>Add moves on the Pokémon tab.</EmptyState>
                 )}
                 {displayMoves.map((move, idx) => {
                     const typeColor = getTypeColor(move.type);
@@ -337,7 +337,7 @@ const MoveSelector = ({
                                 {move.type}
                             </span>
                             <div style={{ fontSize: '11px', opacity: 0.85 }}>
-                                {category && <>{category} · </>}{move.isMaxGuard ? 'No Damage' : (damage || 'Status')}
+                                {category && <><MoveCategoryIcon category={category} size={10} /> {category} · </>}{move.isMaxGuard ? 'No Damage' : (damage || 'Status')}
                             </div>
                             {frequency && (
                                 <div style={{ fontSize: '10px', opacity: 0.7 }}>{frequency}</div>

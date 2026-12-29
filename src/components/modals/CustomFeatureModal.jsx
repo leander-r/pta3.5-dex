@@ -57,7 +57,7 @@ const CustomFeatureModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #4facfe, #00f2fe)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -68,6 +68,7 @@ const CustomFeatureModal = () => {
                     <h3
                         id="custom-feature-modal-title"
                         style={{
+                            color: 'white',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',

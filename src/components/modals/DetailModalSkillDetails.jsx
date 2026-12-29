@@ -36,7 +36,7 @@ const SkillDetails = ({ data, getStatColor }) => (
 
         {/* Roll info */}
         <div style={{
-            background: 'linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%)',
+            background: 'var(--tone-blue-bg)',
             padding: '14px 16px',
             borderRadius: '12px',
             marginBottom: '12px',
@@ -47,8 +47,8 @@ const SkillDetails = ({ data, getStatColor }) => (
         }}>
             <span style={{ fontSize: '24px' }}>🎲</span>
             <div>
-                <div style={{ fontSize: '11px', color: '#1565c0', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Roll</div>
-                <div style={{ fontSize: '16px', fontWeight: '700', color: '#0d47a1' }}>1d20 + {data.stat} modifier</div>
+                <div style={{ fontSize: '11px', color: 'var(--tone-blue-text)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Roll</div>
+                <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--tone-blue-text)' }}>1d20 + {data.stat} modifier</div>
             </div>
         </div>
 

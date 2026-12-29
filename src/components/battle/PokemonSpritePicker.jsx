@@ -34,7 +34,7 @@ const SpriteThumb = ({ pokemon, size, faded }) => {
     ) : (
         <div style={{
             width: `${size}px`, height: `${size}px`, borderRadius: '50%', flexShrink: 0,
-            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+            background: 'var(--gradient-purple)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: `${Math.round(size * 0.5)}px`,
             filter: faded ? 'grayscale(1)' : 'none',

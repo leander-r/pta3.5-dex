@@ -300,7 +300,7 @@ const TrainerClasses = () => {
                             ? 'linear-gradient(135deg, #f5a623, #e8941c)'
                             : isSecondary
                                 ? 'linear-gradient(135deg, #4caf50, #388e3c)'
-                                : 'linear-gradient(135deg, #667eea, #764ba2)';
+                                : 'var(--gradient-purple)';
                         return (
                             <div
                                 key={index}
@@ -355,7 +355,7 @@ const TrainerClasses = () => {
                             1 talent = +2 bonus | 2 talents = +5 bonus
                         </span>
                         {isSecondaryBaseClass(pendingClass) && (
-                            <span style={{ color: '#e65100', fontSize: '11px', display: 'block', marginTop: '4px', fontWeight: '600' }}>
+                            <span style={{ color: 'var(--tone-orange-text)', fontSize: '11px', display: 'block', marginTop: '4px', fontWeight: '600' }}>
                                 ⚠ Secondary base class: 1 talent only, and the Level 15 feature is not available.
                             </span>
                         )}
@@ -454,7 +454,7 @@ const TrainerClasses = () => {
                             return (
                                 <span key={i} style={{
                                     padding: '3px 10px', borderRadius: '10px',
-                                    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                    background: 'var(--gradient-purple)',
                                     color: 'white', fontSize: '11px', fontWeight: 'bold'
                                 }}>
                                     {cls}

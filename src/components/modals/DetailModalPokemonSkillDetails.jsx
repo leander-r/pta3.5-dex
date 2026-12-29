@@ -126,7 +126,7 @@ const PokemonSkillDetails = ({ data, name }) => {
             {/* Value display for numeric skills with effect description */}
             {data?.value !== undefined && (
                 <div style={{
-                    background: 'linear-gradient(135deg, #e3f2fd 0%, #e8eaf6 100%)',
+                    background: 'var(--tone-blue-bg)',
                     padding: '14px 16px',
                     borderRadius: '12px',
                     marginBottom: '12px',
@@ -137,10 +137,10 @@ const PokemonSkillDetails = ({ data, name }) => {
                 }}>
                     <span style={{ fontSize: '24px' }}>📏</span>
                     <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '11px', color: '#1565c0', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--tone-blue-text)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                             {name} {data.value}
                         </div>
-                        <div style={{ fontSize: '16px', fontWeight: '700', color: '#0d47a1' }}>
+                        <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--tone-blue-text)' }}>
                             {skillEffect || data.value}
                         </div>
                     </div>
@@ -155,7 +155,7 @@ const PokemonSkillDetails = ({ data, name }) => {
                 <InfoBox label="Gained From" icon="📚" variant="blue">
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                         {data.gainedFrom.map((move, i) => (
-                            <span key={i} style={{ padding: '2px 8px', background: '#e3f2fd', borderRadius: '10px', fontSize: '12px', color: '#1565c0', border: '1px solid #90caf9' }}>
+                            <span key={i} style={{ padding: '2px 8px', background: 'var(--bg-primary)', borderRadius: '10px', fontSize: '12px', color: 'var(--tone-blue-text)', border: '1px solid #90caf9' }}>
                                 {move}
                             </span>
                         ))}

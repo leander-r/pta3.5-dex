@@ -6,7 +6,7 @@ import React, { useState, useMemo } from 'react';
 import toast from '../../utils/toast.js';
 import { exportSinglePokemon, copyPokemonToClipboard } from '../../utils/exportUtils.js';
 import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
-import { getPokemonSprite } from '../../utils/pokemonSprite.js';
+import { getPokemonSprite, SHINY_FILTER, shinySparkleStyle } from '../../utils/pokemonSprite.js';
 import { useGameData, usePokedex, useConfirmModal, useDetailModal } from '../../contexts/index.js';
 import { SPECIAL_FORM_INFO } from '../../data/specialForms.js';
 import { LOYALTY_INFO } from './loyaltyInfo.js';
@@ -457,8 +457,10 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                                             objectFit: 'cover',
                                             border: avatar ? '2px solid #ddd' : '2px solid transparent',
                                             imageRendering: !avatar ? 'pixelated' : 'auto',
+                                            filter: pokemon.isShiny ? SHINY_FILTER : undefined,
                                         }}
                                     />
+                                    {pokemon.isShiny && <span aria-hidden="true" style={{ ...shinySparkleStyle('-4px', '16px'), right: 'auto', left: '-4px' }}>✨</span>}
                                     {avatar && (
                                         <button
                                             onClick={() => updatePokemon({ avatar: '' })}
@@ -510,7 +512,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                             style={{
                                 display: 'inline-block',
                                 padding: '10px 20px',
-                                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                background: 'var(--gradient-purple)',
                                 color: 'white',
                                 borderRadius: '6px',
                                 cursor: 'pointer',

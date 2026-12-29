@@ -121,6 +121,34 @@
             --focus-ring: 0 0 0 3px rgba(245, 166, 35, 0.4);
             --focus-ring-purple: 0 0 0 3px rgba(102, 126, 234, 0.4);
 
+            /* Shadows */
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.18);
+
+            /* Danger tints and text, and roll results */
+            --danger-bg: rgba(229, 57, 53, 0.08);
+            --danger-border: rgba(229, 57, 53, 0.38);
+            --danger-text: #c62828;
+            --crit-text: var(--poke-orange-text);
+
+            /* Tinted panels and text that must stay readable in both themes */
+            --tone-blue-bg: #e3f2fd;
+            --tone-blue-text: #1565c0;
+            --tone-green-bg: #e8f5e9;
+            --tone-green-text: #2e7d32;
+            --tone-orange-bg: #fff3e0;
+            --tone-orange-text: #b34700;
+            --tone-red-bg: #ffebee;
+            --tone-red-text: #c62828;
+            --tone-purple-bg: #f3e5f5;
+            --tone-purple-text: #7b1fa2;
+            --tone-pink-bg: #fce4ec;
+            --tone-pink-text: #ad1457;
+
+            --gender-male: var(--info-text);
+            --gender-female: #c2185b;
+
             /* Body background (for theme switching) */
             --body-bg: linear-gradient(180deg, #ffecd2 0%, #fcb69f 50%, #ee9ca7 100%);
             --body-bg-fallback: #ffecd2;
@@ -213,6 +241,26 @@
             --poke-gray: #2d2d3d;
             --poke-dark: #e8e8e8;
             --poke-shadow: rgba(0, 0, 0, 0.4);
+
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.38);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.48);
+            --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.58);
+            --danger-bg: rgba(229, 57, 53, 0.2);
+            --danger-border: rgba(229, 57, 53, 0.55);
+            --danger-text: #ef9a9a;
+            --gender-female: #f48fb1;
+            --tone-blue-bg: #1a2c40;
+            --tone-blue-text: #90caf9;
+            --tone-green-bg: #1a3a2a;
+            --tone-green-text: #a5d6a7;
+            --tone-orange-bg: #3d2f1a;
+            --tone-orange-text: #ffcc80;
+            --tone-red-bg: #3a2328;
+            --tone-red-text: #ef9a9a;
+            --tone-purple-bg: #32243d;
+            --tone-purple-text: #ce93d8;
+            --tone-pink-bg: #3d2433;
+            --tone-pink-text: #f48fb1;
 
             /* UI colors - dark mode optimized */
             --border-light: #3d3d4d;
@@ -895,6 +943,12 @@
             box-shadow: var(--focus-ring-purple);
         }
 
+        /* Size modifier: combine with a colour, e.g. "btn btn-secondary btn-sm" */
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: var(--font-xs);
+        }
+
         /* Ghost/outline buttons */
         .btn-ghost {
             background: transparent;
@@ -942,8 +996,8 @@
         }
 
         select:focus-visible {
-            outline: 2px solid var(--poke-orange);
-            outline-offset: 1px;
+            outline: none;
+            box-shadow: var(--focus-ring);
         }
         
         /* Styled select with gradient border accent */
@@ -3048,7 +3102,7 @@
             background: white;
             border-radius: 12px;
             padding: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            box-shadow: var(--shadow-sm);
             border: 1px solid var(--border-light, #e0e0e0);
             font-family: inherit;
             /* Tiles are sometimes a <button> (Loyalty/Special Form pickers, Inventory
@@ -3065,7 +3119,7 @@
         }
 
         .detail-tile:hover {
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+            box-shadow: var(--shadow-md);
             transform: translateY(-2px);
         }
 
@@ -3082,7 +3136,7 @@
         .detail-tile-filled {
             border-radius: 12px;
             padding: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            box-shadow: var(--shadow-sm);
             font-family: inherit;
             color: inherit;
             display: flex;
@@ -3095,7 +3149,7 @@
         }
 
         .detail-tile-filled:hover {
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+            box-shadow: var(--shadow-md);
             transform: translateY(-2px);
         }
 
@@ -4853,6 +4907,26 @@
                 --poke-dark: #e8e8e8;
                 --poke-shadow: rgba(0, 0, 0, 0.4);
 
+                --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.38);
+                --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.48);
+                --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.58);
+                --danger-bg: rgba(229, 57, 53, 0.2);
+                --danger-border: rgba(229, 57, 53, 0.55);
+                --danger-text: #ef9a9a;
+                --gender-female: #f48fb1;
+                --tone-blue-bg: #1a2c40;
+                --tone-blue-text: #90caf9;
+                --tone-green-bg: #1a3a2a;
+                --tone-green-text: #a5d6a7;
+                --tone-orange-bg: #3d2f1a;
+                --tone-orange-text: #ffcc80;
+                --tone-red-bg: #3a2328;
+                --tone-red-text: #ef9a9a;
+                --tone-purple-bg: #32243d;
+                --tone-purple-text: #ce93d8;
+                --tone-pink-bg: #3d2433;
+                --tone-pink-text: #f48fb1;
+
                 /* UI colors - dark mode optimized */
                 --border-light: #3d3d4d;
                 --border-medium: #4d4d5d;
@@ -5561,7 +5635,35 @@
         }
 
         [data-compact="true"] .inventory-item-card {
-            padding: 8px 10px;
+            padding: 8px;
+        }
+
+        /* Tiles used across the Reference tab, Trainer, moves and pickers */
+        [data-compact="true"] .detail-tile,
+        [data-compact="true"] .detail-tile-filled {
+            padding: 7px;
+        }
+
+        [data-compact="true"] .detail-tile.pokedex-list-row {
+            padding: 4px 10px;
+        }
+
+        [data-compact="true"] .detail-tile-grid,
+        [data-compact="true"] .pokemon-roster-grid {
+            gap: 6px;
+        }
+
+        /* Dialogs. The outer padding stays: headers stretch over it with negative margins. */
+        [data-compact="true"] .modal .modal-content {
+            padding: 14px;
+        }
+
+        [data-compact="true"] .modal .modal-body {
+            padding: 0 14px 14px !important;
+        }
+
+        [data-compact="true"] .modal .form-group {
+            margin-bottom: 10px;
         }
 
         [data-compact="true"] .section-title {

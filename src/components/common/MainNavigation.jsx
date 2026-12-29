@@ -202,10 +202,10 @@ const MainNavigation = ({ activeTab, setActiveTab }) => {
                     margin: '10px 8px 0',
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    background: '#e8f5e9',
+                    background: 'var(--tone-green-bg)',
                     border: '1px solid #a5d6a7',
                     fontSize: '12px',
-                    color: '#2e7d32',
+                    color: 'var(--tone-green-text)',
                     lineHeight: '1.5'
                 }}>
                     <div style={{ fontWeight: 700, marginBottom: '4px' }}>✓ All set! You're ready to play.</div>
@@ -214,7 +214,7 @@ const MainNavigation = ({ activeTab, setActiveTab }) => {
                         style={{
                             background: 'none',
                             border: 'none',
-                            color: '#2e7d32',
+                            color: 'var(--tone-green-text)',
                             cursor: 'pointer',
                             fontSize: '13px',
                             padding: '4px 0',

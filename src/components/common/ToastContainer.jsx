@@ -67,10 +67,10 @@ const ToastContainer = () => {
     if (toasts.length === 0) return null;
 
     const typeStyles = {
-        success: { bg: '#e8f5e9', border: '#4caf50', icon: '\u2713', color: '#2e7d32' },
-        error: { bg: '#ffebee', border: '#f44336', icon: '\u2717', color: '#c62828' },
-        warning: { bg: '#fff3e0', border: '#ff9800', icon: '\u26A0', color: '#e65100' },
-        info: { bg: '#e3f2fd', border: '#2196f3', icon: '\u2139', color: '#1565c0' }
+        success: { bg: 'var(--tone-green-bg)', border: '#4caf50', icon: '\u2713', color: 'var(--tone-green-text)' },
+        error: { bg: 'var(--tone-red-bg)', border: '#f44336', icon: '\u2717', color: 'var(--tone-red-text)' },
+        warning: { bg: 'var(--tone-orange-bg)', border: '#ff9800', icon: '\u26A0', color: 'var(--tone-orange-text)' },
+        info: { bg: 'var(--tone-blue-bg)', border: '#2196f3', icon: '\u2139', color: 'var(--tone-blue-text)' }
     };
 
     return (
@@ -101,7 +101,7 @@ const ToastContainer = () => {
                             display: 'flex',
                             alignItems: 'flex-start',
                             gap: '10px',
-                            boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+                            boxShadow: 'var(--shadow-md)',
                             pointerEvents: 'auto',
                             animation: t.exiting ? 'toastOut 0.3s ease forwards' : 'toastIn 0.3s ease',
                             cursor: 'pointer',
@@ -141,7 +141,7 @@ const ToastContainer = () => {
                                         style={{
                                             padding: '3px 12px',
                                             background: s.color,
-                                            color: 'white',
+                                            color: s.bg,
                                             border: 'none',
                                             borderRadius: '4px',
                                             cursor: 'pointer',

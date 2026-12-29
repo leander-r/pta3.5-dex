@@ -7,6 +7,7 @@ import React, { useState, useCallback, useRef } from 'react';
 import { useConfirmModal, useHelp, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const QUEST_STATUSES = [
     { key: 'active',     label: 'Active',     color: '#4caf50' },
@@ -129,13 +130,13 @@ const NotesTab = () => {
             {/* Tab switcher */}
             <div className="tabs" role="tablist" aria-label="Note sections" onKeyDown={onTabKeyDown} style={{ marginBottom: '15px' }}>
                 <button className={`tab ${isCampaign ? 'active' : ''}`} role="tab" aria-selected={isCampaign} tabIndex={isCampaign ? 0 : -1} onClick={() => setNoteTab('campaign')}>
-                    📖 Campaign
+                    <span aria-hidden="true">📖</span> Campaign
                 </button>
                 <button className={`tab ${isSession ? 'active' : ''}`} role="tab" aria-selected={isSession} tabIndex={isSession ? 0 : -1} onClick={() => setNoteTab('session')}>
-                    🗒️ Session
+                    <span aria-hidden="true">🗒️</span> Session
                 </button>
                 <button className={`tab ${isQuests ? 'active' : ''}`} role="tab" aria-selected={isQuests} tabIndex={isQuests ? 0 : -1} onClick={() => setNoteTab('quests')}>
-                    📋 Quests{activeCount > 0 && ` (${activeCount})`}
+                    <span aria-hidden="true">📋</span> Quests{activeCount > 0 && ` (${activeCount})`}
                 </button>
             </div>
 
@@ -267,9 +268,7 @@ Examples:
 
                     {/* Quest list grouped by status */}
                     {quests.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                            No quests yet. Add your first quest above.
-                        </div>
+                        <EmptyState compact icon="📋" title="No quests yet">Add your first quest above.</EmptyState>
                     ) : (
                         <div style={{ display: 'grid', gap: '8px' }}>
                             {QUEST_STATUSES.map(({ key, label, color }) => {

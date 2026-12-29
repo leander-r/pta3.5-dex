@@ -143,7 +143,7 @@ const TrainerCard = ({ trainer, pokemon }) => (
                     flexWrap: 'wrap'
                 }}>
                     {(trainer.features || []).map((f, i) => (
-                        <PillTag key={i} text={typeof f === 'object' ? f.name : f} color="rgba(255,255,255,0.12)" />
+                        <PillTag key={i} text={typeof f === 'object' ? f.name : f} color="rgba(255,215,0,0.15)" />
                     ))}
                 </div>
             </div>

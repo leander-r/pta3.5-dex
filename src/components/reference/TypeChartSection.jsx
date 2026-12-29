@@ -222,9 +222,9 @@ const TypeChartSection = () => {
                         label="Super Weak (+2 dice)"
                         icon="💀"
                         types={matchup.superWeak}
-                        bgColor="var(--roll-miss-bg, #ffebee)"
+                        bgColor="var(--tone-red-bg)"
                         borderColor="#e57373"
-                        labelColor="#c62828"
+                        labelColor="var(--tone-red-text)"
                     />
 
                     {/* 2x — Weak */}
@@ -232,9 +232,9 @@ const TypeChartSection = () => {
                         label="Weak To (+1 die)"
                         icon="⚠️"
                         types={matchup.weak}
-                        bgColor="var(--roll-miss-bg, #fff3e0)"
+                        bgColor="var(--tone-orange-bg)"
                         borderColor="#ffb74d"
-                        labelColor="#e65100"
+                        labelColor="var(--tone-orange-text)"
                     />
 
                     {/* 1x — Neutral (toggleable) */}
@@ -285,9 +285,9 @@ const TypeChartSection = () => {
                         label="Resists (−1 die)"
                         icon="🛡️"
                         types={matchup.resist}
-                        bgColor="var(--roll-hit-bg, #e8f5e9)"
+                        bgColor="var(--tone-green-bg)"
                         borderColor="#81c784"
-                        labelColor="#2e7d32"
+                        labelColor="var(--tone-green-text)"
                     />
 
                     {/* 0.25x — Super Resists (dual-type only) */}
@@ -295,9 +295,9 @@ const TypeChartSection = () => {
                         label="Super Resists (−2 dice)"
                         icon="🏰"
                         types={matchup.superResist}
-                        bgColor="#e0f2f1"
+                        bgColor="var(--tone-green-bg)"
                         borderColor="#4db6ac"
-                        labelColor="#00695c"
+                        labelColor="var(--tone-green-text)"
                     />
 
                     {/* 0x — Immune */}
@@ -305,9 +305,9 @@ const TypeChartSection = () => {
                         label="Immune (no damage)"
                         icon="✨"
                         types={matchup.immune}
-                        bgColor="#e3f2fd"
+                        bgColor="var(--tone-blue-bg)"
                         borderColor="#64b5f6"
-                        labelColor="#1565c0"
+                        labelColor="var(--tone-blue-text)"
                     />
 
                     {/* Summary bar */}
@@ -324,12 +324,12 @@ const TypeChartSection = () => {
                         justifyContent: 'center'
                     }}>
                         {matchup.superWeak.length > 0 && (
-                            <span style={{ color: '#c62828' }}>
+                            <span style={{ color: 'var(--tone-red-text)' }}>
                                 <strong>{matchup.superWeak.length}</strong> super weak
                             </span>
                         )}
                         {matchup.weak.length > 0 && (
-                            <span style={{ color: '#e65100' }}>
+                            <span style={{ color: 'var(--tone-orange-text)' }}>
                                 <strong>{matchup.weak.length}</strong> weak
                             </span>
                         )}
@@ -339,7 +339,7 @@ const TypeChartSection = () => {
                             </span>
                         )}
                         {matchup.resist.length > 0 && (
-                            <span style={{ color: '#2e7d32' }}>
+                            <span style={{ color: 'var(--tone-green-text)' }}>
                                 <strong>{matchup.resist.length}</strong> resist
                             </span>
                         )}
@@ -349,7 +349,7 @@ const TypeChartSection = () => {
                             </span>
                         )}
                         {matchup.immune.length > 0 && (
-                            <span style={{ color: '#1565c0' }}>
+                            <span style={{ color: 'var(--tone-blue-text)' }}>
                                 <strong>{matchup.immune.length}</strong> immune
                             </span>
                         )}
@@ -403,9 +403,9 @@ const TypeChartSection = () => {
                         <thead>
                             <tr style={{ background: 'var(--bg-light)' }}>
                                 <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: 'var(--text-primary)', textAlign: 'left', minWidth: '80px' }}>Type</th>
-                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: '#c62828', textAlign: 'left' }}>Weak To (+1 die)</th>
-                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: '#2e7d32', textAlign: 'left' }}>Resists (−1 die)</th>
-                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: '#1565c0', textAlign: 'left' }}>Immune</th>
+                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: 'var(--tone-red-text)', textAlign: 'left' }}>Weak To (+1 die)</th>
+                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: 'var(--tone-green-text)', textAlign: 'left' }}>Resists (−1 die)</th>
+                                <th style={{ padding: '10px', border: '1px solid var(--border-medium)', color: 'var(--tone-blue-text)', textAlign: 'left' }}>Immune</th>
                             </tr>
                         </thead>
                         <tbody>

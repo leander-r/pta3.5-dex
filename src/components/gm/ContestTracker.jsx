@@ -288,7 +288,7 @@ const ContestTracker = () => {
                 </p>
                 <button
                     onClick={rollNpc}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
                 >
                     🎲 Roll d20
                 </button>
@@ -311,7 +311,7 @@ const ContestTracker = () => {
                 </p>
                 <button
                     onClick={rollJudgePanel}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
                 >
                     🎲 Roll d20
                 </button>

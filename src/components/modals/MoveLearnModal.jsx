@@ -7,6 +7,7 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { useDetailModal, useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
 
 /**
  * MoveLearnModal - Modal for learning new moves (level-up or manual)
@@ -91,7 +92,7 @@ const MoveLearnModal = () => {
                             >
                                 {moveData.type || moveLearnData.newMove.type || 'Normal'}
                             </span>
-                            <span>{moveData.category || 'Physical'}</span>
+                            <span><MoveCategoryIcon category={moveData.category || 'Physical'} /> {moveData.category || 'Physical'}</span>
                             {moveData.damage && <span> • {moveData.damage}</span>}
                         </div>
                     </div>

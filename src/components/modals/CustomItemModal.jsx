@@ -74,7 +74,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #43a047, #66bb6a)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -84,7 +84,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                 >
                     <h3
                         id="custom-item-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         <span style={{ fontSize: '22px' }}>🎒</span>
                         Create Custom Item

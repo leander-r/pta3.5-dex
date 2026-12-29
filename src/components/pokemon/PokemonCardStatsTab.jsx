@@ -84,7 +84,7 @@ const PokemonCardStatsTab = ({ pokemon, updatePokemon }) => {
                                     style={{
                                         display: 'inline-flex', alignItems: 'center', gap: '3px',
                                         padding: '1px 5px', marginTop: '3px',
-                                        background: '#4caf5033', color: '#2e7d32',
+                                        background: '#4caf5033', color: 'var(--tone-green-text)',
                                         border: '1px solid #4caf5066',
                                         borderRadius: '10px', fontSize: '11px', fontWeight: 'bold'
                                     }}
@@ -94,7 +94,7 @@ const PokemonCardStatsTab = ({ pokemon, updatePokemon }) => {
                                         onClick={() => updatePokemon({ tempStatBoosts: { ...tempBoosts, [stat]: 0 } })}
                                         style={{
                                             background: 'none', border: 'none', cursor: 'pointer',
-                                            color: '#2e7d32', padding: '0 1px', fontSize: '11px', lineHeight: 1
+                                            color: 'var(--tone-green-text)', padding: '0 1px', fontSize: '11px', lineHeight: 1
                                         }}
                                         title={`Remove ${stat.toUpperCase()} temp boost`}
                                         aria-label={`Remove ${stat.toUpperCase()} temporary boost`}

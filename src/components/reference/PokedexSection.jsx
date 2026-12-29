@@ -11,6 +11,7 @@ import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
 import usePagination from '../../hooks/usePagination.js';
 import Pager from '../common/Pager.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 const STAT_LABELS = ['HP', 'ATK', 'DEF', 'SATK', 'SDEF', 'SPD'];
 const STAT_KEYS   = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -491,13 +492,7 @@ const PokedexSection = ({ target, onTargetShown }) => {
 
             {/* Species Grid */}
             {filtered.length === 0 ? (
-                <div style={{
-                    padding: '40px', textAlign: 'center',
-                    color: 'var(--text-muted)', fontSize: '14px',
-                    border: '1px solid var(--border-light)', borderRadius: '10px'
-                }}>
-                    No species found.
-                </div>
+                <EmptyState icon="🔍" title="No species found">Try a different search or clear the filters.</EmptyState>
             ) : (
                 <div ref={listRef} className={isList ? 'pokedex-list' : 'detail-tile-grid'}>
                     {pageItems.map((s) => {

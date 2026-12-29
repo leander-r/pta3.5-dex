@@ -17,7 +17,7 @@ const LevelUpNotification = ({ notification }) => {
         return (
             <div className="level-up-notification" style={{
                 background: notification.type === 'evolution'
-                    ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                    ? 'var(--gradient-purple)'
                     : 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
             }}>
                 <h4>{notification.type === 'evolution' ? 'Evolution!' : 'Devolution'}</h4>

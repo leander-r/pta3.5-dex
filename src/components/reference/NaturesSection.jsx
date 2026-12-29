@@ -4,6 +4,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 // PTA3 natures only affect the 5 battle stats (no HP)
 const STAT_OPTIONS = ['', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -191,9 +192,7 @@ const NaturesSection = () => {
 
             <div style={{ overflowX: 'auto' }}>
                 {filteredNatures.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                        No natures found matching your filters.
-                    </div>
+                    <EmptyState icon="🔍" title="No natures found">Try a different search or clear the filters.</EmptyState>
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                         <thead>

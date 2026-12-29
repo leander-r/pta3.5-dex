@@ -144,7 +144,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         >
                             {roll.actorKind === 'npc' && roll.actorName && (
                                 <div style={{ marginBottom: '4px' }}>
-                                    <span style={{ padding: '1px 7px', borderRadius: '8px', background: '#e6510022', color: '#e65100', fontSize: '10px', fontWeight: 'bold' }}>
+                                    <span style={{ padding: '1px 7px', borderRadius: '8px', background: '#e6510022', color: 'var(--tone-orange-text)', fontSize: '10px', fontWeight: 'bold' }}>
                                         🎭 {roll.actorName}
                                     </span>
                                 </div>
@@ -153,8 +153,8 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                 <>
                                     <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
                                         {roll.pokemon} - {roll.move}
-                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: '#c62828' }}>CRITICAL!</span>}
-                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: '#f44336', fontWeight: 'bold' }}>MISS!</span>}
+                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: 'var(--crit-text)', fontWeight: 'bold' }}>CRITICAL!</span>}
+                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: 'var(--danger-text)', fontWeight: 'bold' }}>MISS!</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>AC Roll: </span>
@@ -192,8 +192,8 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                         {roll.moveName || 'Attack'}
                                         <span style={{ fontWeight: 'normal', color: 'var(--text-muted)', marginLeft: '6px' }}>({roll.moveType || 'Normal'})</span>
                                         {roll.weaponName && <span style={{ fontWeight: 'normal', color: 'var(--text-muted)', marginLeft: '6px' }}>· {roll.weaponName}</span>}
-                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: '#c62828' }}>CRITICAL!</span>}
-                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: '#f44336', fontWeight: 'bold' }}>MISS!</span>}
+                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: 'var(--crit-text)', fontWeight: 'bold' }}>CRITICAL!</span>}
+                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: 'var(--danger-text)', fontWeight: 'bold' }}>MISS!</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>Acc Roll: </span>

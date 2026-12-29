@@ -128,7 +128,7 @@ const TrainerStats = () => {
                                         const allPkmn = [...party, ...reserve].map(p => ({ pokemon: p, maxHp: calculatePokemonHP(p) }));
                                         restAndRecover(updatePokemon, allPkmn);
                                     }}
-                                    style={{ padding: '2px 10px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                    style={{ padding: '2px 10px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                                     title="Rest: trainer recovers 1d6 HP, each Pokémon recovers 1/6 max HP, daily bonuses reset"
                                 >🌙 Rest</button>
                                 {currentDamage > 0 && (
@@ -251,7 +251,7 @@ const TrainerStats = () => {
 
                     {/* Level-up prompt */}
                     {(trainer.levelStatPoints || 0) > 0 && (
-                        <div style={{ marginBottom: '8px', padding: '6px 10px', borderRadius: '6px', background: '#e6510015', border: '2px solid #e6510055', fontSize: '12px', color: '#e65100', fontWeight: '600' }}>
+                        <div style={{ marginBottom: '8px', padding: '6px 10px', borderRadius: '6px', background: '#e6510015', border: '2px solid #e6510055', fontSize: '12px', color: 'var(--tone-orange-text)', fontWeight: '600' }}>
                             ⬆ Level-up: raise <strong>2 different</strong> stats by 1 each ({trainer.levelStatPoints} point{trainer.levelStatPoints !== 1 ? 's' : ''} remaining — each stat once per level).
                         </div>
                     )}
@@ -279,11 +279,11 @@ const TrainerStats = () => {
                         if (armorBonuses.length === 0) return null;
                         return (
                             <div style={{ marginTop: '8px', padding: '6px 10px', borderRadius: '6px', background: '#1565c015', border: '1px solid #1565c040', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#1565c0', whiteSpace: 'nowrap' }}>🛡 Armor (incoming acc. rolls):</span>
+                                <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--tone-blue-text)', whiteSpace: 'nowrap' }}>🛡 Armor (incoming acc. rolls):</span>
                                 {armorBonuses.map(({ name, bonus }) => (
                                     <span key={name} style={{
                                         padding: '2px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold',
-                                        background: '#1565c022', color: '#1565c0', border: '1px solid #1565c055'
+                                        background: '#1565c022', color: 'var(--tone-blue-text)', border: '1px solid #1565c055'
                                     }} title={name}>
                                         {bonus}
                                     </span>
@@ -295,12 +295,12 @@ const TrainerStats = () => {
                     {/* Defense Values + Undo */}
                     <div style={{ marginTop: '8px', display: 'flex', gap: '6px', alignItems: 'center' }}>
                         <div className="evasion-box-phys" style={{ flex: 1, textAlign: 'center', padding: '5px 4px', borderRadius: '6px' }} title="Physical Defense value (raw DEF stat). Incoming physical attacks roll vs. this.">
-                            <div style={{ fontSize: '12px', color: '#1565c0' }}>DEF</div>
-                            <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#1565c0' }}>{trainer.stats.def ?? 3}</div>
+                            <div style={{ fontSize: '12px', color: 'var(--tone-blue-text)' }}>DEF</div>
+                            <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--tone-blue-text)' }}>{trainer.stats.def ?? 3}</div>
                         </div>
                         <div className="evasion-box-spec" style={{ flex: 1, textAlign: 'center', padding: '5px 4px', borderRadius: '6px' }} title="Special Defense value (raw SDEF stat). Incoming special attacks roll vs. this.">
-                            <div style={{ fontSize: '12px', color: '#e65100' }}>SDEF</div>
-                            <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#e65100' }}>{trainer.stats.sdef ?? 3}</div>
+                            <div style={{ fontSize: '12px', color: 'var(--tone-orange-text)' }}>SDEF</div>
+                            <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--tone-orange-text)' }}>{trainer.stats.sdef ?? 3}</div>
                         </div>
                         <div className="evasion-box-spd" style={{ flex: 1, textAlign: 'center', padding: '5px 4px', borderRadius: '6px' }} title="Speed value (raw SPD stat). Used for Effect-type move evasion.">
                             <div style={{ fontSize: '12px', color: '#00838f' }}>SPD</div>

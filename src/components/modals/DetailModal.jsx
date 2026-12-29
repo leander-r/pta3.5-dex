@@ -4,7 +4,7 @@
 // Shows full info for moves, features, abilities, skills, items
 
 import React, { useMemo } from 'react';
-import { getTypeColor } from '../../utils/typeUtils.js';
+import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { useDetailModal, usePokedex, useUI } from '../../contexts/index.js';
 import MoveDetails from './DetailModalMoveDetails.jsx';
@@ -37,7 +37,7 @@ const DetailModal = () => {
             case 'move':
                 return `linear-gradient(135deg, ${getTypeColor(detailModal.data?.type)}, ${getTypeColor(detailModal.data?.type)}dd)`;
             case 'feature':
-                return 'linear-gradient(135deg, #667eea, #764ba2)';
+                return 'var(--gradient-purple)';
             case 'ability':
                 return 'linear-gradient(135deg, #f093fb, #f5576c)';
             case 'skill':
@@ -47,9 +47,13 @@ const DetailModal = () => {
             case 'item':
                 return 'linear-gradient(135deg, #fa709a, #fee140)';
             default:
-                return 'linear-gradient(135deg, #667eea, #764ba2)';
+                return 'var(--gradient-purple)';
         }
     };
+
+    const headerText = detailModal.type === 'move'
+        ? getContrastTextColor(getTypeColor(detailModal.data?.type))
+        : ['ability', 'skill', 'item'].includes(detailModal.type) ? '#1a1a2e' : 'white';
 
     const getIcon = () => {
         switch (detailModal.type) {
@@ -111,6 +115,7 @@ const DetailModal = () => {
                     <h3
                         id="detail-modal-title"
                         style={{
+                            color: headerText,
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',

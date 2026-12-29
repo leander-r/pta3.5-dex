@@ -7,7 +7,7 @@ import { getTypeColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { displayAvatar } from '../../utils/avatarUtils.js';
 import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
-import { CARD_TOKENS, PokemonStatusBadges } from './cardExportModalShared.jsx';
+import { CARD_TOKENS, PokemonStatusBadges, shinyFrame, hideBrokenImage } from './cardExportModalShared.jsx';
 
 const TeamCard = ({ trainer, party }) => (
     <div
@@ -92,9 +92,9 @@ const TeamCard = ({ trainer, party }) => (
                         {trainer.gender === 'male' ? '♂' : trainer.gender === 'female' ? '♀' : ''}
                     </span>
                 </h2>
-                <p style={{ margin: '4px 0 0', opacity: 0.7, fontSize: '12px', fontWeight: 500 }}>
+                <div style={{ display: 'inline-block', background: 'rgba(0,0,0,0.25)', padding: '4px 12px', borderRadius: '20px', marginTop: '6px', fontSize: '12px', fontWeight: 600 }}>
                     Level {trainer.level} • {(trainer.classes && trainer.classes.length > 0) ? trainer.classes.slice(0, 2).join(' / ') : 'Trainer'}
-                </p>
+                </div>
             </div>
             <div style={{
                 textAlign: 'right',
@@ -232,7 +232,7 @@ const TeamPokemonSlot = ({ poke, idx }) => {
                 {(() => {
                     const img = getPokemonDisplayImage(poke);
                     return img
-                        ? <img src={img} alt={poke.name} style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 3px 10px rgba(0,0,0,0.3)' }} />
+                        ? <img src={img} alt={poke.name} onError={hideBrokenImage} style={{ width: '56px', height: '56px', borderRadius: '10px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.4)', boxShadow: '0 3px 10px rgba(0,0,0,0.3)', ...shinyFrame(poke.isShiny, '2px') }} />
                         : <div style={{ width: '56px', height: '56px', borderRadius: '10px', background: 'rgba(255,255,255,0.2)', border: '2px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>🎴</div>;
                 })()}
                 {/* Types under avatar */}

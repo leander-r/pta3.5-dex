@@ -100,7 +100,7 @@ const CustomMoveModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #f093fb, #f5576c)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -111,6 +111,7 @@ const CustomMoveModal = () => {
                     <h3
                         id="custom-move-modal-title"
                         style={{
+                            color: 'white',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',

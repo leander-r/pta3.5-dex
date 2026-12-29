@@ -94,6 +94,14 @@ export const StatBar = ({ label, value, maxStat, color, indicator }) => {
     );
 };
 
+/** Gold border and glow around a shiny Pokémon's picture (box-shadow, as image export ignores filters) */
+export const shinyFrame = (isShiny, borderWidth) => (isShiny
+    ? { border: `${borderWidth} solid #ffd54a`, boxShadow: '0 0 20px 4px rgba(255,213,74,0.7), 0 6px 20px rgba(0,0,0,0.3)' }
+    : null);
+
+/** Broken pictures (e.g. custom species have no sprite) leave an empty frame, not a broken-image icon */
+export const hideBrokenImage = (e) => { e.target.style.visibility = 'hidden'; };
+
 /** Rounded pill badge for features/skills */
 export const PillTag = ({ text, color }) => (
     <span style={{
@@ -105,7 +113,12 @@ export const PillTag = ({ text, color }) => (
         fontWeight: 600,
         margin: '2px 3px',
         border: '1px solid rgba(255,255,255,0.2)',
-        whiteSpace: 'nowrap'
+        whiteSpace: 'nowrap',
+        // Long free text (e.g. a custom feature name) must not run off the card
+        maxWidth: '200px',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        verticalAlign: 'top'
     }}>
         {text}
     </span>

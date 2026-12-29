@@ -8,6 +8,7 @@ import { CREATION_STAT_POINTS, HONOR_THRESHOLDS, MAX_TRAINER_LEVEL, HP_MILESTONE
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
 import toast from '../../utils/toast.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 /**
  * TrainerProfile - Trainer profile management
@@ -124,7 +125,7 @@ const TrainerProfile = () => {
                         width: '40px',
                         height: '40px',
                         borderRadius: '50%',
-                        background: displayAvatar(trainer.avatar) ? 'transparent' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: displayAvatar(trainer.avatar) ? 'transparent' : 'var(--gradient-purple)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -172,7 +173,7 @@ const TrainerProfile = () => {
             {/* Gender + Age */}
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    {[['male', '♂', '#1976d2'], ['female', '♀', '#c2185b']].map(([val, sym, col]) => (
+                    {[['male', '♂', 'var(--gender-male)'], ['female', '♀', 'var(--gender-female)']].map(([val, sym, col]) => (
                         <label key={val} style={{ display: 'flex', alignItems: 'center', gap: '3px', cursor: 'pointer', fontSize: '15px', color: col }}>
                             <input
                                 type="radio"
@@ -218,7 +219,7 @@ const TrainerProfile = () => {
                             borderRadius: '8px',
                             fontSize: '11px',
                             fontWeight: '700',
-                            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                            background: 'var(--gradient-purple)',
                             color: 'white'
                         }}>
                             {cls}
@@ -438,17 +439,7 @@ const TrainerProfile = () => {
                         })}
                     </div>
                 ) : (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '8px',
-                        color: 'var(--text-muted, #999)',
-                        fontSize: '12px',
-                        fontStyle: 'italic',
-                        background: 'var(--bg-light, #f5f5f5)',
-                        borderRadius: '6px'
-                    }}>
-                        No badges earned yet
-                    </div>
+                    <EmptyState compact icon="🏅" title="No badges earned yet" />
                 )}
             </div>
         </div>

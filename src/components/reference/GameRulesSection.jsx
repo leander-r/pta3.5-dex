@@ -186,7 +186,7 @@ const GameRulesSection = () => {
                             style={{
                                 width: '100%',
                                 padding: '12px 15px',
-                                background: expandedSection === section.id ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#f8f9fa',
+                                background: expandedSection === section.id ? 'var(--gradient-purple)' : '#f8f9fa',
                                 color: expandedSection === section.id ? 'white' : '#333',
                                 border: 'none',
                                 textAlign: 'left',

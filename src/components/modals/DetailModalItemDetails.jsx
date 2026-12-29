@@ -25,7 +25,7 @@ const ItemDetails = ({ data }) => (
         {/* Price display */}
         {data.price !== undefined && (
             <div style={{
-                background: 'linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%)',
+                background: 'var(--tone-orange-bg)',
                 padding: '14px 16px',
                 borderRadius: '12px',
                 marginBottom: '12px',
@@ -36,8 +36,8 @@ const ItemDetails = ({ data }) => (
             }}>
                 <span style={{ fontSize: '24px' }}>💰</span>
                 <div>
-                    <div style={{ fontSize: '11px', color: '#f57f17', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Price</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#e65100' }}>₽{data.price?.toLocaleString() || 0}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--tone-orange-text)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Price</div>
+                    <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--tone-orange-text)' }}>₽{data.price?.toLocaleString() || 0}</div>
                 </div>
             </div>
         )}

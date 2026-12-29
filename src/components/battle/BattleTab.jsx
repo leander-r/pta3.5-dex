@@ -1197,7 +1197,7 @@ const BattleTab = () => {
                                     : m.isZMove ? 'linear-gradient(135deg, #c62828, #e53935)'
                                     : m.isTeraMove ? `linear-gradient(135deg, ${getTypeColor(selectedPokemon?.teraType || 'Normal')}, ${getTypeColor(selectedPokemon?.teraType || 'Normal')}cc)`
                                     : isDynamaxed ? 'linear-gradient(135deg, #4a0080, #9b27af)'
-                                    : 'linear-gradient(135deg, #667eea, #764ba2)';
+                                    : 'var(--gradient-purple)';
                                 const fg = !selectedPokemon || !m ? '#555'
                                     : m.isGMaxMove ? '#1a1a00'
                                     : 'white';
@@ -1279,7 +1279,7 @@ const BattleTab = () => {
                             <div className="trainer-stats-display" style={{ marginBottom: '12px' }}>
                                 <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '8px' }}>
                                     {actor.name}{actor.level != null && <> — Level {actor.level}</>}
-                                    {actor.isNpc && <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '8px', background: '#e6510022', color: '#e65100', fontSize: '10px', fontWeight: 'bold', verticalAlign: 'middle' }}>NPC</span>}
+                                    {actor.isNpc && <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '8px', background: '#e6510022', color: 'var(--tone-orange-text)', fontSize: '10px', fontWeight: 'bold', verticalAlign: 'middle' }}>NPC</span>}
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
                                     {[
@@ -1383,7 +1383,7 @@ const BattleTab = () => {
                                     <button
                                         onClick={rollTrainerSkill}
                                         disabled={!selectedSkill}
-                                        style={{ width: '100%', padding: '15px', background: selectedSkill ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#ccc', color: selectedSkill ? 'white' : '#555', border: 'none', borderRadius: '8px', cursor: selectedSkill ? 'pointer' : 'not-allowed', fontSize: '16px', fontWeight: 'bold' }}
+                                        style={{ width: '100%', padding: '15px', background: selectedSkill ? 'var(--gradient-purple)' : '#ccc', color: selectedSkill ? 'white' : '#555', border: 'none', borderRadius: '8px', cursor: selectedSkill ? 'pointer' : 'not-allowed', fontSize: '16px', fontWeight: 'bold' }}
                                     >
                                         Roll Skill Check!
                                     </button>
@@ -1518,7 +1518,7 @@ const BattleTab = () => {
                                         const allPkmn = [...party, ...(reserve || [])].map(p => ({ pokemon: p, maxHp: calculatePokemonHP(p) }));
                                         restAndRecover(updatePokemon, allPkmn);
                                     }}
-                                    style={{ width: '100%', padding: '10px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
+                                    style={{ width: '100%', padding: '10px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
                                 >
                                     🌙 Rest
                                 </button>

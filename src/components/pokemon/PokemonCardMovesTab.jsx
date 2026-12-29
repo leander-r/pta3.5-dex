@@ -9,6 +9,8 @@ import { useGameData, useModal, useConfirmModal, useDetailModal, useHelp } from 
 import { MAX_TOTAL_MOVES } from '../../data/constants.js';
 import { POKEMON_TYPES } from './pokemonTypes.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
     const { GAME_DATA, customMoves } = useGameData();
@@ -183,7 +185,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                             fontWeight: 'bold'
                         }}>{move.type}</span>
                         <div className="text-muted" style={{ fontSize: '11px' }}>
-                            {move.category} · {move.damage || 'Status'}
+                            <MoveCategoryIcon category={move.category} size={10} /> {move.category} · {move.damage || 'Status'}
                         </div>
                     </div>
                 ))}
@@ -336,14 +338,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                                 fontSize: '9px',
                                                 fontWeight: 'bold'
                                             }}>{data.type}</span>
-                                            <span style={{
-                                                padding: '1px 6px',
-                                                background: data.category === 'Physical' ? '#e65100' : data.category === 'Special' ? '#1565c0' : '#616161',
-                                                color: 'white',
-                                                borderRadius: '8px',
-                                                fontSize: '9px',
-                                                fontWeight: 'bold'
-                                            }}>{data.category?.charAt(0) || '?'}</span>
+                                            <MoveCategoryIcon category={data.category} label />
                                         </div>
                                         <div className="text-muted" style={{ fontSize: '11px' }}>
                                             {data.damage || 'Status'} · {data.frequency || 'At-Will'}
@@ -392,11 +387,12 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                 ))}
                                 </div>
                             ) : (
-                                <div className="text-light" style={{ padding: '20px', textAlign: 'center' }}>
-                                    {moveSearch || moveTypeFilter !== 'all' || moveCategoryFilter !== 'all'
+                                <EmptyState
+                                    compact icon="🔍"
+                                    title={moveSearch || moveTypeFilter !== 'all' || moveCategoryFilter !== 'all'
                                         ? 'No moves match your filters'
                                         : 'Search or filter to find moves'}
-                                </div>
+                                />
                             )}
                         </div>
                     )}

@@ -391,7 +391,7 @@ const TrainerOrigin = () => {
                 currentOrigin ? (
                     <span style={{
                         display: 'inline-block', padding: '3px 10px', borderRadius: '10px',
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white',
+                        background: 'var(--gradient-purple)', color: 'white',
                         fontSize: '11px', fontWeight: 'bold'
                     }}>{currentOrigin}</span>
                 ) : (

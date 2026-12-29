@@ -97,7 +97,7 @@ const SlotCard = ({ index, slot, onSave, onLoad, onDelete, onRename }) => {
                 </div>
                 <button
                     onClick={() => onSave(index)}
-                    style={{ ...BTN_BASE, background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white' }}
+                    style={{ ...BTN_BASE, background: 'var(--gradient-purple)', color: 'white' }}
                 >
                     Save Here
                 </button>
@@ -203,7 +203,7 @@ const SlotCard = ({ index, slot, onSave, onLoad, onDelete, onRename }) => {
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                     onClick={() => onLoad(index)}
-                    style={{ ...BTN_BASE, background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white' }}
+                    style={{ ...BTN_BASE, background: 'var(--gradient-purple)', color: 'white' }}
                 >
                     Load
                 </button>
@@ -220,7 +220,7 @@ const SlotCard = ({ index, slot, onSave, onLoad, onDelete, onRename }) => {
                 </button>
                 <button
                     onClick={() => onDelete(index)}
-                    style={{ ...BTN_BASE, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', marginLeft: 'auto' }}
+                    style={{ ...BTN_BASE, background: 'var(--danger-bg)', color: 'var(--danger-text)', border: '1px solid var(--danger-border)', marginLeft: 'auto' }}
                 >
                     Delete
                 </button>
@@ -338,8 +338,8 @@ const SaveLoadModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #f7971e, #ffd200)',
-                        color: '#1a1a1a',
+                        background: 'var(--gradient-purple)',
+                        color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
                         borderRadius: '17px 17px 0 0',
@@ -349,16 +349,17 @@ const SaveLoadModal = () => {
                     <h3
                         id="save-load-modal-title"
                         style={{
+                            color: 'white',
                             margin: 0,
                             fontSize: '18px',
                             fontWeight: '800',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '10px',
-                            textShadow: '0 1px 2px rgba(0,0,0,0.15)'
+                            gap: '12px',
+                            textShadow: '0 1px 2px rgba(0,0,0,0.2)'
                         }}
                     >
-                        <span style={{ fontSize: '20px' }}>💾</span>
+                        <span style={{ fontSize: '22px' }}>💾</span>
                         Save / Load
                     </h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
@@ -367,23 +368,23 @@ const SaveLoadModal = () => {
                             aria-label="Help: Save and Load"
                             title="About save slots and export"
                             style={{
-                                background: 'rgba(0,0,0,0.1)',
-                                border: '2px solid rgba(0,0,0,0.15)',
+                                background: 'rgba(255,255,255,0.2)',
+                                border: '2px solid rgba(255,255,255,0.3)',
                                 borderRadius: '50%',
                                 width: '28px', height: '28px',
                                 fontSize: '13px', fontWeight: 'bold',
                                 cursor: 'pointer',
-                                color: '#1a1a1a',
+                                color: 'white',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 flexShrink: 0
                             }}
                         >?</button>
                         <button
                             onClick={closeSaveLoadModal}
-                            className="modal-close-btn modal-close-btn-dark"
+                            className="modal-close-btn"
                             aria-label="Close modal"
                             title="Close"
-                            style={{ ...CLOSE_BTN_STYLE, color: '#1a1a1a', background: 'rgba(0,0,0,0.1)', border: '2px solid rgba(0,0,0,0.15)' }}
+                            style={CLOSE_BTN_STYLE}
                         >
                             ×
                         </button>
@@ -391,7 +392,7 @@ const SaveLoadModal = () => {
                 </div>
 
                 {/* Body */}
-                <div style={{ padding: '0 25px 20px 25px', overflowY: 'auto', maxHeight: '70vh' }}>
+                <div className="modal-body" style={{ padding: '0 25px 20px 25px', overflowY: 'auto', maxHeight: '70vh' }}>
                     <div style={SECTION_LABEL_STYLE}>Auto-Backups</div>
                     {autoBackups.length === 0 ? (
                         <div style={{ ...BACKUP_CARD_STYLE, color: 'var(--text-muted, #888)', fontSize: '13px' }}>

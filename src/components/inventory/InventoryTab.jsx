@@ -439,7 +439,7 @@ const InventoryTab = () => {
                             aria-pressed={showSearch}
                             title={showSearch ? 'Hide search & filters' : 'Show search & filters'}
                             style={{
-                                background: showSearch ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'none',
+                                background: showSearch ? 'var(--gradient-purple)' : 'none',
                                 border: showSearch ? 'none' : '1px solid var(--border-medium)',
                                 borderRadius: '6px',
                                 color: showSearch ? 'white' : 'inherit',
@@ -456,7 +456,7 @@ const InventoryTab = () => {
                             style={{
                                 padding: '2px 8px',
                                 fontSize: '12px',
-                                background: showAddItem ? '#f44336' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                background: showAddItem ? '#f44336' : 'var(--gradient-purple)',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '6px',
@@ -711,7 +711,7 @@ const InventoryTab = () => {
                                     data-testid="custom-item-panel"
                                     style={{
                                         padding: '12px',
-                                        background: '#e8f5e9',
+                                        background: 'var(--tone-green-bg)',
                                         borderRadius: '8px',
                                         marginTop: '8px',
                                         border: '2px dashed #4caf50'
@@ -887,7 +887,7 @@ const InventoryTab = () => {
                                             {qty}×
                                         </div>
                                         {isEquipped && (
-                                            <span style={{ fontSize: '10px', fontWeight: 'bold', color: '#2e7d32' }}>✓ Equipped</span>
+                                            <span style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--tone-green-text)' }}>✓ Equipped</span>
                                         )}
                                     </button>
                                 );

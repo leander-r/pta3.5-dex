@@ -12,6 +12,7 @@ import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { GYM_STAT_PASSIVES, GYM_ABILITY_PASSIVES, GYM_TRAINER_FEATURES, ELITE_STAT_PASSIVES, ELITE_ABILITY_PASSIVES, ELITE_TRAINER_FEATURES } from '../../data/gymPassives.js';
 import toast from '../../utils/toast.js';
 import { clampInput } from '../../utils/clampInput.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const STAT_KEYS = ['atk', 'def', 'satk', 'sdef', 'spd'];
 const STAT_LABELS = { atk: 'ATK', def: 'DEF', satk: 'SATK', sdef: 'SDEF', spd: 'SPD' };
@@ -410,7 +411,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                     <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>Team ({npc.team?.length || 0})</span>
                     <button
                         onClick={() => setPickingSpecies(v => !v)}
-                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}
+                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}
                     >
                         ＋ Add Pokémon
                     </button>
@@ -542,13 +543,9 @@ const NpcRoster = () => {
                 </div>
 
                 {npcs.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--input-bg)', borderRadius: '8px' }}>
-                        No saved NPCs yet.
-                    </div>
+                    <EmptyState compact icon="🧑" title="No saved NPCs yet" />
                 ) : filteredNpcs.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--input-bg)', borderRadius: '8px' }}>
-                        No NPCs match "{search}".
-                    </div>
+                    <EmptyState compact icon="🔍" title={`No NPCs match "${search}"`} />
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                         {filteredNpcs.map(npc => (

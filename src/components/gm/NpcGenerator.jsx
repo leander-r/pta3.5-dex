@@ -206,7 +206,7 @@ const NpcGenerator = () => {
                             </button>
                             <button
                                 onClick={saveAsNpc}
-                                style={{ padding: '6px 14px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                style={{ padding: '6px 14px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                             >
                                 💾 Save as NPC
                             </button>

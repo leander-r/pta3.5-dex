@@ -150,7 +150,7 @@ const CaptureCalculator = () => {
                         {['1st Stage', '2nd Stage', '3rd Stage'].map((lbl, i) => (
                             <button key={i} onClick={() => setStage(i)}
                                 style={{ flex: 1, padding: '8px 4px', borderRadius: '6px', border: '1px solid var(--border-medium)', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                    background: stage === i ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'var(--input-bg)',
+                                    background: stage === i ? 'var(--gradient-purple)' : 'var(--input-bg)',
                                     color: stage === i ? 'white' : 'var(--text-muted)' }}>
                                 {lbl}
                             </button>
@@ -220,8 +220,8 @@ const CaptureCalculator = () => {
                         </div>
 
                         {roll !== null && (
-                            <div style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? '#e8f5e9' : '#fbe9e7', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
-                                <span style={{ fontSize: '20px', fontWeight: 'bold', color: succeeded ? '#4caf50' : '#f44336' }}>
+                            <div style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? 'var(--tone-green-bg)' : 'var(--tone-red-bg)', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
+                                <span style={{ fontSize: '20px', fontWeight: 'bold', color: succeeded ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
                                     {succeeded ? '✓ Captured!' : '✗ Escaped!'}
                                 </span>
                                 <span style={{ fontSize: '14px', color: 'var(--text-muted)', marginLeft: '10px' }}>
@@ -235,7 +235,7 @@ const CaptureCalculator = () => {
 
             <button
                 onClick={handleRoll}
-                style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
+                style={{ width: '100%', padding: '12px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
             >
                 🎲 Roll d100
             </button>
@@ -243,10 +243,10 @@ const CaptureCalculator = () => {
             {captured && (
                 <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px' }}>
                     <span>Add the catch to {trainer.name || 'your trainer'}'s team:</span>
-                    <button className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} disabled={partyFull} onClick={() => addCaptured('party')}>
+                    <button className="btn btn-secondary btn-sm" disabled={partyFull} onClick={() => addCaptured('party')}>
                         {partyFull ? 'Party is full' : 'Add to Party'}
                     </button>
-                    <button className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '13px' }} onClick={() => addCaptured('reserve')}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => addCaptured('reserve')}>
                         Add to Reserve
                     </button>
                 </div>

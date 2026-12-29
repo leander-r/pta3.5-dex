@@ -27,7 +27,7 @@ const PokemonCardEvolutionTab = ({ pokemon, evolvePokemon, devolvePokemon }) => 
                                     >
                                         <div style={{
                                             width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden',
-                                            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                            background: 'var(--gradient-purple)',
                                             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px'
                                         }}>
                                             {getPokemonDisplayImage({ species: evo.species, regionalForm: evo.regionalForm }) ? (
@@ -52,14 +52,13 @@ const PokemonCardEvolutionTab = ({ pokemon, evolvePokemon, devolvePokemon }) => 
                                                     showConfirm({
                                                         title: 'Evolve Pokémon',
                                                         message: `Evolve ${pokemon.name || pokemon.species} into ${evo.regionalForm ? `${evo.regionalForm} ${evo.species}` : evo.species}? This changes its stats, sprite, and available moves/abilities.`,
-                                                        danger: true,
                                                         onConfirm: () => evolvePokemon(pokemon.id, evo.species, evo.regionalForm, evo.needsItem)
                                                     });
                                                 }}
                                                 style={{
                                                     marginTop: '2px',
                                                     padding: '6px 12px',
-                                                    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                    background: 'var(--gradient-purple)',
                                                     color: 'white',
                                                     border: 'none',
                                                     borderRadius: '6px',
@@ -83,7 +82,7 @@ const PokemonCardEvolutionTab = ({ pokemon, evolvePokemon, devolvePokemon }) => 
                                 <div className="detail-tile evolution-option-card devolve">
                                     <div style={{
                                         width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden',
-                                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                        background: 'var(--gradient-purple)',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px'
                                     }}>
                                         {getPokemonDisplayImage({ species: canDevolve.species }) ? (

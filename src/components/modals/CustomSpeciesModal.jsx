@@ -10,6 +10,8 @@ import { POKEMON_TYPES } from '../../data/typeChart.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { usePokedex, useConfirmModal, useModal } from '../../contexts/index.js';
 import toast from '../../utils/toast.js';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 const TYPE_LIST = [
     'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
@@ -382,7 +384,7 @@ const CustomSpeciesModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -393,6 +395,7 @@ const CustomSpeciesModal = () => {
                     <h3
                         id="custom-species-modal-title"
                         style={{
+                            color: 'white',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',
@@ -582,7 +585,7 @@ const CustomSpeciesModal = () => {
                                     })}
                                 </div>
                             ) : (
-                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', padding: '8px', textAlign: 'center' }}>No moves added yet</div>
+                                <EmptyState compact icon="⚔️" title="No moves added yet" />
                             )}
                         </div>
 
@@ -655,7 +658,7 @@ const CustomSpeciesModal = () => {
                                             </div>
                                             <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
                                                 <span style={{ padding: '2px 6px', background: getTypeColor(data.type), color: 'white', borderRadius: '4px', fontSize: '9px', fontWeight: 'bold' }}>{data.type}</span>
-                                                <span style={{ padding: '2px 6px', background: data.category === 'Physical' ? '#e65100' : data.category === 'Special' ? '#1565c0' : '#616161', color: 'white', borderRadius: '4px', fontSize: '9px' }}>{data.category?.charAt(0)}</span>
+                                                <MoveCategoryIcon category={data.category} label />
                                             </div>
                                         </div>
                                     ))}

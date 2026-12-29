@@ -7,6 +7,7 @@ import { GAME_DATA } from '../../data/configs.js';
 import { speciesWithMove } from '../../utils/speciesLookup.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { InfoBox, StatBox, DetailBadge, SpeciesLinks, ReferenceLink } from './detailModalShared.jsx';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
 
 // Move Details Sub-component
 const MoveDetails = ({ data, name, allSpecies, openReference, getContestTypeColor }) => {
@@ -19,7 +20,7 @@ const MoveDetails = ({ data, name, allSpecies, openReference, getContestTypeColo
                 {data.type}
             </DetailBadge>
             <DetailBadge color={data.category === 'Physical' ? '#f44336' : data.category === 'Special' ? '#2196f3' : '#9e9e9e'}>
-                {data.category === 'Physical' ? '💪' : data.category === 'Special' ? '✨' : '🔄'} {data.category}
+                <MoveCategoryIcon category={data.category} /> {data.category}
             </DetailBadge>
             {data.frequency && (
                 <DetailBadge color="#ff9800">
@@ -62,7 +63,7 @@ const MoveDetails = ({ data, name, allSpecies, openReference, getContestTypeColo
                         </DetailBadge>
                     )}
                     {data.contestDice && (
-                        <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#7b1fa2' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--tone-purple-text)' }}>
                             🎲 {data.contestDice}
                         </span>
                     )}

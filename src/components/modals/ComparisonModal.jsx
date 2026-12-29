@@ -7,7 +7,7 @@ import { useDetailModal, useModal, useGameData, useTrainerContext } from '../../
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
-import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
+import { getPokemonDisplayImage, SHINY_RING, shinySparkleStyle } from '../../utils/pokemonSprite.js';
 
 const STAT_LABELS = {
     hp: 'HP', atk: 'ATK', def: 'DEF', satk: 'SATK', sdef: 'SDEF', spd: 'SPD'
@@ -53,7 +53,12 @@ const ComparisonModal = () => {
                     {(() => {
                         const img = getPokemonDisplayImage(pok);
                         return img
-                            ? <img src={img} alt="" style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${primaryColor}`, marginBottom: '8px' }} />
+                            ? (
+                                <div style={{ position: 'relative', width: '64px', margin: '0 auto 8px' }}>
+                                    <img src={img} alt="" style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${primaryColor}`, display: 'block', boxShadow: pok.isShiny ? SHINY_RING : undefined }} />
+                                    {pok.isShiny && <span role="img" aria-label="Shiny" style={shinySparkleStyle('-2px', '15px')}>✨</span>}
+                                </div>
+                            )
                             : <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: `linear-gradient(135deg, ${primaryColor}, #764ba2)`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', fontSize: '28px' }}>🔴</div>;
                     })()}
                     <div style={{ fontWeight: 'bold', fontSize: '18px', color: 'var(--text-primary)' }}>

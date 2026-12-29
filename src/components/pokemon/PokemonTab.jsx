@@ -412,7 +412,7 @@ const PokemonTab = () => {
                     {showMoreMenu && (
                         <div className="pokemon-import-dropdown" style={{
                             position: 'absolute', top: '100%', right: 0, marginTop: '4px', borderRadius: '8px',
-                            boxShadow: '0 4px 20px rgba(0,0,0,0.15)', minWidth: '240px', zIndex: 100, overflow: 'hidden'
+                            boxShadow: 'var(--shadow-md)', minWidth: '240px', zIndex: 100, overflow: 'hidden'
                         }}>
                             {[
                                 { label: '📄 Import Pokémon from File', onClick: () => fileInputRef.current?.click() },

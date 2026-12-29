@@ -89,7 +89,7 @@ describe('ConfirmModal', () => {
         renderModal({ ...BASE, danger: false });
 
         const header = document.querySelector('.modal-header');
-        expect(header.style.background).toContain('#667eea');
+        expect(header.style.background).toContain('--gradient-purple');
     });
 
     // ── inputConfig ───────────────────────────────────────────

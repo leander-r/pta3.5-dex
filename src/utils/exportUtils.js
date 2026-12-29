@@ -607,6 +607,8 @@ export const generatePrintSheetHTML = (trainer, party) => {
         padding: 15mm;
     }
     h1 { font-size: 22px; margin: 0 0 4px; }
+    /* Browsers leave out background colours when printing, which made the white table headers invisible */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     h2 { font-size: 16px; margin: 14px 0 6px; border-bottom: 2px solid #f5a623; padding-bottom: 3px; color: #333; }
     h3 { font-size: 14px; margin: 0 0 4px; }
     p { margin: 4px 0; }
@@ -656,7 +658,7 @@ export const generatePrintSheetHTML = (trainer, party) => {
         body { font-size: 12px; }
         .page { padding: 10mm; max-width: 100%; }
         .poke-card { page-break-inside: avoid; }
-        h2 { color: #000; }
+        h2 { color: #000; border-bottom-color: #ccc; }
     }
 </style>
 </head>

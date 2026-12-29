@@ -301,7 +301,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                                 <div style={{
                                                     width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
-                                                    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                    background: 'var(--gradient-purple)',
                                                     display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px'
                                                 }}>
                                                     {getPokemonDisplayImage(sp) ? (
@@ -490,7 +490,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                         background: 'var(--species-dropdown-bg)',
                         border: '1px solid var(--species-input-border)',
                         borderRadius: '8px',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+                        boxShadow: 'var(--shadow-md)',
                         zIndex: 1001,
                         marginTop: '4px'
                     }}>
@@ -526,7 +526,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <div style={{
                                             width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
-                                            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                            background: 'var(--gradient-purple)',
                                             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px'
                                         }}>
                                             {getPokemonDisplayImage(pendingSpeciesData) ? (
@@ -576,7 +576,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             <div style={{
                                                 width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0, overflow: 'hidden',
-                                                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                background: 'var(--gradient-purple)',
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px'
                                             }}>
                                                 {(() => {

@@ -5,7 +5,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { getContrastTextColor } from '../../utils/typeUtils.js';
 import { calculatePokemonHP } from '../../utils/dataUtils.js';
-import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
+import { getPokemonDisplayImage, SHINY_RING, shinySparkleStyle } from '../../utils/pokemonSprite.js';
 import { useGameData, useDetailModal } from '../../contexts/index.js';
 import { STATUS_CONDITIONS } from '../../data/statusConditions.js';
 import { SPECIAL_FORM_INFO } from '../../data/specialForms.js';
@@ -143,6 +143,7 @@ const PokemonCardCollapsed = ({
             )}
 
             {/* Avatar */}
+            <div style={{ position: 'relative', marginTop: '10px' }}>
             <div style={{
                 width: '60px',
                 height: '60px',
@@ -152,8 +153,7 @@ const PokemonCardCollapsed = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: 'hidden',
-                boxShadow: `0 2px 10px ${primaryColor}55`,
-                marginTop: '10px'
+                boxShadow: pokemon.isShiny ? SHINY_RING : `0 2px 10px ${primaryColor}55`
             }}>
                 {(() => {
                     const img = getPokemonDisplayImage(pokemon);
@@ -162,12 +162,11 @@ const PokemonCardCollapsed = ({
                         : <span style={{ fontSize: '24px' }}>🔴</span>;
                 })()}
             </div>
+            {pokemon.isShiny && <span role="img" aria-label="Shiny" title="Shiny Pokémon" style={{ ...shinySparkleStyle(), pointerEvents: 'auto' }}>✨</span>}
+            </div>
 
-            {/* Compact badge row: shiny / special form / held item / status / loyalty */}
+            {/* Compact badge row: special form / held item / status / loyalty */}
             <div style={{ display: 'flex', gap: '4px', marginTop: '6px', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%' }}>
-                {pokemon.isShiny && (
-                    <span title="Shiny Pokémon" style={{ fontSize: '12px' }}>✨</span>
-                )}
                 {pokemon.specialForm && SPECIAL_FORM_INFO[pokemon.specialForm] && (() => {
                     const sf = SPECIAL_FORM_INFO[pokemon.specialForm];
                     return (
@@ -259,7 +258,7 @@ const tileMenuStyle = {
     background: 'var(--species-dropdown-bg)',
     border: '1px solid var(--border-medium)',
     borderRadius: '8px',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+    boxShadow: 'var(--shadow-md)',
     padding: '4px',
     minWidth: '160px',
     display: 'flex',

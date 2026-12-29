@@ -174,7 +174,7 @@ const TrainerSkills = () => {
                                                         background: isTrained
                                                             ? talents === 2
                                                                 ? 'linear-gradient(135deg, #ff6b6b, #ee5a24)'
-                                                                : 'linear-gradient(135deg, #667eea, #764ba2)'
+                                                                : 'var(--gradient-purple)'
                                                             : undefined,
                                                         color: isTrained ? 'white' : undefined
                                                     }}
@@ -265,7 +265,7 @@ const TrainerSkills = () => {
                                     padding: '3px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: 'bold',
                                     background: talents === 2
                                         ? 'linear-gradient(135deg, #ff6b6b, #ee5a24)'
-                                        : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                        : 'var(--gradient-purple)',
                                     color: 'white', cursor: 'pointer'
                                 }}
                             >

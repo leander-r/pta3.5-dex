@@ -91,7 +91,7 @@ const RewardTables = () => {
 
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <button onClick={rollD100}
-                        style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold' }}>
+                        style={{ padding: '10px 24px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold' }}>
                         🎲 Roll d100
                     </button>
                     {d100Roll !== null && (

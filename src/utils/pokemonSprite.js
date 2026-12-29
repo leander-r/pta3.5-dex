@@ -213,6 +213,14 @@ export const getGigantamaxSprite = (pokemon) => {
     return `https://play.pokemonshowdown.com/sprites/gen5/${base}-gmax.png`;
 };
 
+// The gold look of a shiny Pokémon, shared by every screen that shows one
+export const SHINY_RING = '0 0 0 2px #ffd54a, 0 0 10px 3px rgba(255, 213, 74, 0.7)';
+export const SHINY_FILTER = 'drop-shadow(0 0 5px #ffd54a) drop-shadow(0 0 2px #fff59d)';
+export const shinySparkleStyle = (offset = '-4px', fontSize = '13px') => ({
+    position: 'absolute', top: offset, right: offset, fontSize,
+    filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))', pointerEvents: 'none'
+});
+
 // Returns the effective display image: custom upload first, then auto sprite.
 export const getPokemonDisplayImage = (pokemon) =>
     displayAvatar(pokemon?.avatar) || getPokemonSprite(pokemon) || null;

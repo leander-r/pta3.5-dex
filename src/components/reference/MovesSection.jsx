@@ -9,6 +9,8 @@ import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { useDetailModal, useFilter } from '../../contexts/index.js';
 import usePagination from '../../hooks/usePagination.js';
 import Pager from '../common/Pager.jsx';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 
 /**
@@ -185,9 +187,7 @@ const MovesSection = () => {
             {/* Moves Grid */}
             <div ref={listRef} role="region" aria-label="Moves" tabIndex={0} style={{ maxHeight: '550px', overflowY: 'auto' }}>
                 {filteredMoves.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--moves-empty-text)' }}>
-                        No moves found matching your filters.
-                    </div>
+                    <EmptyState icon="🔍" title="No moves found">Try a different search or clear the filters.</EmptyState>
                 ) : (
                     <div className="detail-tile-grid">
                         {pageItems.map(([move, data]) => (
@@ -215,7 +215,7 @@ const MovesSection = () => {
                                     background: data.category === 'Physical' ? 'var(--moves-category-physical-bg)' : data.category === 'Special' ? 'var(--moves-category-special-bg)' : 'var(--moves-category-status-bg)',
                                     color: data.category === 'Physical' ? 'var(--moves-category-physical-text)' : data.category === 'Special' ? 'var(--moves-category-special-text)' : 'var(--moves-category-status-text)'
                                 }}>
-                                    {data.category}
+                                    <MoveCategoryIcon category={data.category} size={10} /> {data.category}
                                 </span>
                                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                     {data.damage && <strong style={{ color: 'var(--moves-damage-text)' }}>{data.damage}</strong>}

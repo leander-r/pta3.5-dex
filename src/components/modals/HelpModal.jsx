@@ -474,7 +474,7 @@ const HelpModal = () => {
                 >
                     <h3
                         id="help-modal-title"
-                        style={{ margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: '#1a1a2e', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         {content.title}
                     </h3>

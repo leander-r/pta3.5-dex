@@ -378,6 +378,7 @@ export const DataProvider = ({ children }) => {
                 title: `Overwrite Slot ${index + 1}?`,
                 message: `This will replace the existing save "${saveSlots[index].slotName}". Continue?`,
                 confirmLabel: 'Overwrite',
+                danger: true,
                 onConfirm: () => doSave(slotName || saveSlots[index].slotName)
             });
         } else {
@@ -392,6 +393,7 @@ export const DataProvider = ({ children }) => {
             title: `Load Slot ${index + 1}?`,
             message: `"${slot.slotName}" — Current progress will be replaced. Continue?`,
             confirmLabel: 'Load',
+            danger: true,
             onConfirm: async () => {
                 try {
                     // A slot can predate a format change just like the main save can

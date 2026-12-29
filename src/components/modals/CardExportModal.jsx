@@ -3,7 +3,7 @@
 // ============================================================
 // Modal for exporting trainer/team/pokemon cards as images or text
 
-import React from 'react';
+import React, { useState } from 'react';
 import { copyToClipboard, downloadCardAsImage } from '../../utils/exportUtils.js';
 import { calculatePokemonHP } from '../../utils/dataUtils.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
@@ -13,6 +13,7 @@ import TrainerCard from './CardExportModalTrainerCard.jsx';
 import TeamCard from './CardExportModalTeamCard.jsx';
 import PokemonCard from './CardExportModalPokemonCard.jsx';
 import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const CardExportModal = () => {
     const onTabKeyDown = useTabListKeyboard();
@@ -26,6 +27,7 @@ const CardExportModal = () => {
     // Combine party and reserve for all pokemon
     const allPokemon = [...(party || []), ...(reserve || [])];
 
+    const [isExporting, setIsExporting] = useState(false);
     const handleClose = () => setShowCardModal(false);
 
     const { modalRef } = useModalKeyboard(showCardModal, handleClose);
@@ -56,6 +58,7 @@ const CardExportModal = () => {
             cardId = 'pokemonCardExport';
             filename = `${selectedCardPokemon?.name || 'pokemon'}-card`;
         }
+        setIsExporting(true);
         try {
             await downloadCardAsImage(cardId, filename);
         } catch (err) {
@@ -66,6 +69,8 @@ const CardExportModal = () => {
                 confirmLabel: 'Copy Text',
                 onConfirm: () => copyToClipboard(cardText, 'Card data copied to clipboard!')
             });
+        } finally {
+            setIsExporting(false);
         }
     };
 
@@ -94,6 +99,7 @@ const CardExportModal = () => {
                     <h3
                         id="card-export-modal-title"
                         style={{
+                            color: '#1a1a2e',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',
@@ -184,9 +190,7 @@ const CardExportModal = () => {
                 )}
 
                 {cardType === 'pokemon' && !selectedCardPokemon && (
-                    <div className="empty-state">
-                        <p>Select a Pokémon above to preview their card</p>
-                    </div>
+                    <EmptyState icon="🎴" title="Select a Pokémon above to preview their card" />
                 )}
 
                 {/* Action Buttons */}
@@ -202,10 +206,19 @@ const CardExportModal = () => {
                     <button
                         className="btn btn-primary"
                         onClick={handleDownloadImage}
-                        disabled={cardType === 'pokemon' && !selectedCardPokemon}
+                        disabled={(cardType === 'pokemon' && !selectedCardPokemon) || isExporting}
                         title="Save this card as a PNG image you can share anywhere"
                     >
-                        📷 Download Image
+                        {isExporting ? (
+                            <>
+                                <span aria-hidden="true" style={{
+                                    display: 'inline-block', width: '14px', height: '14px', marginRight: '8px', verticalAlign: '-2px',
+                                    border: '2px solid rgba(255,255,255,0.4)', borderTopColor: 'white', borderRadius: '50%',
+                                    animation: 'spin 0.8s linear infinite'
+                                }} />
+                                Exporting…
+                            </>
+                        ) : '📷 Download Image'}
                     </button>
                 </div>
             </div>

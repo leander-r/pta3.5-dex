@@ -130,3 +130,31 @@ test('long reference lists are split into pages', async ({ page }) => {
     await expect(page.getByText('Page 3 of 3 (61–66 of 66)')).toBeVisible();
     await page.getByRole('region', { name: 'Moves' }).getByText('Tackle').waitFor();
 });
+
+test('overwriting a save slot is styled as destructive', async ({ page }) => {
+    await openDataMenu(page);
+    await page.getByRole('button', { name: /^Save \/ Load/ }).click();
+    const saveHere = page.getByRole('button', { name: 'Save Here' });
+    await saveHere.first().click();
+    await page.getByRole('button', { name: 'Overwrite' }).click();
+    const confirm = page.getByRole('dialog', { name: /Overwrite Slot 1/ });
+    await expect(confirm.getByRole('button', { name: 'Overwrite' })).toHaveCSS('background-color', 'rgb(231, 76, 60)');
+});
+
+test('panels and dialog titles stay readable in dark mode', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await goToTab(page, 'Quick Reference');
+    await page.getByLabel('Search all reference sections').fill('tack');
+    await page.getByRole('button', { name: /Tackle/ }).click();
+    await page.getByRole('region', { name: 'Moves' }).getByText('Tackle').click();
+    const label = page.getByRole('dialog').getByText('Learned by (2)');
+    await expect(label).toHaveCSS('color', 'rgb(144, 202, 249)');
+    await expect(label.locator('..')).toHaveCSS('background-color', 'rgb(26, 44, 64)');
+});
+
+test('a search without results shows the shared empty state', async ({ page }) => {
+    await goToTab(page, 'Quick Reference');
+    await page.getByRole('tab', { name: 'Moves Database' }).click();
+    await page.getByPlaceholder('Search by name, effect, or description...').fill('zzzz');
+    await expect(page.locator('.empty-state:visible')).toContainText('No moves found');
+});

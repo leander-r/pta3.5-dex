@@ -32,7 +32,7 @@ const CustomDicePanel = ({ customDice, setCustomDice, onRoll }) => (
             disabled={!customDice}
             style={{
                 width: '100%', padding: '15px',
-                background: customDice ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#ccc',
+                background: customDice ? 'var(--gradient-purple)' : '#ccc',
                 color: 'white', border: 'none', borderRadius: '8px',
                 cursor: customDice ? 'pointer' : 'not-allowed',
                 fontSize: '16px', fontWeight: 'bold'
