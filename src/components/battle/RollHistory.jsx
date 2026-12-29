@@ -129,8 +129,8 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                 ) : (
                     rollHistory.map((roll, idx) => (
                         <div
-                            key={idx}
-                            className={`roll-history-item ${roll.isCrit ? 'crit' : ''}`}
+                            key={roll.timestamp ?? idx}
+                            className={`roll-history-item ${roll.isCrit ? 'crit' : ''} ${Date.now() - roll.timestamp < 1000 ? 'roll-flash' : ''}`}
                             style={{
                                 padding: '10px', marginBottom: '8px', borderRadius: '6px',
                                 borderLeft: `4px solid ${
@@ -158,7 +158,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>AC Roll: </span>
-                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? '#ff6f00' : (roll.isHit ? '#2e7d32' : '#c62828') }}>
+                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? 'var(--crit-text)' : (roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)') }}>
                                             {roll.accRoll}
                                             {roll.accModifier !== 0 && (
                                                 <span className="text-muted">{roll.accModifier > 0 ? '+' : ''}{roll.accModifier}={roll.modifiedAccRoll}</span>
@@ -168,11 +168,11 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                             {roll.moveAC != null ? ` vs ${roll.moveAC}` : ' (no target set)'}
                                         </span>
                                         {roll.acWasOverridden && <span style={{ color: 'var(--purple-text)', marginLeft: '4px' }}>(DM)</span>}
-                                        {roll.isCrit && <span style={{ color: '#ff6f00', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural 20!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isStatus ? (
-                                            <span style={{ color: roll.isHit ? '#2e7d32' : '#c62828' }}>
+                                            <span style={{ color: roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
                                                 Status Move - {roll.isHit ? 'Effect applies!' : 'No effect'}
                                             </span>
                                         ) : roll.isHit ? (
@@ -197,14 +197,14 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>Acc Roll: </span>
-                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? '#ff6f00' : (roll.isHit ? '#2e7d32' : '#c62828') }}>
+                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? 'var(--crit-text)' : (roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)') }}>
                                             {roll.accRoll}
                                             {roll.accModifier !== 0 && <span className="text-muted">{roll.accModifier > 0 ? '+' : ''}{roll.accModifier}={roll.modifiedAccRoll}</span>}
                                         </span>
                                         <span style={{ color: 'var(--text-secondary)' }}>
                                             {roll.moveAC != null ? ` vs DEF ${roll.moveAC}` : ' (no target set)'}
                                         </span>
-                                        {roll.isCrit && <span style={{ color: '#ff6f00', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural 20!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isHit ? (

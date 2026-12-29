@@ -136,6 +136,23 @@ test('expanded export menu, roster menu and lookup dialogs', async ({ page }) =>
     await expectNoViolations(page);
 });
 
+test('type chart grid', async ({ page }) => {
+    await openApp(page, SAVE);
+    await goToTab(page, 'Quick Reference');
+    await page.getByRole('tab', { name: 'Type Chart' }).click();
+    await page.getByRole('button', { name: /Show All Types as a Grid/ }).click();
+    const grid = page.getByRole('region', { name: 'Type chart grid' });
+    await expect(grid.getByTitle('Fire against Grass: +1 damage die')).toHaveText('+1');
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(grid.getByText('+1').first()).toHaveCSS('background-color', 'rgb(58, 35, 40)');
+    // The row names stay in view while the grid scrolls sideways
+    await grid.evaluate(el => { el.scrollLeft = 200; });
+    const edge = await grid.boundingBox();
+    expect((await grid.getByRole('rowheader', { name: 'Grass' }).boundingBox()).x).toBeGreaterThanOrEqual(edge.x - 1);
+    await expect(grid.getByTitle('Normal against Ghost: no damage (immune)')).toHaveText('0');
+    await expectNoViolations(page);
+});
+
 test('tabs move with the arrow keys and take one Tab stop', async ({ page }) => {
     await openApp(page, SAVE);
     await goToTab(page, 'Quick Reference');

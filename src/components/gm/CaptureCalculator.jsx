@@ -71,6 +71,7 @@ const CaptureCalculator = () => {
     const [ball, setBall]           = useState('Poké Ball');
     const [roll, setRoll]           = useState(null);
     const [lastTarget, setLastTarget] = useState(null);
+    const [rollCount, setRollCount] = useState(0); // replays the flash, even for the same number twice
     const [captured, setCaptured]   = useState(false);
     const { setActiveTab } = useUI();
     const { trainer, party } = useTrainerContext();
@@ -102,6 +103,7 @@ const CaptureCalculator = () => {
         }
         const r = Math.floor(Math.random() * 100) + 1;
         setRoll(r);
+        setRollCount(n => n + 1);
         setLastTarget(target);
         setCaptured(r < target);
         if (r < target) {
@@ -114,6 +116,8 @@ const CaptureCalculator = () => {
     const isMaster = ball === 'Master Ball';
     const succeeded = roll !== null && lastTarget !== null && roll < lastTarget;
     const clampedTarget = Math.max(0, Math.min(100, target));
+    // The roll must be under the target, so a target of 60 succeeds on 1–59
+    const chance = Math.max(0, Math.min(100, target - 1));
 
     return (
         <div className="section-card-purple">
@@ -211,16 +215,22 @@ const CaptureCalculator = () => {
                         </div>
                         {target !== clampedTarget && <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(raw {target}, clamped to 0–100)</div>}
                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                            {clampedTarget <= 0 ? 'Cannot be captured — try a different Poké Ball or better conditions.' : `${clampedTarget}% chance of capture`}
+                            {clampedTarget <= 0 ? 'Cannot be captured — try a different Poké Ball or better conditions.' : `${chance}% chance of capture`}
                         </div>
 
                         {/* HP progress bar */}
-                        <div style={{ marginTop: '10px', height: '8px', background: 'var(--border-light)', borderRadius: '4px', overflow: 'hidden' }}>
-                            <div style={{ width: `${Math.max(0, Math.min(100, clampedTarget))}%`, height: '100%', background: clampedTarget <= 20 ? '#f44336' : clampedTarget <= 50 ? '#ff9800' : '#4caf50', borderRadius: '4px', transition: 'width 0.3s' }} />
+                        <div style={{ marginTop: '10px', position: 'relative', height: '8px', background: 'var(--border-light)', borderRadius: '4px' }}>
+                            <div style={{ width: `${chance}%`, height: '100%', background: clampedTarget <= 20 ? '#f44336' : clampedTarget <= 50 ? '#ff9800' : '#4caf50', borderRadius: '4px', transition: 'width 0.3s' }} />
+                            {roll !== null && (
+                                <span key={rollCount} data-testid="roll-marker" title={`Rolled ${roll}`} className="roll-flash" style={{
+                                    position: 'absolute', top: '-4px', bottom: '-4px', left: `calc(${roll - 0.5}% - 2px)`, width: '4px',
+                                    borderRadius: '2px', background: 'var(--text-primary)', border: '1px solid var(--bg-primary)'
+                                }} />
+                            )}
                         </div>
 
                         {roll !== null && (
-                            <div style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? 'var(--tone-green-bg)' : 'var(--tone-red-bg)', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
+                            <div key={rollCount} className="roll-flash" style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? 'var(--tone-green-bg)' : 'var(--tone-red-bg)', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
                                 <span style={{ fontSize: '20px', fontWeight: 'bold', color: succeeded ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
                                     {succeeded ? '✓ Captured!' : '✗ Escaped!'}
                                 </span>

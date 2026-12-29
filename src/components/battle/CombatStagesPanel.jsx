@@ -75,7 +75,7 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                     <div className="text-muted" style={{ fontSize: '12px', marginBottom: '8px', textAlign: 'center' }}>
                         ATK/DEF/SATK/SDEF: ±1 stage = ±1 damage die | SPD: ±1 stage = ±5 to stat | Same sign doesn't stack, opposite signs cancel
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(104px, 1fr))', gap: '8px' }}>
                         {STATS.map(stat => {
                             const baseStat = actualStats[stat.key] || 0;
                             const stages = combatStages[stat.key] || 0;
@@ -111,6 +111,18 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                                             style={{ width: '32px', height: '32px', border: 'none', borderRadius: '4px', background: '#c8e6c9', cursor: 'pointer', fontSize: '14px' }}
                                             aria-label={`Increase ${stat.label}`}
                                         >+</button>
+                                    </div>
+                                    {/* −6 to +6, filled from the middle; the number above says the same */}
+                                    <div aria-hidden="true" data-testid={`stage-meter-${stat.key}`} style={{ display: 'flex', gap: '1px', justifyContent: 'center', marginTop: '6px' }}>
+                                        {Array.from({ length: 13 }, (_, i) => i - 6).map(tick => {
+                                            const lit = tick !== 0 && Math.sign(tick) === Math.sign(stages) && Math.abs(tick) <= Math.abs(stages);
+                                            return (
+                                                <span key={tick} data-lit={lit || undefined} style={{
+                                                    flex: '0 1 5px', height: tick === 0 ? '10px' : '8px', borderRadius: '1px', alignSelf: 'center',
+                                                    background: lit ? (tick > 0 ? '#4caf50' : '#f44336') : tick === 0 ? 'var(--text-muted)' : 'var(--border-medium)'
+                                                }} />
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             );

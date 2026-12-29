@@ -943,6 +943,16 @@
             box-shadow: var(--focus-ring-purple);
         }
 
+        /* A short highlight when dice land */
+        @keyframes roll-flash {
+            from { box-shadow: 0 0 0 3px var(--color-purple); }
+            to { box-shadow: 0 0 0 3px transparent; }
+        }
+
+        .roll-flash {
+            animation: roll-flash 0.8s ease-out;
+        }
+
         /* Size modifier: combine with a colour, e.g. "btn btn-secondary btn-sm" */
         .btn-sm {
             padding: 6px 12px;

@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { TYPE_CHART, POKEMON_TYPES, getCombinedTypeEffectiveness } from '../../data/typeChart.js';
+import TypeChartGrid from './TypeChartGrid.jsx';
 import { getTypeColor } from '../../utils/typeUtils.js';
 
 // Helper: determine if a type color is too light for white text
@@ -80,6 +81,7 @@ const TypeChartSection = () => {
     const [selectedTypes, setSelectedTypes] = useState([]);
     const [showNeutral, setShowNeutral] = useState(false);
     const [showFullTable, setShowFullTable] = useState(false);
+    const [showGrid, setShowGrid] = useState(false);
 
     // Toggle a type in selection (max 2)
     const toggleType = (type) => {
@@ -367,6 +369,19 @@ const TypeChartSection = () => {
                     </p>
                 </div>
             )}
+
+            <button
+                onClick={() => setShowGrid(v => !v)}
+                aria-expanded={showGrid}
+                style={{
+                    width: '100%', padding: '10px', marginBottom: '8px', borderRadius: '8px', cursor: 'pointer',
+                    border: '1px solid var(--border-medium)', background: showGrid ? 'var(--bg-light)' : 'var(--bg-secondary)',
+                    fontSize: '13px', fontWeight: 'bold', color: 'var(--text-secondary)'
+                }}
+            >
+                {showGrid ? '▲ Hide Grid' : '▼ Show All Types as a Grid'}
+            </button>
+            {showGrid && <div style={{ marginBottom: '12px' }}><TypeChartGrid /></div>}
 
             {/* Full Table Toggle */}
             <button

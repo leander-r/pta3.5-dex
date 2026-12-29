@@ -63,7 +63,10 @@ it('undoes a combat stage reset as a whole', () => {
             updateCombatStage={() => {}} resetCombatStages={() => setStages({ atk: 0, spd: 0 })} restoreCombatStages={setStages} />;
     };
     render(<Stages />);
+    expect(screen.getByTestId('stage-meter-atk').querySelectorAll('[data-lit]')).toHaveLength(2);
+    expect(screen.getByTestId('stage-meter-spd').querySelectorAll('[data-lit]')).toHaveLength(1);
     fireEvent.click(screen.getByText('Reset All Stages'));
+    expect(screen.getByTestId('stage-meter-atk').querySelectorAll('[data-lit]')).toHaveLength(0);
     expect(screen.queryByText('+2')).toBeNull();
     click('Undo last combat stage change');
     expect(screen.getAllByText('+2').length).toBeGreaterThan(0);

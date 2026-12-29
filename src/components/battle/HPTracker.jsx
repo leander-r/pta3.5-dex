@@ -38,13 +38,16 @@ const HPTracker = ({ label, subject, currentHP, maxHP, onDamage, onHeal, onFull 
                     {currentHP} / {maxHP}
                 </span>
             </div>
-            <div style={{ background: 'var(--collapsed-hp-track)', borderRadius: '4px', height: '12px', overflow: 'hidden', marginBottom: '8px' }}>
+            <div style={{ position: 'relative', background: 'var(--collapsed-hp-track)', borderRadius: '4px', height: '12px', overflow: 'hidden', marginBottom: '8px' }}>
                 <div style={{
                     width: `${hpPercent}%`,
                     height: '100%',
                     background: hpPercent > 50 ? '#4caf50' : hpPercent > 25 ? '#ff9800' : '#f44336',
                     transition: 'width 0.3s ease'
                 }} />
+                {[25, 50, 75].map(at => (
+                    <span key={at} aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `${at}%`, width: '1px', background: 'var(--text-primary)', opacity: 0.35 }} />
+                ))}
             </div>
             <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <span className="text-muted" style={{ fontSize: '12px', width: '100%', textAlign: 'center', marginBottom: '4px' }}>

@@ -277,7 +277,17 @@ const TrainerProfile = () => {
             </div>
             {/* Honors progress toward next level */}
             {!isLevel0 && !atMaxLevel && (
-                <div style={{ marginTop: '6px', fontSize: '11px', textAlign: 'center', color: honorsMet ? '#4caf50' : 'var(--text-muted)' }}>
+                <div style={{ marginTop: '6px', fontSize: '11px', textAlign: 'center', color: honorsMet ? 'var(--success-text)' : 'var(--text-muted)' }}>
+                    <div
+                        role="progressbar" aria-label={`Honors toward level ${nextLevel}`}
+                        aria-valuemin={0} aria-valuemax={honorsForNext} aria-valuenow={Math.min(currentHonors, honorsForNext)}
+                        style={{ height: '6px', marginBottom: '4px', borderRadius: '3px', background: 'var(--border-medium)', overflow: 'hidden' }}
+                    >
+                        <div style={{
+                            width: `${honorsMet ? 100 : (currentHonors / honorsForNext) * 100}%`, height: '100%', borderRadius: '3px',
+                            background: honorsMet ? '#4caf50' : 'var(--poke-orange)', transition: 'width 0.3s ease'
+                        }} />
+                    </div>
                     {honorsMet
                         ? `✓ Ready to level up! (${currentHonors}/${honorsForNext} honors)`
                         : `${currentHonors}/${honorsForNext} honors for Lv ${nextLevel} — need ${honorsNeeded} more`

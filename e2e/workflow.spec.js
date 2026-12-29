@@ -158,3 +158,19 @@ test('a search without results shows the shared empty state', async ({ page }) =
     await page.getByPlaceholder('Search by name, effect, or description...').fill('zzzz');
     await expect(page.locator('.empty-state:visible')).toContainText('No moves found');
 });
+
+test('evolution line, honors bar and capture marker', async ({ page }) => {
+    await expect(page.getByRole('progressbar', { name: 'Honors toward level 4' })).toHaveAttribute('aria-valuenow', '2');
+
+    await goToTab(page, 'Pokémon Team');
+    await page.getByRole('button', { name: 'Sparky', exact: true }).click();
+    await page.getByRole('tab', { name: 'evolution' }).click();
+    const line = page.getByRole('region', { name: 'Evolution line' });
+    await expect(line.getByRole('listitem')).toHaveText(['Pichu', 'Pikachu', 'Raichu', 'Alolan Raichu']);
+    await expect(line.locator('[aria-current]')).toHaveText('Pikachu');
+
+    await goToTab(page, 'GM Tools');
+    await page.evaluate(() => { Math.random = () => 0.24; });
+    await page.getByRole('button', { name: /Roll d100/ }).click();
+    await expect(page.getByTestId('roll-marker')).toHaveAttribute('title', 'Rolled 25');
+});

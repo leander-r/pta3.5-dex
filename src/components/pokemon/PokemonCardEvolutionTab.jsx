@@ -4,14 +4,19 @@
 
 import React from 'react';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
-import { useConfirmModal, usePokemonContext } from '../../contexts/index.js';
+import { getEvolutionLine } from '../../utils/evolutionLine.js';
+import EvolutionLine from './EvolutionLine.jsx';
+import { useConfirmModal, usePokemonContext, usePokedex } from '../../contexts/index.js';
 
 const PokemonCardEvolutionTab = ({ pokemon, evolvePokemon, devolvePokemon }) => {
     const { getEvolutionOptions } = usePokemonContext();
     const { showConfirm } = useConfirmModal();
+    const { customSpecies } = usePokedex();
+    const line = pokemon.species ? getEvolutionLine(pokemon, customSpecies) : null;
 
     return (
         <div>
+            {line?.stages.length > 1 && <EvolutionLine line={line} />}
             {getEvolutionOptions && (() => {
                 const { canEvolve, canDevolve } = getEvolutionOptions(pokemon);
                 return (
