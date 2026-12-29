@@ -121,7 +121,7 @@ const SlotCard = ({ index, slot, onSave, onLoad, onDelete, onRename }) => {
 
                     {renaming ? (
                         <>
-                            <input
+                            <input aria-label="Save slot name"
                                 type="text"
                                 value={nameInput}
                                 onChange={e => setNameInput(e.target.value)}
@@ -380,17 +380,10 @@ const SaveLoadModal = () => {
                         >?</button>
                         <button
                             onClick={closeSaveLoadModal}
+                            className="modal-close-btn modal-close-btn-dark"
                             aria-label="Close modal"
                             title="Close"
                             style={{ ...CLOSE_BTN_STYLE, color: '#1a1a1a', background: 'rgba(0,0,0,0.1)', border: '2px solid rgba(0,0,0,0.15)' }}
-                            onMouseEnter={e => {
-                                e.currentTarget.style.background = 'rgba(0,0,0,0.2)';
-                                e.currentTarget.style.transform = 'rotate(90deg)';
-                            }}
-                            onMouseLeave={e => {
-                                e.currentTarget.style.background = 'rgba(0,0,0,0.1)';
-                                e.currentTarget.style.transform = 'rotate(0deg)';
-                            }}
                         >
                             ×
                         </button>

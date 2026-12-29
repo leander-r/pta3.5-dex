@@ -110,7 +110,7 @@ describe('expanded / editing view', () => {
         renderEditing();
         expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
         ['info', 'stats', 'moves', 'skills', 'evolution'].forEach(tab => {
-            expect(screen.getByRole('button', { name: tab })).toBeInTheDocument();
+            expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument();
         });
     });
 
@@ -129,14 +129,14 @@ describe('expanded / editing view', () => {
 
     it('Stats tab shows the fixed species Max HP (no allocation UI)', () => {
         renderEditing();
-        fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
         const maxHpTile = screen.getByText('Max HP').closest('.detail-tile');
         expect(within(maxHpTile).getByText('35')).toBeInTheDocument();
     });
 
     it('Moves tab shows the move count against the 6-move cap', () => {
         renderEditing();
-        fireEvent.click(screen.getByRole('button', { name: 'moves' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'moves' }));
         expect(screen.getByText(`Moves: 2/${MAX_TOTAL_MOVES} (single pool)`)).toBeInTheDocument();
     });
 
@@ -185,21 +185,21 @@ describe('expanded / editing view', () => {
     describe('Current HP controls (regression: must call updatePokemon with ONE argument)', () => {
         it('−1 HP increases currentDamage by 1', () => {
             renderEditing();
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Take 1 damage'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 1 });
         });
 
         it('+1 HP (heal) decreases currentDamage by 1, floored at 0', () => {
             renderEditing({ pokemon: { ...BASE_POKEMON, currentDamage: 1 } });
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Heal 1 HP'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 0 });
         });
 
         it('Full heal sets currentDamage to 0', () => {
             renderEditing({ pokemon: { ...BASE_POKEMON, currentDamage: 20 } });
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Full heal'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 0 });
         });

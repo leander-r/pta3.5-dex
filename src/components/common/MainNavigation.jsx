@@ -150,11 +150,11 @@ const MainNavigation = ({ activeTab, setActiveTab }) => {
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: '7px',
-                                    color: '#2e7d32',
+                                    color: 'var(--success-text)',
                                     fontWeight: 600
                                 }}>
                                     <span>✓</span>
-                                    <span style={{ textDecoration: 'line-through', opacity: 0.7 }}>{step.label}</span>
+                                    <span style={{ textDecoration: 'line-through' }}>{step.label}</span>
                                 </div>
                             ) : (
                                 <button

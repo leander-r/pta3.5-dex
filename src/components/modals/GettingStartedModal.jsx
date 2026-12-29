@@ -40,6 +40,7 @@ const GettingStartedModal = () => {
                     </h3>
                     <button
                         onClick={closeGettingStarted}
+                        className="modal-close-btn"
                         aria-label="Close"
                         title="Close"
                         style={{
@@ -57,14 +58,6 @@ const GettingStartedModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

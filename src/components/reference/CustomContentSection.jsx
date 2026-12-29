@@ -31,7 +31,7 @@ const NEW_BTN = {
     fontWeight: 'bold',
     cursor: 'pointer',
     color: 'white',
-    background: '#4caf50'
+    background: '#2e7d32'
 };
 
 const EmptyRow = ({ children }) => (
@@ -200,17 +200,17 @@ const CustomContentSection = () => {
                         Homebrew species, moves, and items you create show up here so you can find and manage them in one place.
                     </p>
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <button style={{ ...ACTION_BTN, background: '#4caf50', padding: '8px 16px', fontSize: '13px' }} onClick={handleNewSpecies}>+ New Species</button>
-                        <button style={{ ...ACTION_BTN, background: '#4caf50', padding: '8px 16px', fontSize: '13px' }} onClick={() => setShowCreateItem(true)}>+ New Item</button>
+                        <button style={{ ...ACTION_BTN, background: '#2e7d32', padding: '8px 16px', fontSize: '13px' }} onClick={handleNewSpecies}>+ New Species</button>
+                        <button style={{ ...ACTION_BTN, background: '#2e7d32', padding: '8px 16px', fontSize: '13px' }} onClick={() => setShowCreateItem(true)}>+ New Item</button>
                         <button
-                            style={{ ...ACTION_BTN, background: '#4caf50', padding: '8px 16px', fontSize: '13px', opacity: allPokemonEntries.length === 0 ? 0.5 : 1, cursor: allPokemonEntries.length === 0 ? 'not-allowed' : 'pointer' }}
+                            style={{ ...ACTION_BTN, background: '#2e7d32', padding: '8px 16px', fontSize: '13px', opacity: allPokemonEntries.length === 0 ? 0.5 : 1, cursor: allPokemonEntries.length === 0 ? 'not-allowed' : 'pointer' }}
                             onClick={() => setShowMovePicker(true)}
                             disabled={allPokemonEntries.length === 0}
                             title={allPokemonEntries.length === 0 ? 'Add a Pokémon first' : undefined}
                         >
                             + New Move
                         </button>
-                        <button style={{ ...ACTION_BTN, background: '#4caf50', padding: '8px 16px', fontSize: '13px' }} onClick={handleNewOrigin}>+ New Origin</button>
+                        <button style={{ ...ACTION_BTN, background: '#2e7d32', padding: '8px 16px', fontSize: '13px' }} onClick={handleNewOrigin}>+ New Origin</button>
                     </div>
                     {showMovePicker && (
                         <MovePokemonPicker entries={allPokemonEntries} onPick={handlePickPokemonForNewMove} onCancel={() => setShowMovePicker(false)} />
@@ -250,8 +250,8 @@ const CustomContentSection = () => {
                                 </div>
                                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>HP {sp.baseStats?.hp ?? '?'} · BST {bst}</span>
                                 <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-                                    <button style={{ ...ACTION_BTN, background: '#667eea' }} onClick={() => handleEditSpecies(sp)}>Edit</button>
-                                    <button style={{ ...ACTION_BTN, background: '#f44336' }} onClick={() => handleDeleteSpecies(sp)}>Delete</button>
+                                    <button style={{ ...ACTION_BTN, background: '#5a67d8' }} onClick={() => handleEditSpecies(sp)}>Edit</button>
+                                    <button style={{ ...ACTION_BTN, background: '#c62828' }} onClick={() => handleDeleteSpecies(sp)}>Delete</button>
                                 </div>
                             </div>
                         );
@@ -268,7 +268,7 @@ const CustomContentSection = () => {
                     {customItems.map(item => (
                         <div key={item.name} className="detail-tile" style={{ borderTop: '3px solid #667eea' }}>
                             <strong style={{ fontSize: '13px' }}>{item.name}</strong>
-                            <span style={{ padding: '1px 7px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', background: '#667eea', color: 'white', textTransform: 'capitalize' }}>
+                            <span style={{ padding: '1px 7px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', background: '#5a67d8', color: 'white', textTransform: 'capitalize' }}>
                                 {item.type || 'misc'}
                             </span>
                             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>×{item.quantity || 1}{item.price ? ` · ₽${item.price}` : ''}</span>
@@ -276,8 +276,8 @@ const CustomContentSection = () => {
                                 <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{item.effect.length > 60 ? item.effect.substring(0, 60) + '…' : item.effect}</div>
                             )}
                             <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-                                <button style={{ ...ACTION_BTN, background: '#667eea' }} onClick={() => setActiveTab('inventory')}>Inventory →</button>
-                                <button style={{ ...ACTION_BTN, background: '#f44336' }} onClick={() => handleDeleteItem(item.name)}>Delete</button>
+                                <button style={{ ...ACTION_BTN, background: '#5a67d8' }} onClick={() => setActiveTab('inventory')}>Inventory →</button>
+                                <button style={{ ...ACTION_BTN, background: '#c62828' }} onClick={() => handleDeleteItem(item.name)}>Delete</button>
                             </div>
                         </div>
                     ))}
@@ -315,11 +315,11 @@ const CustomContentSection = () => {
                                 </div>
                                 <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
                                     {knowers.length > 0 && (
-                                        <button style={{ ...ACTION_BTN, background: '#667eea' }} onClick={() => jumpToPokemon(knowers[0].trainer.id, knowers[0].pokemon.id)}>
+                                        <button style={{ ...ACTION_BTN, background: '#5a67d8' }} onClick={() => jumpToPokemon(knowers[0].trainer.id, knowers[0].pokemon.id)}>
                                             View →
                                         </button>
                                     )}
-                                    <button style={{ ...ACTION_BTN, background: '#f44336' }} onClick={() => handleDeleteMove(move)}>Delete</button>
+                                    <button style={{ ...ACTION_BTN, background: '#c62828' }} onClick={() => handleDeleteMove(move)}>Delete</button>
                                 </div>
                             </div>
                         );
@@ -349,12 +349,12 @@ const CustomContentSection = () => {
                                 </div>
                                 <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
                                     {users.length > 0 && (
-                                        <button style={{ ...ACTION_BTN, background: '#667eea' }} onClick={() => jumpToTrainer(users[0].id)}>
+                                        <button style={{ ...ACTION_BTN, background: '#5a67d8' }} onClick={() => jumpToTrainer(users[0].id)}>
                                             View →
                                         </button>
                                     )}
-                                    <button style={{ ...ACTION_BTN, background: '#667eea' }} onClick={() => handleEditOrigin(origin)}>Edit</button>
-                                    <button style={{ ...ACTION_BTN, background: '#f44336' }} onClick={() => handleDeleteOrigin(origin)}>Delete</button>
+                                    <button style={{ ...ACTION_BTN, background: '#5a67d8' }} onClick={() => handleEditOrigin(origin)}>Edit</button>
+                                    <button style={{ ...ACTION_BTN, background: '#c62828' }} onClick={() => handleDeleteOrigin(origin)}>Delete</button>
                                 </div>
                             </div>
                         );
@@ -379,7 +379,7 @@ const MovePokemonPicker = ({ entries, onPick, onCancel }) => (
     }}>
         <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px' }}>Which Pokémon should learn this new move?</div>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <select
+            <select aria-label="Teach this move to a Pokémon"
                 defaultValue=""
                 onChange={(e) => {
                     const [trainerId, pokemonId] = e.target.value.split('::');

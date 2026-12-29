@@ -120,7 +120,7 @@ const CaptureCalculator = () => {
                 {/* Rarity */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Species Rarity</label>
-                    <select value={rarity} onChange={e => setRarity(e.target.value)}
+                    <select aria-label="Species Rarity" value={rarity} onChange={e => setRarity(e.target.value)}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {Object.entries(RARITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
@@ -147,7 +147,7 @@ const CaptureCalculator = () => {
                 {/* Pokéball */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Pokéball</label>
-                    <select value={ball} onChange={e => setBall(e.target.value)}
+                    <select aria-label="Pokéball" value={ball} onChange={e => setBall(e.target.value)}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {Object.entries(POKEBALL_MODS).map(([k, v]) => (
                             <option key={k} value={k}>{k} ({v >= 999 ? 'auto' : v >= 0 ? `+${v}` : v})</option>
@@ -158,7 +158,7 @@ const CaptureCalculator = () => {
                 {/* HP% */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Current HP</label>
-                    <select value={hpMod} onChange={e => setHpMod(Number(e.target.value))}
+                    <select aria-label="Current HP" value={hpMod} onChange={e => setHpMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {HP_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>
@@ -167,7 +167,7 @@ const CaptureCalculator = () => {
                 {/* Status */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Status Condition</label>
-                    <select value={statusMod} onChange={e => setStatusMod(Number(e.target.value))}
+                    <select aria-label="Status Condition" value={statusMod} onChange={e => setStatusMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {STATUS_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>
@@ -176,7 +176,7 @@ const CaptureCalculator = () => {
                 {/* Initiative */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Who Initiated?</label>
-                    <select value={initMod} onChange={e => setInitMod(Number(e.target.value))}
+                    <select aria-label="Who Initiated?" value={initMod} onChange={e => setInitMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {INITIATIVE_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>

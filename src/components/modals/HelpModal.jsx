@@ -480,6 +480,7 @@ const HelpModal = () => {
                     </h3>
                     <button
                         onClick={closeHelp}
+                        className="modal-close-btn"
                         aria-label="Close help"
                         title="Close"
                         style={{
@@ -497,14 +498,6 @@ const HelpModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

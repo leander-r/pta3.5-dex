@@ -14,12 +14,14 @@ import toast from '../../utils/toast.js';
 import { useUI, useModal, usePokedex, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { MAX_POKEMON_IMPORT_BYTES } from '../../data/constants.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 /**
  * PokemonTab - Main Pokemon management container
  * Uses contexts directly for all state
  */
 const PokemonTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     // Get state from contexts
     const { customSpecies, setCustomSpecies } = usePokedex();
     const { pokemonView, setPokemonView, editingPokemon: editingPokemonId, setEditingPokemon: setEditingPokemonId } = useUI();
@@ -321,15 +323,15 @@ const PokemonTab = () => {
 
             {/* View Toggle */}
             <div style={{ display: 'flex', gap: '10px', marginBottom: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <div className="tabs" style={{ flex: 1 }}>
+                <div className="tabs" role="tablist" aria-label="Party or reserve" onKeyDown={onTabKeyDown} style={{ flex: 1 }}>
                     <button
-                        className={`tab ${pokemonView === 'party' ? 'active' : ''}`}
+                        className={`tab ${pokemonView === 'party' ? 'active' : ''}`} role="tab" aria-selected={pokemonView === 'party'} tabIndex={pokemonView === 'party' ? 0 : -1}
                         onClick={() => setPokemonView('party')}
                     >
                         Party ({party.length}/{MAX_PARTY_SIZE})
                     </button>
                     <button
-                        className={`tab ${pokemonView === 'reserve' ? 'active' : ''}`}
+                        className={`tab ${pokemonView === 'reserve' ? 'active' : ''}`} role="tab" aria-selected={pokemonView === 'reserve'} tabIndex={pokemonView === 'reserve' ? 0 : -1}
                         onClick={() => setPokemonView('reserve')}
                     >
                         Reserve ({reserve.length})
@@ -482,7 +484,7 @@ const PokemonTab = () => {
                     style={{
                         padding: '6px 13px', borderRadius: '20px', cursor: 'pointer',
                         border: `1.5px solid ${activePanel === 'search' ? '#667eea' : 'var(--border-medium)'}`,
-                        background: activePanel === 'search' ? '#667eea' : 'var(--input-bg)',
+                        background: activePanel === 'search' ? '#5a67d8' : 'var(--input-bg)',
                         color: activePanel === 'search' ? 'white' : 'var(--text-primary)',
                         fontSize: '12px', fontWeight: 'bold',
                         display: 'flex', alignItems: 'center', gap: '5px'
@@ -557,7 +559,7 @@ const PokemonTab = () => {
                         />
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                        <select
+                        <select aria-label="Filter by type"
                             value={filter.type}
                             onChange={(e) => setFilter(prev => ({ ...prev, type: e.target.value }))}
                             style={{
@@ -572,7 +574,7 @@ const PokemonTab = () => {
                                 <option key={type} value={type}>{type}</option>
                             ))}
                         </select>
-                        <select
+                        <select aria-label="Sort Pokémon"
                             value=""
                             onChange={(e) => handleSort(e.target.value)}
                             style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -711,7 +713,7 @@ const PokemonTab = () => {
                         />
                         <button
                             onClick={handleSavePreset}
-                            style={{ padding: '8px 14px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+                            style={{ padding: '8px 14px', background: '#5a67d8', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap' }}
                         >
                             Save Party
                         </button>
@@ -766,7 +768,7 @@ const PokemonTab = () => {
                     </span>
                     <button
                         onClick={handleExportCustomSpecies}
-                        style={{ padding: '6px 12px', background: '#667eea', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                        style={{ padding: '6px 12px', background: '#5a67d8', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                     >
                         ↑ Export Custom Species
                     </button>

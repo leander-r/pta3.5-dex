@@ -24,7 +24,7 @@ const PokemonCardSkillsTab = ({ pokemon }) => {
             </div>
 
             {(pokemon.pokemonSkills || []).filter(s => s.name && (s.value === undefined || s.value > 0)).length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
+                <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
                     No skills data for this species
                 </div>
             ) : (

@@ -47,7 +47,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
             <div className="detail-tile-grid" style={{ marginBottom: '15px' }}>
                 <div className="detail-tile" style={{ borderTop: '3px solid #667eea', alignItems: 'stretch' }}>
                     <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Nature</label>
-                    <select
+                    <select aria-label="Nature"
                         value={pokemon.nature || 'Hardy'}
                         onChange={(e) => updatePokemon({ nature: e.target.value })}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ddd' }}
@@ -59,7 +59,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                 </div>
                 <div className="detail-tile" style={{ borderTop: '3px solid #667eea', alignItems: 'stretch' }}>
                     <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Gender</label>
-                    <select
+                    <select aria-label="Gender"
                         value={pokemon.gender || ''}
                         onChange={(e) => updatePokemon({ gender: e.target.value })}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ddd' }}
@@ -72,7 +72,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                 </div>
                 <div className="detail-tile" style={{ borderTop: '3px solid #667eea', alignItems: 'stretch' }}>
                     <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Tera Type</label>
-                    <select
+                    <select aria-label="Tera Type"
                         value={pokemon.teraType || ''}
                         onChange={(e) => updatePokemon({ teraType: e.target.value })}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ddd' }}
@@ -410,7 +410,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                                         setHeldItemSearch('');
                                         setShowHeldItemDropdown(false);
                                     }}
-                                    style={{ padding: '10px 14px', cursor: 'pointer', fontSize: '13px', color: '#667eea', fontWeight: 'bold' }}
+                                    style={{ padding: '10px 14px', cursor: 'pointer', fontSize: '13px', color: 'var(--purple-text)', fontWeight: 'bold' }}
                                 >
                                     + Use "{heldItemSearch.trim()}" as custom item
                                 </div>
@@ -425,7 +425,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                                     setHeldItemSearch('');
                                     setShowHeldItemDropdown(false);
                                 }}
-                                style={{ padding: '10px 14px', cursor: 'pointer', fontSize: '13px', color: '#667eea', fontWeight: 'bold' }}
+                                style={{ padding: '10px 14px', cursor: 'pointer', fontSize: '13px', color: 'var(--purple-text)', fontWeight: 'bold' }}
                             >
                                 + Use "{heldItemSearch.trim()}" as custom item
                             </div>
@@ -495,7 +495,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#999'
+                                color: 'var(--text-muted)'
                             }}>
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -535,7 +535,7 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                                 style={{ display: 'none' }}
                             />
                         </label>
-                        <div style={{ fontSize: '12px', color: '#999', marginTop: '6px' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
                             Upload an image file (PNG, JPG, etc.)
                         </div>
                     </div>

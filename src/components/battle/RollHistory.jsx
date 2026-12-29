@@ -86,7 +86,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         <div ref={exportDropdownRef} style={{ position: 'relative' }}>
                             <button
                                 onClick={() => setShowExportOptions(v => !v)}
-                                style={{ padding: '4px 8px', background: '#667eea', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
+                                style={{ padding: '4px 8px', background: '#5a67d8', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                             >
                                 Export Log
                             </button>
@@ -167,7 +167,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                         <span style={{ color: 'var(--text-secondary)' }}>
                                             {roll.moveAC != null ? ` vs ${roll.moveAC}` : ' (no target set)'}
                                         </span>
-                                        {roll.acWasOverridden && <span style={{ color: '#667eea', marginLeft: '4px' }}>(DM)</span>}
+                                        {roll.acWasOverridden && <span style={{ color: 'var(--purple-text)', marginLeft: '4px' }}>(DM)</span>}
                                         {roll.isCrit && <span style={{ color: '#ff6f00', marginLeft: '4px' }}>(Natural 20!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>

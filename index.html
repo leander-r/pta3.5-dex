@@ -60,7 +60,8 @@
     <!-- PWA manifest -->
     <link rel="manifest" href="%BASE_URL%manifest.json">
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="%BASE_URL%icon.svg">
+    <!-- iOS needs a PNG here; it ignores or blanks SVG -->
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
     <title>PTA3 Dex</title>
 </head>
 <body>

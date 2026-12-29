@@ -71,11 +71,10 @@ const BulkHonorsModal = () => {
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid rgba(255,255,255,0.3)', fontSize: '18px', cursor: 'pointer', color: 'white', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s ease', fontWeight: 'bold' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.35)'; e.currentTarget.style.transform = 'rotate(90deg)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'rotate(0deg)'; }}
                     >
                         ×
                     </button>
@@ -86,11 +85,11 @@ const BulkHonorsModal = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
                         <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Current Level</div>
-                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--color-purple)' }}>{currentLevel}</div>
+                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--purple-text)' }}>{currentLevel}</div>
                         </div>
                         <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Current Honors</div>
-                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--color-purple)' }}>{currentHonors}</div>
+                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--purple-text)' }}>{currentHonors}</div>
                         </div>
                     </div>
 
@@ -113,7 +112,7 @@ const BulkHonorsModal = () => {
                         <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '13px' }}>
                             Honors to Award
                         </label>
-                        <input
+                        <input aria-label="Honors to Award"
                             type="number"
                             value={honorAmount}
                             onChange={(e) => setHonorAmount(Math.max(1, parseInt(e.target.value) || 1))}

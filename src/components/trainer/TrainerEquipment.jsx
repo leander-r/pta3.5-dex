@@ -206,7 +206,7 @@ const TrainerEquipment = () => {
                     {/* Quick-equip from item catalog */}
                     {equippableNotEquipped.length > 0 && (
                         <div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
-                            <select
+                            <select aria-label="Item to equip"
                                 value={quickEquipValue}
                                 onChange={(e) => setQuickEquipValue(e.target.value)}
                                 style={{ flex: 1, padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.1)', color: 'white', fontSize: '13px' }}

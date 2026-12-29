@@ -11,6 +11,7 @@ import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { GYM_STAT_PASSIVES, GYM_ABILITY_PASSIVES, GYM_TRAINER_FEATURES, ELITE_STAT_PASSIVES, ELITE_ABILITY_PASSIVES, ELITE_TRAINER_FEATURES } from '../../data/gymPassives.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
 
 const STAT_KEYS = ['atk', 'def', 'satk', 'sdef', 'spd'];
 const STAT_LABELS = { atk: 'ATK', def: 'DEF', satk: 'SATK', sdef: 'SDEF', spd: 'SPD' };
@@ -305,7 +306,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                         aria-label="NPC Level"
                         value={level}
                         onChange={(e) => {
-                            const newLevel = Math.max(0, Math.min(15, parseInt(e.target.value) || 0));
+                            const newLevel = clampInput(e.target.value, 0, 15, 'NPC level');
                             // Trim any HP rolls that no longer correspond to a milestone at the new level.
                             const trimmedRolls = hpRolls.slice(0, npcMilestonesAtLevel(newLevel));
                             onUpdate({ level: newLevel, hpRolls: trimmedRolls });
@@ -337,7 +338,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                 {STAT_KEYS.map(k => (
                     <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '6px', borderRadius: '6px', background: 'var(--bg-section)' }}>
                         <span style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--text-muted)' }}>{STAT_LABELS[k]}</span>
-                        <input
+                        <input aria-label={`${STAT_LABELS[k]} stat`}
                             type="number" min={1} max={10}
                             value={npc.stats?.[k] ?? 1}
                             onChange={(e) => setStat(k, parseInt(e.target.value) || 1)}

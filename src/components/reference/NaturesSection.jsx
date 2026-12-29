@@ -99,7 +99,7 @@ const NaturesSection = () => {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                    <select
+                    <select aria-label="Filter by raised stat"
                         value={filter.buffStat}
                         onChange={(e) => setFilter(prev => ({ ...prev, buffStat: e.target.value }))}
                         style={{
@@ -107,7 +107,7 @@ const NaturesSection = () => {
                             borderRadius: '6px',
                             border: '1px solid var(--border-medium)',
                             fontSize: '13px',
-                            background: filter.buffStat ? '#4caf50' : 'var(--input-bg)',
+                            background: filter.buffStat ? '#2e7d32' : 'var(--input-bg)',
                             color: filter.buffStat ? 'white' : 'var(--text-primary)'
                         }}
                     >
@@ -116,7 +116,7 @@ const NaturesSection = () => {
                         ))}
                     </select>
 
-                    <select
+                    <select aria-label="Filter by lowered stat"
                         value={filter.nerfStat}
                         onChange={(e) => setFilter(prev => ({ ...prev, nerfStat: e.target.value }))}
                         style={{
@@ -124,7 +124,7 @@ const NaturesSection = () => {
                             borderRadius: '6px',
                             border: '1px solid var(--border-medium)',
                             fontSize: '13px',
-                            background: filter.nerfStat ? '#f44336' : 'var(--input-bg)',
+                            background: filter.nerfStat ? '#c62828' : 'var(--input-bg)',
                             color: filter.nerfStat ? 'white' : 'var(--text-primary)'
                         }}
                     >
@@ -133,7 +133,7 @@ const NaturesSection = () => {
                         ))}
                     </select>
 
-                    <select
+                    <select aria-label="Sort natures"
                         value={filter.sortBy}
                         onChange={(e) => setFilter(prev => ({ ...prev, sortBy: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -171,7 +171,7 @@ const NaturesSection = () => {
                                 padding: '3px 8px',
                                 borderRadius: '4px',
                                 border: filter.buffStat === stat ? '2px solid #4caf50' : '1px solid var(--border-medium)',
-                                background: filter.buffStat === stat ? '#4caf50' : 'var(--input-bg)',
+                                background: filter.buffStat === stat ? '#2e7d32' : 'var(--input-bg)',
                                 color: filter.buffStat === stat ? 'white' : 'var(--text-secondary)',
                                 cursor: 'pointer',
                                 fontSize: '11px',
@@ -197,7 +197,7 @@ const NaturesSection = () => {
                 ) : (
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                         <thead>
-                            <tr style={{ background: 'var(--color-purple)', color: 'white' }}>
+                            <tr style={{ background: '#5a67d8', color: 'white' }}>
                                 <th style={{ padding: '10px', textAlign: 'left' }}>Nature</th>
                                 <th style={{ padding: '10px', textAlign: 'center' }}>Raises</th>
                                 <th style={{ padding: '10px', textAlign: 'center' }}>Lowers</th>
@@ -209,10 +209,10 @@ const NaturesSection = () => {
                             {filteredNatures.map(([nature, data], index) => (
                                 <tr key={nature} style={{ background: index % 2 === 0 ? 'var(--bg-light)' : 'var(--input-bg)' }}>
                                     <td style={{ padding: '8px', fontWeight: 'bold', color: 'var(--text-primary)' }}>{nature}</td>
-                                    <td style={{ padding: '8px', textAlign: 'center', color: '#4caf50', fontWeight: 'bold' }}>
+                                    <td style={{ padding: '8px', textAlign: 'center', color: 'var(--hp-high-text)', fontWeight: 'bold' }}>
                                         {data.buff ? data.buff.toUpperCase() : '—'}
                                     </td>
-                                    <td style={{ padding: '8px', textAlign: 'center', color: '#f44336', fontWeight: 'bold' }}>
+                                    <td style={{ padding: '8px', textAlign: 'center', color: 'var(--hp-low-text)', fontWeight: 'bold' }}>
                                         {data.nerf ? data.nerf.toUpperCase() : '—'}
                                     </td>
                                     <td style={{ padding: '8px', textAlign: 'center', color: 'var(--text-secondary)' }}>

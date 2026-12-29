@@ -20,6 +20,7 @@ import HealModePanel from './HealModePanel.jsx';
 import PokemonSpritePicker from './PokemonSpritePicker.jsx';
 import RollHistory from './RollHistory.jsx';
 import DiscordWebhookConfig from './DiscordWebhookConfig.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 // Hardcoded battle form changes for Pokémon not covered by the Pokédex megaForms field.
 // Zygarde's forms are now stored in pokedex.min.json megaForms, so no overrides needed here.
@@ -108,6 +109,7 @@ const buildPokemonRollEntry = ({
 
 
 const BattleTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     const { GAME_DATA } = useGameData();
     const { pokedex } = usePokedex();
     const { showDetail } = useDetailModal();
@@ -851,11 +853,11 @@ const BattleTab = () => {
             </p>
 
             {/* Mode Selector */}
-            <div className="tabs" style={{ marginBottom: '15px' }}>
-                <button className={`tab ${mode === 'pokemon'  ? 'active' : ''}`} onClick={() => setMode('pokemon')}>Pokemon</button>
-                <button className={`tab ${mode === 'trainer'  ? 'active' : ''}`} onClick={() => setMode('trainer')}>Trainer</button>
-                <button className={`tab ${mode === 'custom'   ? 'active' : ''}`} onClick={() => setMode('custom')}>Custom Dice</button>
-                <button className={`tab ${mode === 'heal'     ? 'active' : ''}`} onClick={() => setMode('heal')}>🩹 Heal</button>
+            <div className="tabs" role="tablist" aria-label="Roll type" onKeyDown={onTabKeyDown} style={{ marginBottom: '15px' }}>
+                <button className={`tab ${mode === 'pokemon'  ? 'active' : ''}`} role="tab" aria-selected={mode === 'pokemon'} tabIndex={mode === 'pokemon' ? 0 : -1} onClick={() => setMode('pokemon')}>Pokemon</button>
+                <button className={`tab ${mode === 'trainer'  ? 'active' : ''}`} role="tab" aria-selected={mode === 'trainer'} tabIndex={mode === 'trainer' ? 0 : -1} onClick={() => setMode('trainer')}>Trainer</button>
+                <button className={`tab ${mode === 'custom'   ? 'active' : ''}`} role="tab" aria-selected={mode === 'custom'} tabIndex={mode === 'custom' ? 0 : -1} onClick={() => setMode('custom')}>Custom Dice</button>
+                <button className={`tab ${mode === 'heal'     ? 'active' : ''}`} role="tab" aria-selected={mode === 'heal'} tabIndex={mode === 'heal' ? 0 : -1} onClick={() => setMode('heal')}>🩹 Heal</button>
             </div>
 
             {/* Actor Source — who the roller acts for. Heal mode always uses the player's own
@@ -870,7 +872,7 @@ const BattleTab = () => {
                             style={{
                                 flex: '0 0 auto', padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
                                 fontSize: '12px', fontWeight: 'bold',
-                                background: actorSource === 'player' ? '#667eea' : 'var(--input-bg)',
+                                background: actorSource === 'player' ? '#5a67d8' : 'var(--input-bg)',
                                 color: actorSource === 'player' ? 'white' : 'var(--text-secondary)',
                             }}
                         >
@@ -881,7 +883,7 @@ const BattleTab = () => {
                             style={{
                                 flex: '0 0 auto', padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
                                 fontSize: '12px', fontWeight: 'bold',
-                                background: actorSource === 'npc' ? '#667eea' : 'var(--input-bg)',
+                                background: actorSource === 'npc' ? '#5a67d8' : 'var(--input-bg)',
                                 color: actorSource === 'npc' ? 'white' : 'var(--text-secondary)',
                             }}
                         >
@@ -963,7 +965,7 @@ const BattleTab = () => {
                                         style={{
                                             flex: 1, padding: '5px 12px', borderRadius: '6px', border: 'none',
                                             cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                            background: pokemonSubmode === id ? '#667eea' : 'var(--bg-secondary)',
+                                            background: pokemonSubmode === id ? '#5a67d8' : 'var(--bg-secondary)',
                                             color: pokemonSubmode === id ? 'white' : 'var(--text-secondary)',
                                         }}
                                     >
@@ -1018,7 +1020,7 @@ const BattleTab = () => {
                                             )}
                                         </div>
                                         {showDetail && itemData && (
-                                            <span style={{ fontSize: '13px', color: '#667eea', flexShrink: 0 }}>Details →</span>
+                                            <span style={{ fontSize: '13px', color: 'var(--purple-text)', flexShrink: 0 }}>Details →</span>
                                         )}
                                     </div>
                                 );
@@ -1134,10 +1136,10 @@ const BattleTab = () => {
                                         ) : null;
                                     })()}
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }} title="Enter the target's relevant stat value (DEF/SDEF/SPD). Leave blank and GM decides hit/miss.">
-                                        <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea' }}>
+                                        <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)' }}>
                                             {selectedMove?.category === 'Physical' ? 'vs DEF:' : selectedMove?.category === 'Status' ? 'vs SPD:' : 'vs SDEF:'}
                                         </label>
-                                        <input
+                                        <input aria-label={`Target's ${selectedMove?.category === 'Physical' ? 'DEF' : selectedMove?.category === 'Status' ? 'SPD' : 'SDEF'}`}
                                             type="number"
                                             min="1"
                                             max="10"
@@ -1232,7 +1234,7 @@ const BattleTab = () => {
                                         }
                                         return null;
                                     })()}
-                                    <select
+                                    <select aria-label="Pokémon skill"
                                         value={selectedPokemonSkill}
                                         onChange={e => setSelectedPokemonSkill(e.target.value)}
                                         style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-medium)', marginBottom: '8px' }}
@@ -1320,7 +1322,7 @@ const BattleTab = () => {
                                         onClick={() => setTrainerSubmode(id)}
                                         style={{
                                             padding: '5px 12px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                            background: trainerSubmode === id ? '#667eea' : 'var(--bg-secondary)',
+                                            background: trainerSubmode === id ? '#5a67d8' : 'var(--bg-secondary)',
                                             color: trainerSubmode === id ? 'white' : 'var(--text-secondary)',
                                         }}
                                     >
@@ -1333,7 +1335,7 @@ const BattleTab = () => {
                             {trainerSubmode === 'skill' && (
                                 <>
                                     <label style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '4px', display: 'block' }}>Select Skill</label>
-                                    <select
+                                    <select aria-label="Select Skill"
                                         value={selectedSkill}
                                         onChange={(e) => setSelectedSkill(e.target.value)}
                                         style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-medium)', marginBottom: '8px' }}
@@ -1400,8 +1402,8 @@ const BattleTab = () => {
                                         </div>
 
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea', whiteSpace: 'nowrap' }}>vs DEF:</label>
-                                            <input
+                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)', whiteSpace: 'nowrap' }}>vs DEF:</label>
+                                            <input aria-label="vs DEF"
                                                 type="number" min="1" max="20"
                                                 value={trainerAcOverride}
                                                 onChange={(e) => setTrainerAcOverride(e.target.value)}
@@ -1442,7 +1444,7 @@ const BattleTab = () => {
                                         {equippedWeapons.length === 0 ? (
                                             <div style={{ padding: '12px', borderRadius: '6px', background: 'var(--bg-secondary)', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>
                                                 No weapons equipped. Requires the <strong>Weapons Master</strong> feature (Martial Artist Lv 6).{' '}
-                                                <button onClick={() => setActiveTab('inventory')} style={{ background: 'none', border: 'none', color: 'var(--color-purple, #667eea)', cursor: 'pointer', padding: 0, fontSize: '13px', textDecoration: 'underline' }}>Go to Inventory →</button>
+                                                <button onClick={() => setActiveTab('inventory')} style={{ background: 'none', border: 'none', color: 'var(--purple-text)', cursor: 'pointer', padding: 0, fontSize: '13px', textDecoration: 'underline' }}>Go to Inventory →</button>
                                             </div>
                                         ) : (
                                             <div className="detail-tile-grid" style={{ marginBottom: '8px' }}>
@@ -1462,8 +1464,8 @@ const BattleTab = () => {
                                         )}
 
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea', whiteSpace: 'nowrap' }}>vs DEF:</label>
-                                            <input
+                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)', whiteSpace: 'nowrap' }}>vs DEF:</label>
+                                            <input aria-label="vs DEF"
                                                 type="number" min="1" max="20"
                                                 value={trainerAcOverride}
                                                 onChange={(e) => setTrainerAcOverride(e.target.value)}

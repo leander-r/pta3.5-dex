@@ -259,7 +259,7 @@ const TrainerOrigin = () => {
                                 {originData?.isCustom && (
                                     <button
                                         onClick={() => { setEditingCustomOriginId(originData.id); setShowCustomOriginModal(true); }}
-                                        style={{ background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer', fontSize: '11px' }}
+                                        style={{ background: '#5a67d8', color: 'white', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer', fontSize: '11px' }}
                                     >Edit</button>
                                 )}
                                 <button
@@ -361,7 +361,7 @@ const TrainerOrigin = () => {
                 {!pendingOrigin && !currentOrigin && (
                     <>
                         <div className="input-row input-row-purple">
-                            <select id="originSelectCombined">
+                            <select id="originSelectCombined" aria-label="Origin">
                                 <option value="">Choose an origin...</option>
                                 <optgroup label="━━ Official (HB1) ━━">
                                     {Object.keys(GAME_DATA.origins || {}).sort().map(name => (
@@ -382,7 +382,7 @@ const TrainerOrigin = () => {
                         </div>
                         <button
                             onClick={handleNewCustomOrigin}
-                            style={{ marginTop: '8px', background: 'none', border: 'none', color: 'var(--color-purple, #667eea)', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline', padding: 0 }}
+                            style={{ marginTop: '8px', background: 'none', border: 'none', color: 'var(--purple-text)', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline', padding: 0 }}
                         >+ Create a custom Origin</button>
                     </>
                 )}

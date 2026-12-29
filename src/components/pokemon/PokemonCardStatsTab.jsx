@@ -148,7 +148,7 @@ const PokemonCardStatsTab = ({ pokemon, updatePokemon }) => {
                     <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{maxHP}</div>
                 </div>
                 <div className="detail-tile" style={{ borderTop: '3px solid #667eea' }} title="Same Type Attack Bonus: flat +4 when using moves matching your Pokémon's type.">
-                    <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#667eea' }}>STAB Bonus</div>
+                    <div style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--purple-text)' }}>STAB Bonus</div>
                     <div style={{ fontSize: '20px', fontWeight: 'bold' }}>+{stabBonus}</div>
                 </div>
                 <div

@@ -11,6 +11,7 @@ import NpcGenerator from './NpcGenerator.jsx';
 import NpcRoster from './NpcRoster.jsx';
 import InitiativeTracker from './InitiativeTracker.jsx';
 import ContestTracker from './ContestTracker.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 const sections = [
     { id: 'capture',    label: '🎯 Capture Rates' },
@@ -24,6 +25,7 @@ const sections = [
 ];
 
 const GMTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     const [activeSection, setActiveSection] = useState('capture');
     return (
         <div>
@@ -32,11 +34,11 @@ const GMTab = () => {
                 Reference tables, calculators, and encounter tools for the GM. Based on the PTA3 Game Master's Guide.
             </p>
 
-            <div className="tabs" style={{ marginBottom: '16px' }}>
+            <div className="tabs" role="tablist" aria-label="GM tool sections" onKeyDown={onTabKeyDown} style={{ marginBottom: '16px' }}>
                 {sections.map(s => (
                     <button
                         key={s.id}
-                        className={`tab ${activeSection === s.id ? 'active' : ''}`}
+                        className={`tab ${activeSection === s.id ? 'active' : ''}`} role="tab" aria-selected={activeSection === s.id} tabIndex={activeSection === s.id ? 0 : -1}
                         onClick={() => setActiveSection(s.id)}
                     >
                         {s.label}

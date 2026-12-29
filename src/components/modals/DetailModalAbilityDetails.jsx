@@ -46,7 +46,7 @@ const AbilityDetails = ({ data }) => {
                     borderRadius: '12px',
                     border: '2px dashed #e0e0e0',
                     textAlign: 'center',
-                    color: '#999'
+                    color: 'var(--text-muted)'
                 }}>
                     <span style={{ fontSize: '24px', display: 'block', marginBottom: '8px' }}>📋</span>
                     No description available for this ability.

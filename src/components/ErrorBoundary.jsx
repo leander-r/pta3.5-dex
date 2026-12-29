@@ -144,7 +144,7 @@ class ErrorBoundary extends React.Component {
                         🔄 Reload Application
                     </button>
                     <details style={{ marginTop: '20px', textAlign: 'left' }}>
-                        <summary style={{ cursor: 'pointer', color: '#888' }}>Technical Details</summary>
+                        <summary style={{ cursor: 'pointer', color: 'var(--text-muted)' }}>Technical Details</summary>
                         <pre style={{
                             padding: '10px',
                             background: '#f5f5f5',

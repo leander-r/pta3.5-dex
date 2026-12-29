@@ -58,6 +58,7 @@ const PrintSheetModal = () => {
                         Print Character Sheet
                     </h2>
                     <button
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         onClick={closePrintSheet}
                         style={{

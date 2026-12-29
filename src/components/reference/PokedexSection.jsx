@@ -8,6 +8,7 @@ import { usePokedex } from '../../contexts/index.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
+import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
 
 const STAT_LABELS = ['HP', 'ATK', 'DEF', 'SATK', 'SDEF', 'SPD'];
 const STAT_KEYS   = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -65,7 +66,7 @@ const Chip = ({ label, accent }) => (
         fontSize: '11px',
         background: accent ? 'rgba(245,166,35,0.12)' : 'var(--poke-gray)',
         border: `1px solid ${accent ? 'rgba(245,166,35,0.35)' : 'var(--border-light)'}`,
-        color: accent ? 'var(--poke-orange-dark)' : 'var(--text-primary)',
+        color: accent ? 'var(--poke-orange-text)' : 'var(--text-primary)',
         borderRadius: '6px', padding: '3px 8px', whiteSpace: 'nowrap',
         fontWeight: accent ? 700 : 500
     }}>{label}</span>
@@ -373,6 +374,9 @@ const PokedexSection = () => {
     const [typeFilter, setTypeFilter] = useState('');
     const [expandedId, setExpandedId] = useState(null);
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [view, setView] = useState(() => safeLocalStorageGet('pta35-pokedex-view', 'grid'));
+    const isList = view === 'list';
+    const changeView = (next) => { setView(next); safeLocalStorageSet('pta35-pokedex-view', next); };
 
     const allSpecies = useMemo(() =>
         [...(pokedex || []), ...(customSpecies || [])],
@@ -436,7 +440,7 @@ const PokedexSection = () => {
                         >×</button>
                     )}
                 </div>
-                <select
+                <select aria-label="Filter by type"
                     value={typeFilter}
                     onChange={e => { setTypeFilter(e.target.value); setVisibleCount(PAGE_SIZE); }}
                     style={{
@@ -449,6 +453,21 @@ const PokedexSection = () => {
                     <option value="">All Types</option>
                     {POKEMON_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
+                <div role="group" aria-label="Pokédex layout" style={{ display: 'flex', gap: '4px' }}>
+                    {[['grid', 'Grid'], ['list', 'List']].map(([id, label]) => (
+                        <button
+                            key={id}
+                            onClick={() => changeView(id)}
+                            aria-pressed={view === id}
+                            style={{
+                                padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
+                                border: '1px solid var(--input-border)',
+                                background: view === id ? '#5a67d8' : 'var(--input-bg)',
+                                color: view === id ? 'white' : 'var(--text-primary)'
+                            }}
+                        >{label}</button>
+                    ))}
+                </div>
             </div>
 
             {/* Count */}
@@ -468,7 +487,7 @@ const PokedexSection = () => {
                     No species found.
                 </div>
             ) : (
-                <div className="detail-tile-grid">
+                <div className={isList ? 'pokedex-list' : 'detail-tile-grid'}>
                     {filtered.slice(0, visibleCount).map((s) => {
                         const rowId      = s.id ?? s.species;
                         const isExpanded = expandedId === rowId;
@@ -513,7 +532,7 @@ const PokedexSection = () => {
                             <button
                                 key={rowId}
                                 onClick={() => handleRowClick(rowId)}
-                                className="detail-tile"
+                                className={`detail-tile ${isList ? 'pokedex-list-row' : ''}`}
                                 style={{ cursor: 'pointer' }}
                             >
                                 <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -522,11 +541,11 @@ const PokedexSection = () => {
                                     ) : null}
                                 </div>
                                 <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>#{s.id || '?'}</span>
-                                <div style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                <div style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px', justifyContent: isList ? 'flex-start' : 'center', flexWrap: 'wrap', ...(isList && { flex: 1, minWidth: 0 }) }}>
                                     {s.species}
                                     {s.legendary && <span title="Legendary Pokémon" style={{ color: '#f9a825', fontSize: '12px' }}>⭐</span>}
                                 </div>
-                                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: isList ? 'flex-end' : 'center' }}>
                                     {(s.types || []).map(t => <TypeChip key={t} type={t} />)}
                                 </div>
                             </button>

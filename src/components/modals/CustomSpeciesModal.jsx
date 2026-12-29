@@ -407,6 +407,7 @@ const CustomSpeciesModal = () => {
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -424,14 +425,6 @@ const CustomSpeciesModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold'
                         }}
-                        onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.35)';
-                            e.target.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.2)';
-                            e.target.style.transform = 'rotate(0deg)';
-                        }}
                     >
                         ×
                     </button>
@@ -445,14 +438,14 @@ const CustomSpeciesModal = () => {
                     {/* Existing Custom Species List */}
                     {customSpecies.length > 0 && editingIndex === null && (
                         <div style={{ marginBottom: '20px', padding: '10px', background: 'var(--bg-secondary, #f5f5f5)', borderRadius: '8px' }}>
-                            <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: '#667eea' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '8px', color: 'var(--purple-text)' }}>
                                 Your Custom Species ({customSpecies.length})
                             </div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                                 {customSpecies.map((s, idx) => (
                                     <div key={s.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 8px', background: 'var(--bg-primary, white)', borderRadius: '4px', fontSize: '12px' }}>
                                         <span>{s.species}</span>
-                                        <button onClick={() => handleEditSpecies(idx)} style={{ background: '#667eea', color: 'white', border: 'none', borderRadius: '3px', padding: '2px 6px', cursor: 'pointer', fontSize: '10px' }}>Edit</button>
+                                        <button onClick={() => handleEditSpecies(idx)} style={{ background: '#5a67d8', color: 'white', border: 'none', borderRadius: '3px', padding: '2px 6px', cursor: 'pointer', fontSize: '10px' }}>Edit</button>
                                         <button onClick={() => handleDeleteSpecies(idx)} style={{ background: '#f44336', color: 'white', border: 'none', borderRadius: '3px', padding: '2px 6px', cursor: 'pointer', fontSize: '10px' }} aria-label={`Delete ${s.species}`}>×</button>
                                     </div>
                                 ))}
@@ -466,20 +459,20 @@ const CustomSpeciesModal = () => {
                         <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
                             The name of this Pokémon species (e.g., Sprigatito, Fuecoco). This will appear in the species dropdown.
                         </div>
-                        <input type="text" value={species.species} onChange={(e) => setSpecies(prev => ({ ...prev, species: e.target.value }))} placeholder="e.g., Sprigatito" required aria-required="true" />
+                        <input aria-label="Species name" type="text" value={species.species} onChange={(e) => setSpecies(prev => ({ ...prev, species: e.target.value }))} placeholder="e.g., Sprigatito" required aria-required="true" />
                     </div>
 
                     {/* Types */}
                     <div className="grid-responsive-2 gap-sm">
                         <div className="form-group">
                             <label>Primary Type *</label>
-                            <select value={species.types[0]} onChange={(e) => setSpecies(prev => ({ ...prev, types: [e.target.value, prev.types[1]].filter(Boolean) }))}>
+                            <select aria-label="Primary Type" value={species.types[0]} onChange={(e) => setSpecies(prev => ({ ...prev, types: [e.target.value, prev.types[1]].filter(Boolean) }))}>
                                 {TYPE_LIST.map(type => <option key={type} value={type}>{type}</option>)}
                             </select>
                         </div>
                         <div className="form-group">
                             <label>Secondary Type</label>
-                            <select value={species.types[1] || ''} onChange={(e) => setSpecies(prev => ({ ...prev, types: e.target.value ? [prev.types[0], e.target.value] : [prev.types[0]] }))}>
+                            <select aria-label="Secondary Type" value={species.types[1] || ''} onChange={(e) => setSpecies(prev => ({ ...prev, types: e.target.value ? [prev.types[0], e.target.value] : [prev.types[0]] }))}>
                                 <option value="">None</option>
                                 {TYPE_LIST.filter(t => t !== species.types[0]).map(type => <option key={type} value={type}>{type}</option>)}
                             </select>
@@ -496,7 +489,7 @@ const CustomSpeciesModal = () => {
                             {Object.entries(species.baseStats).map(([stat, value]) => (
                                 <div key={stat} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     <span style={{ width: '45px', fontWeight: 'bold', fontSize: '11px', color: statColors[stat], textTransform: 'uppercase' }}>{stat}</span>
-                                    <input type="number" min="1" max={stat === 'hp' ? MAX_SPECIES_HP : MAX_SPECIES_STAT} value={value} onChange={(e) => updateStat(stat, e.target.value)} style={{ width: '60px', padding: '6px', borderRadius: '4px', border: `2px solid ${statColors[stat]}`, textAlign: 'center', fontWeight: 'bold' }} />
+                                    <input aria-label={`Base ${stat.toUpperCase()}`} type="number" min="1" max={stat === 'hp' ? MAX_SPECIES_HP : MAX_SPECIES_STAT} value={value} onChange={(e) => updateStat(stat, e.target.value)} style={{ width: '60px', padding: '6px', borderRadius: '4px', border: `2px solid ${statColors[stat]}`, textAlign: 'center', fontWeight: 'bold' }} />
                                 </div>
                             ))}
                         </div>
@@ -518,7 +511,7 @@ const CustomSpeciesModal = () => {
                                              species.abilities.adv.includes(ability) ? 'adv' : 'high';
                                 const tierIdx = species.abilities[tier].indexOf(ability);
                                 return (
-                                    <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', background: '#667eea', color: 'white', borderRadius: '12px', fontSize: '11px' }}>
+                                    <span key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', background: '#5a67d8', color: 'white', borderRadius: '12px', fontSize: '11px' }}>
                                         {ability}
                                         <button onClick={() => removeAbility(tier, tierIdx)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer', padding: '0 2px', fontSize: '12px', lineHeight: 1 }} aria-label={`Remove ${ability}`}>×</button>
                                     </span>
@@ -596,8 +589,8 @@ const CustomSpeciesModal = () => {
                         {/* Add move button */}
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
                             <span style={{ fontSize: '11px' }}>Lv.</span>
-                            <input type="number" min="0" max="100" value={pendingMoveLevel} onChange={(e) => setPendingMoveLevel(parseInt(e.target.value, 10) || 1)} style={{ width: '50px', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', textAlign: 'center', fontSize: '12px' }} />
-                            <button onClick={() => { setShowMovePicker(!showMovePicker); setMoveFilter({ search: '', type: '', category: '' }); }} style={{ padding: '6px 12px', background: showMovePicker ? '#f44336' : '#667eea', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>
+                            <input aria-label="Move level" type="number" min="0" max="100" value={pendingMoveLevel} onChange={(e) => setPendingMoveLevel(parseInt(e.target.value, 10) || 1)} style={{ width: '50px', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', textAlign: 'center', fontSize: '12px' }} />
+                            <button onClick={() => { setShowMovePicker(!showMovePicker); setMoveFilter({ search: '', type: '', category: '' }); }} style={{ padding: '6px 12px', background: showMovePicker ? '#f44336' : '#5a67d8', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>
                                 {showMovePicker ? 'Close Move Picker' : '+ Add Move'}
                             </button>
                         </div>
@@ -614,11 +607,11 @@ const CustomSpeciesModal = () => {
                                         onChange={(e) => setMoveFilter(prev => ({ ...prev, search: e.target.value }))}
                                         style={{ flex: 1, minWidth: '150px', padding: '8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px' }}
                                     />
-                                    <select value={moveFilter.type} onChange={(e) => setMoveFilter(prev => ({ ...prev, type: e.target.value }))} style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px', background: moveFilter.type ? getTypeColor(moveFilter.type) : 'var(--input-bg)', color: moveFilter.type ? 'white' : 'var(--text-primary)' }}>
+                                    <select aria-label="Filter moves by type" value={moveFilter.type} onChange={(e) => setMoveFilter(prev => ({ ...prev, type: e.target.value }))} style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px', background: moveFilter.type ? getTypeColor(moveFilter.type) : 'var(--input-bg)', color: moveFilter.type ? 'white' : 'var(--text-primary)' }}>
                                         <option value="">All Types</option>
                                         {POKEMON_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
                                     </select>
-                                    <select value={moveFilter.category} onChange={(e) => setMoveFilter(prev => ({ ...prev, category: e.target.value }))} style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px' }}>
+                                    <select aria-label="Filter moves by category" value={moveFilter.category} onChange={(e) => setMoveFilter(prev => ({ ...prev, category: e.target.value }))} style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px' }}>
                                         <option value="">All Categories</option>
                                         <option value="Physical">Physical</option>
                                         <option value="Special">Special</option>
@@ -783,7 +776,7 @@ const CustomSpeciesModal = () => {
                             </div>
                             <div style={{ padding: '10px', background: 'var(--bg-secondary, #f5f5f5)', borderRadius: '8px' }}>
                                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                                    <input
+                                    <input aria-label="Evolves from species"
                                         type="text"
                                         placeholder="Species name (leave empty if none)"
                                         value={species.evolvesFrom?.species || ''}
@@ -792,7 +785,7 @@ const CustomSpeciesModal = () => {
                                     />
                                     {species.evolvesFrom?.species && (
                                         <>
-                                            <select
+                                            <select aria-label="Evolves from: method"
                                                 value={species.evolvesFrom?.method || 'level'}
                                                 onChange={(e) => updateEvolvesFrom('method', e.target.value)}
                                                 style={{ padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '11px' }}
@@ -802,7 +795,7 @@ const CustomSpeciesModal = () => {
                                                 ))}
                                             </select>
                                             {species.evolvesFrom?.method === 'stone' ? (
-                                                <select
+                                                <select aria-label="Evolves from: item"
                                                     value={species.evolvesFrom?.requirement || ''}
                                                     onChange={(e) => updateEvolvesFrom('requirement', e.target.value)}
                                                     style={{ padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '11px', minWidth: '120px' }}
@@ -813,7 +806,7 @@ const CustomSpeciesModal = () => {
                                                     ))}
                                                 </select>
                                             ) : species.evolvesFrom?.method === 'level' ? (
-                                                <input
+                                                <input aria-label="Evolves from: level"
                                                     type="number"
                                                     min="1"
                                                     max="100"
@@ -823,7 +816,7 @@ const CustomSpeciesModal = () => {
                                                     style={{ width: '70px', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px', textAlign: 'center' }}
                                                 />
                                             ) : (
-                                                <input
+                                                <input aria-label="Evolves from: requirement"
                                                     type="text"
                                                     placeholder={species.evolvesFrom?.method === 'trade' ? 'Item or Trade' : 'Requirement'}
                                                     value={species.evolvesFrom?.requirement || ''}
@@ -847,14 +840,14 @@ const CustomSpeciesModal = () => {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
                                         {species.evolvesTo.map((evo, idx) => (
                                             <div key={idx} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', padding: '8px', background: 'var(--bg-primary, white)', borderRadius: '4px' }}>
-                                                <input
+                                                <input aria-label="Evolves to species"
                                                     type="text"
                                                     placeholder="Evolution species"
                                                     value={evo.species}
                                                     onChange={(e) => updateEvolution(idx, 'species', e.target.value)}
                                                     style={{ flex: 1, minWidth: '100px', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px' }}
                                                 />
-                                                <select
+                                                <select aria-label="Evolves to: method"
                                                     value={evo.method}
                                                     onChange={(e) => updateEvolution(idx, 'method', e.target.value)}
                                                     style={{ padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '11px' }}
@@ -864,7 +857,7 @@ const CustomSpeciesModal = () => {
                                                     ))}
                                                 </select>
                                                 {evo.method === 'stone' ? (
-                                                    <select
+                                                    <select aria-label="Evolves to: item"
                                                         value={evo.requirement}
                                                         onChange={(e) => updateEvolution(idx, 'requirement', e.target.value)}
                                                         style={{ padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '11px', minWidth: '120px' }}
@@ -875,7 +868,7 @@ const CustomSpeciesModal = () => {
                                                         ))}
                                                     </select>
                                                 ) : evo.method === 'level' ? (
-                                                    <input
+                                                    <input aria-label="Evolves to: level"
                                                         type="number"
                                                         min="1"
                                                         max="100"
@@ -885,7 +878,7 @@ const CustomSpeciesModal = () => {
                                                         style={{ width: '70px', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--border-medium)', fontSize: '12px', textAlign: 'center' }}
                                                     />
                                                 ) : (
-                                                    <input
+                                                    <input aria-label="Evolves to: requirement"
                                                         type="text"
                                                         placeholder={evo.method === 'trade' ? 'Item or Trade' : 'Requirement'}
                                                         value={evo.requirement}

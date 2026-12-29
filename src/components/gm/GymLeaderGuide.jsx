@@ -18,7 +18,7 @@ const PassiveRow = ({ name, effect, freq }) => (
     <div style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--input-bg)', marginBottom: '6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
             <span style={{ fontWeight: 'bold', fontSize: '13px' }}>{name}</span>
-            {freq && <span style={{ fontSize: '11px', color: '#667eea', fontWeight: 'bold', background: 'rgba(102,126,234,0.1)', padding: '1px 6px', borderRadius: '8px' }}>{freq}</span>}
+            {freq && <span style={{ fontSize: '11px', color: 'var(--purple-text)', fontWeight: 'bold', background: 'rgba(102,126,234,0.1)', padding: '1px 6px', borderRadius: '8px' }}>{freq}</span>}
         </div>
         <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{effect}</div>
     </div>

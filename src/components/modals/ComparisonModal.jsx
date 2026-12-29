@@ -98,7 +98,7 @@ const ComparisonModal = () => {
                                     <div style={{
                                         width: `${(val / maxVal) * 100}%`,
                                         height: '100%',
-                                        background: isHigher ? '#4caf50' : isEqual ? '#667eea' : 'var(--border-medium)',
+                                        background: isHigher ? '#4caf50' : isEqual ? '#5a67d8' : 'var(--border-medium)',
                                         borderRadius: '3px',
                                         transition: 'width 0.3s ease'
                                     }} />
@@ -180,6 +180,7 @@ const ComparisonModal = () => {
                     </h2>
                     <button
                         onClick={closeComparison}
+                        className="modal-close-btn modal-close-btn-dark"
                         aria-label="Close modal"
                         title="Close"
                         style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer', color: 'var(--text-primary)', lineHeight: 1 }}

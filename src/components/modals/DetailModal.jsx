@@ -116,6 +116,7 @@ const DetailModal = () => {
                     </h3>
                     <button
                         onClick={closeModal}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -132,14 +133,6 @@ const DetailModal = () => {
                             justifyContent: 'center',
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.35)';
-                            e.target.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.2)';
-                            e.target.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

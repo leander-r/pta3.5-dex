@@ -16,12 +16,14 @@ import HonorThresholdsSection from './ExpChartSection.jsx';
 import GameRulesSection from './GameRulesSection.jsx';
 import PokedexSection from './PokedexSection.jsx';
 import CustomContentSection from './CustomContentSection.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 /**
  * ReferenceTab - Quick reference database browser
  * Sub-components use context for showDetail directly
  */
 const ReferenceTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     const { showHelp } = useHelp();
     const [activeSection, setActiveSection] = useState('pokedex');
 
@@ -49,11 +51,11 @@ const ReferenceTab = () => {
             </h2>
 
             {/* Tab Navigation */}
-            <div className="tabs">
+            <div className="tabs" role="tablist" aria-label="Reference sections" onKeyDown={onTabKeyDown}>
                 {sections.map(section => (
                     <button
                         key={section.id}
-                        className={`tab ${activeSection === section.id ? 'active' : ''}`}
+                        className={`tab ${activeSection === section.id ? 'active' : ''}`} role="tab" aria-selected={activeSection === section.id} tabIndex={activeSection === section.id ? 0 : -1}
                         onClick={() => setActiveSection(section.id)}
                     >
                         {section.label}

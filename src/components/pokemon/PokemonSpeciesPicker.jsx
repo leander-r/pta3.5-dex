@@ -202,7 +202,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                             padding: '4px 8px',
                                             borderRadius: '12px',
                                             border: 'none',
-                                            background: speciesTypeFilter === 'all' ? '#667eea' : 'var(--species-filter-inactive)',
+                                            background: speciesTypeFilter === 'all' ? '#5a67d8' : 'var(--species-filter-inactive)',
                                             color: speciesTypeFilter === 'all' ? 'white' : 'var(--species-label-text)',
                                             fontSize: '10px',
                                             fontWeight: 'bold',
@@ -232,7 +232,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--species-label-text)' }}>Sort:</span>
-                                    <select
+                                    <select aria-label="Sort species"
                                         value={speciesSort}
                                         onChange={(e) => setSpeciesSort(e.target.value)}
                                         style={{
@@ -318,7 +318,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                                     <span style={{
                                                         fontSize: '9px',
                                                         color: 'white',
-                                                        background: '#667eea',
+                                                        background: '#5a67d8',
                                                         padding: '1px 4px',
                                                         borderRadius: '4px',
                                                         fontWeight: 'bold'
@@ -351,7 +351,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                                             }}
                                                             style={{
                                                                 padding: '1px 5px',
-                                                                background: '#667eea',
+                                                                background: '#5a67d8',
                                                                 color: 'white',
                                                                 border: 'none',
                                                                 borderRadius: '3px',
@@ -449,7 +449,7 @@ const PokemonSpeciesPicker = ({ pokemon, updatePokemon }) => {
                                     }}
                                     style={{
                                         padding: '6px 12px',
-                                        background: '#667eea',
+                                        background: '#5a67d8',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '4px',

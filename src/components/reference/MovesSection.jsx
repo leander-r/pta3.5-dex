@@ -4,7 +4,7 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { getTypeColor } from '../../utils/typeUtils.js';
+import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { useDetailModal, useFilter } from '../../contexts/index.js';
 
@@ -86,7 +86,7 @@ const MovesSection = () => {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                    <select
+                    <select aria-label="Filter by type"
                         value={filter.type}
                         onChange={(e) => setFilter(prev => ({ ...prev, type: e.target.value }))}
                         style={{
@@ -95,7 +95,7 @@ const MovesSection = () => {
                             border: '1px solid var(--border-medium)',
                             fontSize: '13px',
                             background: filter.type ? getTypeColor(filter.type) : 'var(--input-bg)',
-                            color: filter.type ? 'white' : 'var(--text-primary)'
+                            color: filter.type ? getContrastTextColor(getTypeColor(filter.type)) : 'var(--text-primary)'
                         }}
                     >
                         <option value="">All Types</option>
@@ -104,7 +104,7 @@ const MovesSection = () => {
                         ))}
                     </select>
 
-                    <select
+                    <select aria-label="Filter by category"
                         value={filter.category}
                         onChange={(e) => setFilter(prev => ({ ...prev, category: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -115,7 +115,7 @@ const MovesSection = () => {
                         <option value="Status">Status</option>
                     </select>
 
-                    <select
+                    <select aria-label="Filter by frequency"
                         value={filter.frequency}
                         onChange={(e) => setFilter(prev => ({ ...prev, frequency: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -126,7 +126,7 @@ const MovesSection = () => {
                         <option value="1/day">1/day</option>
                     </select>
 
-                    <select
+                    <select aria-label="Sort moves"
                         value={filter.sortBy}
                         onChange={(e) => setFilter(prev => ({ ...prev, sortBy: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -166,7 +166,7 @@ const MovesSection = () => {
                             borderRadius: '4px',
                             border: filter.type === type ? '2px solid var(--moves-type-btn-border)' : '1px solid transparent',
                             background: getTypeColor(type),
-                            color: ['Electric', 'Ice', 'Ground', 'Steel'].includes(type) ? '#333' : 'white',
+                            color: getContrastTextColor(getTypeColor(type)),
                             cursor: 'pointer',
                             fontSize: '10px',
                             fontWeight: 'bold',
@@ -184,7 +184,7 @@ const MovesSection = () => {
             </div>
 
             {/* Moves Grid */}
-            <div style={{ maxHeight: '550px', overflowY: 'auto' }}>
+            <div role="region" aria-label="Moves" tabIndex={0} style={{ maxHeight: '550px', overflowY: 'auto' }}>
                 {filteredMoves.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '40px', color: 'var(--moves-empty-text)' }}>
                         No moves found matching your filters.
@@ -205,7 +205,7 @@ const MovesSection = () => {
                                     fontSize: '10px',
                                     fontWeight: 'bold',
                                     background: getTypeColor(data.type),
-                                    color: ['Electric', 'Ice', 'Ground', 'Steel'].includes(data.type) ? '#333' : 'white'
+                                    color: getContrastTextColor(getTypeColor(data.type))
                                 }}>
                                     {data.type}
                                 </span>

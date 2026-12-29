@@ -165,7 +165,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                 <span style={{
                                     fontSize: '9px',
                                     color: 'white',
-                                    background: '#667eea',
+                                    background: '#5a67d8',
                                     padding: '1px 4px',
                                     borderRadius: '4px',
                                     fontWeight: 'bold'
@@ -192,12 +192,12 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
             {(pokemon.moves || []).length < MAX_TOTAL_MOVES && (
                 <div className="add-move-panel" style={{ marginTop: '10px', padding: '12px', borderRadius: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#667eea' }}>Add Move</span>
+                        <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--purple-text)' }}>Add Move</span>
                         <span style={{ fontSize: '11px', color: '#666' }}>
                             <span style={{ fontWeight: 'bold' }}>{(pokemon.moves || []).length}/{MAX_TOTAL_MOVES}</span> moves
                         </span>
                     </div>
-                    <div style={{ fontSize: '11px', color: '#888', marginBottom: '10px', fontStyle: 'italic' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '10px', fontStyle: 'italic' }}>
                         Search below, then click <span style={{ background: '#4caf50', color: 'white', padding: '1px 4px', borderRadius: '3px', fontWeight: 'bold', fontStyle: 'normal' }}>+</span> to add a move
                     </div>
 
@@ -251,7 +251,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                         {/* Type Filter */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <span className="text-muted" style={{ fontSize: '12px', fontWeight: 'bold' }}>Type:</span>
-                            <select
+                            <select aria-label="Filter moves by type"
                                 value={moveTypeFilter}
                                 onChange={(e) => setMoveTypeFilter(e.target.value)}
                                 style={{
@@ -274,7 +274,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                         {/* Category Filter */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <span className="text-muted" style={{ fontSize: '12px', fontWeight: 'bold' }}>Cat:</span>
-                            <select
+                            <select aria-label="Filter moves by category"
                                 value={moveCategoryFilter}
                                 onChange={(e) => setMoveCategoryFilter(e.target.value)}
                                 style={{
@@ -318,7 +318,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                                 <span style={{
                                                     fontSize: '9px',
                                                     color: 'white',
-                                                    background: '#667eea',
+                                                    background: '#5a67d8',
                                                     padding: '1px 4px',
                                                     borderRadius: '4px',
                                                     fontWeight: 'bold'
@@ -415,7 +415,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                 background: 'none',
                                 border: '1px dashed #667eea',
                                 borderRadius: '4px',
-                                color: '#667eea',
+                                color: 'var(--purple-text)',
                                 fontSize: '11px',
                                 fontWeight: 'bold',
                                 cursor: 'pointer'
@@ -432,7 +432,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                             width: '100%',
                             marginTop: '8px',
                             padding: '6px',
-                            background: showMoveDropdown ? '#f44336' : '#667eea',
+                            background: showMoveDropdown ? '#f44336' : '#5a67d8',
                             color: 'white',
                             border: 'none',
                             borderRadius: '4px',

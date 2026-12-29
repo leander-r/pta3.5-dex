@@ -125,6 +125,7 @@ const CustomMoveModal = () => {
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -142,14 +143,6 @@ const CustomMoveModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold'
                         }}
-                        onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.35)';
-                            e.target.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.2)';
-                            e.target.style.transform = 'rotate(0deg)';
-                        }}
                     >
                         ×
                     </button>
@@ -157,7 +150,7 @@ const CustomMoveModal = () => {
                 <div className="modal-content">
                     <div className="form-group">
                         <label>Move Name *</label>
-                        <input
+                        <input aria-label="Move Name"
                             type="text"
                             value={customMove.name}
                             onChange={(e) => setCustomMove(prev => ({ ...prev, name: e.target.value }))}
@@ -168,7 +161,7 @@ const CustomMoveModal = () => {
                     <div className="grid-responsive-2 gap-sm">
                         <div className="form-group">
                             <label>Type</label>
-                            <select
+                            <select aria-label="Type"
                                 value={customMove.type}
                                 onChange={(e) => setCustomMove(prev => ({ ...prev, type: e.target.value }))}
                             >
@@ -180,7 +173,7 @@ const CustomMoveModal = () => {
 
                         <div className="form-group">
                             <label>Category</label>
-                            <select
+                            <select aria-label="Category"
                                 value={customMove.category}
                                 onChange={(e) => setCustomMove(prev => ({ ...prev, category: e.target.value }))}
                             >
@@ -193,7 +186,7 @@ const CustomMoveModal = () => {
 
                     <div className="form-group">
                         <label>Frequency</label>
-                        <select
+                        <select aria-label="Frequency"
                             value={customMove.frequency}
                             onChange={(e) => setCustomMove(prev => ({ ...prev, frequency: e.target.value }))}
                         >
@@ -206,7 +199,7 @@ const CustomMoveModal = () => {
                     <div className="grid-responsive-2 gap-sm">
                         <div className="form-group">
                             <label>Damage Dice</label>
-                            <input
+                            <input aria-label="Damage Dice"
                                 type="text"
                                 value={customMove.damage}
                                 onChange={(e) => setCustomMove(prev => ({ ...prev, damage: e.target.value }))}
@@ -216,7 +209,7 @@ const CustomMoveModal = () => {
 
                         <div className="form-group">
                             <label>Range</label>
-                            <input
+                            <input aria-label="Range"
                                 type="text"
                                 value={customMove.range}
                                 onChange={(e) => setCustomMove(prev => ({ ...prev, range: e.target.value }))}
@@ -227,7 +220,7 @@ const CustomMoveModal = () => {
 
                     <div className="form-group">
                         <label>Effect</label>
-                        <input
+                        <input aria-label="Effect"
                             type="text"
                             value={customMove.effect}
                             onChange={(e) => setCustomMove(prev => ({ ...prev, effect: e.target.value }))}
@@ -237,7 +230,7 @@ const CustomMoveModal = () => {
 
                     <div className="form-group">
                         <label>Description</label>
-                        <textarea
+                        <textarea aria-label="Description"
                             value={customMove.description}
                             onChange={(e) => setCustomMove(prev => ({ ...prev, description: e.target.value }))}
                             placeholder="Describe any special effects, conditions, or rules for this move..."

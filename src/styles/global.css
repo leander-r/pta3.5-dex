@@ -8,6 +8,12 @@
             /* Brand colors */
             --poke-orange: #f5a623;
             --poke-orange-dark: #e8941c;
+            /* Text shades: the brand orange, purple and HP colors are too pale to read on light surfaces */
+            --poke-orange-text: #8f5400;
+            --purple-text: #4c5bd4;
+            --hp-high-text: #27692b;
+            --hp-mid-text: #9a4a00;
+            --hp-low-text: #c62828;
             --poke-orange-light: #ffc966;
             --poke-cream: #fff8e7;
             --poke-white: #ffffff;
@@ -148,7 +154,7 @@
             --species-hover-bg: #f5f5f5;
             --species-regional-hover: #e3f2fd;
             --species-label-text: #666;
-            --species-muted-text: #999;
+            --species-muted-text: #6b7280;
 
             /* Moves database colors */
             --moves-card-bg: #fff;
@@ -160,10 +166,10 @@
             --moves-category-status-bg: #eceff1;
             --moves-category-status-text: #455a64;
             --moves-damage-text: #c62828;
-            --moves-frequency-text: #888;
+            --moves-frequency-text: #6b7280;
             --moves-range-text: #666;
             --moves-effect-text: #555;
-            --moves-empty-text: #999;
+            --moves-empty-text: #6b7280;
             --moves-type-btn-border: #333;
 
             /* Abilities database colors */
@@ -172,7 +178,7 @@
             --abilities-card-border: #667eea;
             --abilities-name-text: inherit;
             --abilities-desc-text: #555;
-            --abilities-empty-text: #999;
+            --abilities-empty-text: #6b7280;
             --abilities-quick-btn-bg: #fff;
             --abilities-quick-btn-border: #dee2e6;
             --abilities-quick-btn-text: #555;
@@ -196,6 +202,11 @@
             /* Brand colors - slightly muted for dark mode */
             --poke-orange: #e89a1d;
             --poke-orange-dark: #c47f15;
+            --poke-orange-text: #ffc966;
+            --purple-text: #a5b1ff;
+            --hp-high-text: #81c784;
+            --hp-mid-text: #ffb74d;
+            --hp-low-text: #ff8a80;
             --poke-orange-light: #ffc966;
             --poke-cream: #1e1e2e;
             --poke-white: #252535;
@@ -298,7 +309,7 @@
             --moves-category-special-bg: #3a2a4a;
             --moves-category-special-text: #ce93d8;
             --moves-category-status-bg: #3a3a4a;
-            --moves-category-status-text: #90a4ae;
+            --moves-category-status-text: #b0bec5;
             --moves-damage-text: #ff8a80;
             --moves-frequency-text: #a0a0b8;
             --moves-range-text: #b0b0c0;
@@ -888,7 +899,7 @@
         .btn-ghost {
             background: transparent;
             border: 2px solid var(--poke-orange);
-            color: var(--poke-orange-dark);
+            color: var(--poke-orange-text);
         }
 
         .btn-ghost:hover:not(:disabled) {
@@ -1105,7 +1116,7 @@
         }
 
         .game-rules-content li strong {
-            color: #667eea;
+            color: var(--purple-text);
         }
 
         /* ========== ENHANCED SECTION TITLES ========== */
@@ -1124,7 +1135,7 @@
         
         .section-title-orange {
             margin-bottom: 15px;
-            color: var(--poke-orange-dark);
+            color: var(--poke-orange-text);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -2153,6 +2164,29 @@
             display: block;
         }
         
+        .modal-close-btn {
+            min-width: 40px;
+            min-height: 40px;
+            flex-shrink: 0;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.35) !important;
+            transform: rotate(90deg);
+        }
+
+        /* For headers where a white highlight wouldn't show */
+        .modal-close-btn-dark:hover {
+            background: rgba(0, 0, 0, 0.2) !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-close-btn:hover {
+                transform: none;
+            }
+        }
+
         .modal-content {
             background-color: var(--poke-cream);
             margin: 5% auto;
@@ -2753,7 +2787,7 @@
         }
         
         .badge-base { background: #ff9800; color: white; }
-        .badge-adv { background: #667eea; color: white; }
+        .badge-adv { background: #5a67d8; color: white; }
         .badge-free { background: #4caf50; color: white; }
         
         /* Section styles */
@@ -2767,7 +2801,7 @@
         
         .section-title-sm {
             margin-bottom: 15px;
-            color: #667eea;
+            color: var(--purple-text);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -2994,6 +3028,22 @@
             gap: 10px;
         }
 
+        /* Pokédex list view: full-width rows instead of cards */
+        .pokedex-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .detail-tile.pokedex-list-row {
+            flex-direction: row;
+            justify-content: flex-start;
+            text-align: left;
+            gap: 10px;
+            padding: 6px 12px;
+            width: 100%;
+        }
+
         .detail-tile {
             background: white;
             border-radius: 12px;
@@ -3066,6 +3116,14 @@
             align-items: center;
             justify-content: center;
             line-height: 1;
+        }
+
+        /* Larger tap area for small round tile buttons without making them look bigger */
+        .detail-tile-remove::after,
+        .tile-menu-btn::after {
+            content: '';
+            position: absolute;
+            inset: -10px;
         }
 
         .detail-tile-remove:hover {
@@ -3245,7 +3303,7 @@
                 background: rgba(245, 166, 35, 0.12);
                 border-top: 3px solid var(--poke-orange);
                 box-shadow: none;
-                color: var(--poke-orange-dark);
+                color: var(--poke-orange-text);
             }
 
             /* Bigger emoji in bottom bar */
@@ -4719,31 +4777,23 @@
         }
 
         .pokemon-action-btn.export {
-            background: #667eea;
+            background: #5a67d8;
             color: white;
         }
 
         .pokemon-action-btn.export:hover {
-            background: #5a6fd6;
+            background: #4c58c0;
             transform: translateY(-1px);
         }
 
         .pokemon-action-btn.import {
-            background: #4caf50;
+            background: #2e7d32;
             color: white;
         }
 
         .pokemon-action-btn.import:hover {
-            background: #43a047;
+            background: #256628;
             transform: translateY(-1px);
-        }
-
-        [data-theme="dark"] .pokemon-action-btn.export {
-            background: #7c8cf0;
-        }
-
-        [data-theme="dark"] .pokemon-action-btn.import {
-            background: #66bb6a;
         }
 
         /* Pokemon import dropdown */
@@ -4786,6 +4836,11 @@
                 /* Brand colors - slightly muted for dark mode */
                 --poke-orange: #e89a1d;
                 --poke-orange-dark: #c47f15;
+                --poke-orange-text: #ffc966;
+                --purple-text: #a5b1ff;
+                --hp-high-text: #81c784;
+                --hp-mid-text: #ffb74d;
+                --hp-low-text: #ff8a80;
                 --poke-orange-light: #ffc966;
                 --poke-cream: #1e1e2e;
                 --poke-white: #252535;
@@ -4883,7 +4938,7 @@
                 --moves-category-special-bg: #3a2a4a;
                 --moves-category-special-text: #ce93d8;
                 --moves-category-status-bg: #3a3a4a;
-                --moves-category-status-text: #90a4ae;
+                --moves-category-status-text: #b0bec5;
                 --moves-damage-text: #ff8a80;
                 --moves-frequency-text: #a0a0b8;
                 --moves-range-text: #b0b0c0;

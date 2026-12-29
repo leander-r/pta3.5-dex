@@ -31,7 +31,7 @@ const HonorThresholdsSection = () => {
             <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                     <thead>
-                        <tr style={{ background: 'var(--color-purple)', color: 'white' }}>
+                        <tr style={{ background: '#5a67d8', color: 'white' }}>
                             <th style={{ padding: '10px', textAlign: 'center', width: '70px' }}>Level</th>
                             <th style={{ padding: '10px', textAlign: 'center', width: '110px' }}>Honors Needed</th>
                             <th style={{ padding: '10px', textAlign: 'center', width: '110px' }}>Stat Points</th>
@@ -53,16 +53,16 @@ const HonorThresholdsSection = () => {
                                             : idx % 2 === 0 ? 'var(--bg-light)' : 'var(--input-bg)'
                                     }}
                                 >
-                                    <td style={{ padding: '8px', textAlign: 'center', fontWeight: 'bold', color: isSpecial ? 'var(--color-purple)' : 'var(--text-primary)' }}>
+                                    <td style={{ padding: '8px', textAlign: 'center', fontWeight: 'bold', color: isSpecial ? 'var(--purple-text)' : 'var(--text-primary)' }}>
                                         {level}
                                     </td>
                                     <td style={{ padding: '8px', textAlign: 'center', color: 'var(--text-primary)' }}>
                                         {honors}
                                     </td>
-                                    <td style={{ padding: '8px', textAlign: 'center', color: '#4caf50', fontWeight: 'bold' }}>
+                                    <td style={{ padding: '8px', textAlign: 'center', color: 'var(--hp-high-text)', fontWeight: 'bold' }}>
                                         {HP_MILESTONE_LEVELS.includes(level) ? '+2' : '—'}
                                     </td>
-                                    <td style={{ padding: '8px', fontSize: '12px', color: isSpecial ? 'var(--color-purple)' : 'var(--text-muted)' }}>
+                                    <td style={{ padding: '8px', fontSize: '12px', color: isSpecial ? 'var(--purple-text)' : 'var(--text-muted)' }}>
                                         {notes || '—'}
                                     </td>
                                 </tr>
@@ -76,19 +76,19 @@ const HonorThresholdsSection = () => {
                 <h4 style={{ marginBottom: '10px', color: 'var(--text-primary)' }}>Quick Summary</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '10px', fontSize: '13px' }}>
                     <div style={{ padding: '10px', background: 'var(--bg-primary)', borderRadius: '6px' }}>
-                        <div style={{ fontWeight: 'bold', color: 'var(--color-purple)' }}>Max Level</div>
+                        <div style={{ fontWeight: 'bold', color: 'var(--purple-text)' }}>Max Level</div>
                         <div>Level 15 (40 Honors)</div>
                     </div>
                     <div style={{ padding: '10px', background: 'var(--bg-primary)', borderRadius: '6px' }}>
-                        <div style={{ fontWeight: 'bold', color: 'var(--color-purple)' }}>Stat Points</div>
+                        <div style={{ fontWeight: 'bold', color: 'var(--purple-text)' }}>Stat Points</div>
                         <div>+2 only at Lv 3, 7, 11 (max +6 total)</div>
                     </div>
                     <div style={{ padding: '10px', background: 'var(--bg-primary)', borderRadius: '6px' }}>
-                        <div style={{ fontWeight: 'bold', color: 'var(--color-purple)' }}>HP Milestones</div>
+                        <div style={{ fontWeight: 'bold', color: 'var(--purple-text)' }}>HP Milestones</div>
                         <div>Roll 1d4 at Levels 3, 7, 11</div>
                     </div>
                     <div style={{ padding: '10px', background: 'var(--bg-primary)', borderRadius: '6px' }}>
-                        <div style={{ fontWeight: 'bold', color: 'var(--color-purple)' }}>Class Slots</div>
+                        <div style={{ fontWeight: 'bold', color: 'var(--purple-text)' }}>Class Slots</div>
                         <div>1st at Lv1 · 2nd at Lv3 · 3rd at Lv7 · 4th at Lv11</div>
                     </div>
                 </div>

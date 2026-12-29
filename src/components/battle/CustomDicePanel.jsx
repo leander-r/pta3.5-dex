@@ -7,7 +7,7 @@ const CustomDicePanel = ({ customDice, setCustomDice, onRoll }) => (
         <label style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '4px', display: 'block' }}>
             Dice Notation (e.g., 2d6+5, 1d20)
         </label>
-        <input
+        <input aria-label="Dice Notation (e.g., 2d6+5, 1d20)"
             type="text"
             value={customDice}
             onChange={(e) => setCustomDice(e.target.value)}

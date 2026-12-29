@@ -7,6 +7,7 @@ import { useHelp, useGameData, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
 import { copyToClipboard } from '../../utils/exportUtils.js';
 
 const NPC_STATS = {
@@ -159,7 +160,7 @@ const NpcGenerator = () => {
                                 onClick={() => setTrainerClass(cls)}
                                 style={{
                                     padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                    background: selectedClass === cls ? '#667eea' : 'var(--input-bg)',
+                                    background: selectedClass === cls ? '#5a67d8' : 'var(--input-bg)',
                                     color: selectedClass === cls ? 'white' : 'var(--text-muted)',
                                     border: selectedClass === cls ? '2px solid #667eea' : '1px solid var(--border-medium)'
                                 }}
@@ -182,7 +183,7 @@ const NpcGenerator = () => {
                         type="number" min={0} max={15}
                         aria-label="NPC Level"
                         value={level}
-                        onChange={(e) => { setLevelTouched(true); setLevel(Math.max(0, Math.min(15, parseInt(e.target.value) || 0))); }}
+                        onChange={(e) => { setLevelTouched(true); setLevel(clampInput(e.target.value, 0, 15, 'NPC level')); }}
                         style={{ width: '70px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 'bold' }}
                     />
                 </div>
@@ -253,7 +254,7 @@ const NpcGenerator = () => {
                                             {f.frequency && ` · ${f.frequency}`}
                                         </span>
                                     </div>
-                                    <div style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>{f.effect}</div>
+                                    <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>{f.effect}</div>
                                 </div>
                             ))}
                         </div>

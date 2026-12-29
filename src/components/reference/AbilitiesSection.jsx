@@ -107,7 +107,7 @@ const AbilitiesSection = () => {
             </div>
 
             {/* Abilities Grid */}
-            <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
+            <div role="region" aria-label="Abilities" tabIndex={0} style={{ maxHeight: '500px', overflowY: 'auto' }}>
                 {filteredAbilities.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '40px', color: 'var(--abilities-empty-text)' }}>
                         No abilities found matching your search.

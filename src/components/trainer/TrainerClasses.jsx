@@ -339,7 +339,7 @@ const TrainerClasses = () => {
                         <span style={{
                             marginLeft: '8px',
                             padding: '2px 8px',
-                            background: GAME_DATA.trainerClasses?.[pendingClass]?.type === 'base' ? '#667eea' : '#9c27b0',
+                            background: GAME_DATA.trainerClasses?.[pendingClass]?.type === 'base' ? '#5a67d8' : '#9c27b0',
                             color: 'white',
                             borderRadius: '10px',
                             fontSize: '11px'
@@ -423,7 +423,7 @@ const TrainerClasses = () => {
             )}
             {!pendingClass && currentClasses.length < maxClasses && (
                 <div className="input-row input-row-purple">
-                    <select id="classSelectCombined">
+                    <select id="classSelectCombined" aria-label="Class to add">
                         <option value="">Add a class...</option>
                         <optgroup label="━━ Base Classes ━━">
                             {Object.entries(GAME_DATA.trainerClasses || {})

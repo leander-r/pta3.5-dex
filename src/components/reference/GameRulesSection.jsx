@@ -67,11 +67,11 @@ const GameRulesSection = () => {
             content: (
                 <div>
                     <p style={{ marginBottom: '10px' }}>Shorthand tags on moves for mechanics that are easier to reference once than spell out every time.</p>
-                    <h4>Lethal <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
+                    <h4>Lethal <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>Scores a Critical Hit on a natural <strong>19 or 20</strong> instead of just 20 — but only once per combat. If you roll a 19 again after already using the upgrade, you can choose not to count it as a crit.</p>
-                    <h4>Latched <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
+                    <h4>Latched <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>A bite-based effect. Staying adjacent to the Pokémon that Latched you avoids a penalty on your next turn; moving away triggers one (usually an Affliction or extra harm). Ends automatically after the Latched creature acts.</p>
-                    <h4>Stance <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
+                    <h4>Stance <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>Marks a move as granting a persistent passive-while-active state (e.g. heal each turn, punish melee attackers). Only one Stance can be active at a time — using another move with Stance, or a different Stance effect, replaces it.</p>
                     <h4>Priority</h4>
                     <p>Lets the user act first during the round. If multiple Pokémon use Priority moves the same round, whoever has higher Speed goes first among them.</p>
@@ -171,7 +171,7 @@ const GameRulesSection = () => {
     return (
         <div>
             <h3>Game Rules Quick Reference (PTA3.5)</h3>
-            <p style={{ marginBottom: '15px', fontSize: '13px', color: '#666' }}>
+            <p style={{ marginBottom: '15px', fontSize: '13px', color: 'var(--text-muted)' }}>
                 Essential rules for Pokémon Tabletop Adventures 3.5.
             </p>
 

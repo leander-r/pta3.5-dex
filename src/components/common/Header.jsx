@@ -60,7 +60,7 @@ const MenuItem = ({ id, icon, label, subtitle, onClick, danger, disabled, disabl
             <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                 <span>{label}</span>
                 {effectiveSubtitle && (
-                    <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65, lineHeight: 1.3, whiteSpace: 'normal' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.8, lineHeight: 1.3, whiteSpace: 'normal' }}>
                         {effectiveSubtitle}
                     </span>
                 )}
@@ -77,7 +77,7 @@ const GroupLabel = ({ children }) => (
         fontWeight: 700,
         textTransform: 'uppercase',
         letterSpacing: '0.6px',
-        opacity: 0.5
+        opacity: 0.75
     }}>
         {children}
     </div>
@@ -415,7 +415,7 @@ const Header = () => {
                     </span>
                     <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                         <span>Import Data</span>
-                        <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65, lineHeight: 1.3 }}>
+                        <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.8, lineHeight: 1.3 }}>
                             Load a .json file exported from this app — trainer or full backup
                         </span>
                     </span>
@@ -650,7 +650,7 @@ const Header = () => {
                                 gap: '8px',
                                 fontSize: '12px',
                                 fontWeight: 700,
-                                color: '#888',
+                                color: 'var(--text-muted)',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.5px'
                             }}
@@ -669,7 +669,7 @@ const Header = () => {
                                 padding: '6px 18px',
                                 gap: '8px'
                             }}>
-                                <span style={{ fontSize: '13px', color: '#888', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {t.name || 'Unnamed'} (Lv.{t.level})
                                 </span>
                                 <button
@@ -681,7 +681,7 @@ const Header = () => {
                                         padding: '3px 10px',
                                         fontSize: '11px',
                                         fontWeight: 700,
-                                        background: '#667eea',
+                                        background: '#5a67d8',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '4px',
@@ -906,7 +906,7 @@ const Header = () => {
                                                 <span style={{ fontSize: '14px', fontWeight: isActive ? 700 : 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>
                                                     {t.name || 'Unnamed'}
                                                 </span>
-                                                <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65 }}>
+                                                <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.8 }}>
                                                     Level {t.level}
                                                 </span>
                                             </span>

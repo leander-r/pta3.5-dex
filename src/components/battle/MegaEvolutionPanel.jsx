@@ -28,7 +28,7 @@ const MegaEvolutionPanel = ({ selectedPokemon, megaForms, megaEvolved, currentMe
                     {!megaEvolved ? (
                         <button
                             onClick={() => megaForms.length === 1 ? onMegaEvolve(megaForms[0]) : setShowModal(true)}
-                            style={{ padding: '6px 12px', background: 'white', color: '#667eea', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
+                            style={{ padding: '6px 12px', background: 'white', color: 'var(--purple-text)', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
                         >
                             {isFormChange ? 'Transform' : 'Mega Evolve'}
                         </button>

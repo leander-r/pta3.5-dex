@@ -133,7 +133,7 @@ const EncounterGuide = () => {
                 <div style={{ display: 'grid', gap: '6px', marginBottom: '12px' }}>
                     {FILLER_TABLE.map(row => (
                         <div key={row.range} style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '8px 12px', borderRadius: '6px', background: 'var(--input-bg)' }}>
-                            <span style={{ fontWeight: 'bold', color: '#667eea', minWidth: '45px', fontSize: '13px' }}>{row.range}</span>
+                            <span style={{ fontWeight: 'bold', color: 'var(--purple-text)', minWidth: '45px', fontSize: '13px' }}>{row.range}</span>
                             <span style={{ fontSize: '13px' }}>{row.result}</span>
                         </div>
                     ))}
@@ -231,7 +231,7 @@ const EncounterGuide = () => {
                             { skill: 'Pokémon Handling', examples: ['10 — Identify Pokémon mood', '15 — Stay mounted on loyal Pokémon in battle', '20 — Calm angry domestic Pokémon', '25 — Calm angry wild Pokémon'] },
                         ].map(({ skill, examples }) => (
                             <div key={skill} style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--input-bg)' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: '4px', color: '#667eea' }}>{skill}</div>
+                                <div style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: '4px', color: 'var(--purple-text)' }}>{skill}</div>
                                 {examples.map((ex, i) => (
                                     <div key={i} style={{ fontSize: '12px', color: 'var(--text-muted)', paddingLeft: '8px' }}>• {ex}</div>
                                 ))}

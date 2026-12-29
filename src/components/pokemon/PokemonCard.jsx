@@ -13,6 +13,7 @@ import PokemonCardStatsTab from './PokemonCardStatsTab.jsx';
 import PokemonCardMovesTab from './PokemonCardMovesTab.jsx';
 import PokemonCardSkillsTab from './PokemonCardSkillsTab.jsx';
 import PokemonCardEvolutionTab from './PokemonCardEvolutionTab.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 const PokemonCard = ({
     // Pokemon-specific props (must be passed per-card)
@@ -44,6 +45,7 @@ const PokemonCard = ({
     isCompareSelected,
     onToggleCompare
 }) => {
+    const onTabKeyDown = useTabListKeyboard();
     const [editTab, setEditTab] = useState('info');
 
     const primaryType = pokemon.types?.[0] || 'Normal';
@@ -102,11 +104,11 @@ const PokemonCard = ({
             />
 
             {/* Edit Tabs */}
-            <div className="tabs pokemon-card-tabs" style={{ padding: '0 15px' }}>
+            <div className="tabs pokemon-card-tabs" role="tablist" aria-label="Pokémon details" onKeyDown={onTabKeyDown} style={{ padding: '0 15px' }}>
                 {['info', 'stats', 'moves', 'skills', 'evolution'].map(tab => (
                     <button
                         key={tab}
-                        className={`tab ${editTab === tab ? 'active' : ''}`}
+                        className={`tab ${editTab === tab ? 'active' : ''}`} role="tab" aria-selected={editTab === tab} tabIndex={editTab === tab ? 0 : -1}
                         onClick={() => setEditTab(tab)}
                         style={{ textTransform: 'capitalize' }}
                     >

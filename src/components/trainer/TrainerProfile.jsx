@@ -161,7 +161,7 @@ const TrainerProfile = () => {
                         outline: 'none',
                         fontSize: '16px',
                         fontWeight: '800',
-                        color: 'var(--color-purple)',
+                        color: 'var(--purple-text)',
                         padding: '2px 0',
                         fontFamily: 'inherit'
                     }}
@@ -186,7 +186,7 @@ const TrainerProfile = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '500' }}>Age</span>
-                    <input
+                    <input aria-label="Age"
                         type="number"
                         value={trainer.age || ''}
                         onChange={(e) => setTrainer(prev => ({ ...prev, age: e.target.value }))}
@@ -239,14 +239,14 @@ const TrainerProfile = () => {
                     <div style={{ fontWeight: 'bold', marginBottom: '6px', color: 'var(--warning-text, #e65100)' }}>
                         Character Creation — allocate stats, pick a class, then level up!
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: creationPointsRemaining === 0 ? '#2e7d32' : 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: creationPointsRemaining === 0 ? 'var(--success-text)' : 'var(--text-secondary)' }}>
                         <span>{creationPointsRemaining === 0 ? '✓' : 'ℹ'}</span>
                         <span>
                             Creation points spent: {CREATION_STAT_POINTS - creationPointsRemaining}/{CREATION_STAT_POINTS}
                             {creationPointsRemaining > 0 && ' (optional — unspent points are lost on level up)'}
                         </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: hasClass ? '#2e7d32' : '#c62828' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: hasClass ? 'var(--success-text)' : 'var(--hp-low-text)' }}>
                         <span>{hasClass ? '✓' : '○'}</span>
                         <span>Pick your first class</span>
                     </div>
@@ -330,8 +330,8 @@ const TrainerProfile = () => {
                     title="Gym Badges earned (cosmetic tracking). Each badge typically earns 1 Honor — award Honors separately. Click to jump to badge list."
                     onClick={() => document.getElementById('trainer-badges-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
                 >
-                    <div style={{ fontSize: '12px', color: '#667eea', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>🏅 Badges</div>
-                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#667eea', lineHeight: 1.2 }}>{badges.length}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--purple-text)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>🏅 Badges</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--purple-text)', lineHeight: 1.2 }}>{badges.length}</div>
                 </div>
             </div>
 
@@ -347,7 +347,7 @@ const TrainerProfile = () => {
             }}>
                 <span style={{ fontWeight: 'bold', color: '#5d4e00', fontSize: '14px' }}>💰</span>
                 <span style={{ fontWeight: 'bold', color: '#5d4e00', fontSize: '16px' }}>₽</span>
-                <input
+                <input aria-label="Money"
                     type="number"
                     min="0"
                     value={trainer.money || 0}
@@ -379,7 +379,7 @@ const TrainerProfile = () => {
             {/* Badges */}
             <div id="trainer-badges-section" style={{ marginTop: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ fontWeight: 'bold', color: 'var(--color-purple, #667eea)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <span style={{ fontWeight: 'bold', color: 'var(--purple-text)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         🏅 Badges ({badges.length})
                     </span>
                     <button

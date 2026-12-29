@@ -110,7 +110,7 @@ const RewardTables = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                     {POKECREDIT_PAYOUTS.map(cat => (
                         <div key={cat.category}>
-                            <div style={{ fontWeight: 'bold', fontSize: '14px', color: '#667eea', marginBottom: '6px', paddingBottom: '4px', borderBottom: '1px solid var(--border-light)' }}>
+                            <div style={{ fontWeight: 'bold', fontSize: '14px', color: 'var(--purple-text)', marginBottom: '6px', paddingBottom: '4px', borderBottom: '1px solid var(--border-light)' }}>
                                 {cat.category}
                             </div>
                             {cat.rows.map(row => (

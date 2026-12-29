@@ -227,7 +227,7 @@ const TrainerSkills = () => {
                                                     )}
 
                                                     {!isTrained && inClassPool && (
-                                                        <span style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '8px', background: '#667eea22', color: '#667eea', border: '1px solid #667eea44' }} title="In your class skill pool — can be taken when adding a class">
+                                                        <span style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '8px', background: '#667eea22', color: 'var(--purple-text)', border: '1px solid #667eea44' }} title="In your class skill pool — can be taken when adding a class">
                                                             pool
                                                         </span>
                                                     )}

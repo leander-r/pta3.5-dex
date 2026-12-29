@@ -12,8 +12,10 @@ import PokemonSpritePicker from '../battle/PokemonSpritePicker.jsx';
 import TrainerCard from './CardExportModalTrainerCard.jsx';
 import TeamCard from './CardExportModalTeamCard.jsx';
 import PokemonCard from './CardExportModalPokemonCard.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 const CardExportModal = () => {
+    const onTabKeyDown = useTabListKeyboard();
     // Get from contexts
     const { showCardModal, setShowCardModal, cardType, setCardType, selectedCardPokemon, setSelectedCardPokemon } = useModal();
     const { showConfirm } = useConfirmModal();
@@ -106,6 +108,7 @@ const CardExportModal = () => {
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -123,35 +126,27 @@ const CardExportModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold'
                         }}
-                        onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.35)';
-                            e.target.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.2)';
-                            e.target.style.transform = 'rotate(0deg)';
-                        }}
                     >
                         ×
                     </button>
                 </div>
 
                 <div className="mb-15">
-                    <div className="tabs">
+                    <div className="tabs" role="tablist" aria-label="Card type" onKeyDown={onTabKeyDown}>
                         <button
-                            className={`tab ${cardType === 'trainer' ? 'active' : ''}`}
+                            className={`tab ${cardType === 'trainer' ? 'active' : ''}`} role="tab" aria-selected={cardType === 'trainer'} tabIndex={cardType === 'trainer' ? 0 : -1}
                             onClick={() => setCardType('trainer')}
                         >
                             Trainer
                         </button>
                         <button
-                            className={`tab ${cardType === 'team' ? 'active' : ''}`}
+                            className={`tab ${cardType === 'team' ? 'active' : ''}`} role="tab" aria-selected={cardType === 'team'} tabIndex={cardType === 'team' ? 0 : -1}
                             onClick={() => setCardType('team')}
                         >
                             Team Card
                         </button>
                         <button
-                            className={`tab ${cardType === 'pokemon' ? 'active' : ''}`}
+                            className={`tab ${cardType === 'pokemon' ? 'active' : ''}`} role="tab" aria-selected={cardType === 'pokemon'} tabIndex={cardType === 'pokemon' ? 0 : -1}
                             onClick={() => setCardType('pokemon')}
                         >
                             Pokémon

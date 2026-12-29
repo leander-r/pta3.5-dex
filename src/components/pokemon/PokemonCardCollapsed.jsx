@@ -43,6 +43,7 @@ const PokemonCardCollapsed = ({
     const loyaltyInfo = LOYALTY_INFO[loyaltyLevel] || LOYALTY_INFO[2];
     const hpRatio = currentHP / maxHP;
     const hpColor = hpRatio > 0.5 ? '#4caf50' : hpRatio > 0.25 ? '#ff9800' : '#f44336';
+    const hpTextColor = `var(--hp-${hpRatio > 0.5 ? 'high' : hpRatio > 0.25 ? 'mid' : 'low'}-text)`;
 
     return (
         <div
@@ -70,10 +71,13 @@ const PokemonCardCollapsed = ({
                         onChange={() => onToggleCompare?.(pokemon.id)}
                         onClick={(e) => e.stopPropagation()}
                         title="Select for comparison"
+                        aria-label={`Compare ${pokemon.name || pokemon.species || 'Pokémon'}`}
                         style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                     />
                 ) : (
+                    // Mouse only; keyboard users have Move Up/Down in the menu
                     <span
+                        aria-hidden="true"
                         title="Drag to reorder"
                         style={{ cursor: 'grab', fontSize: '14px', color: 'var(--text-muted, #aaa)', userSelect: 'none' }}
                     >
@@ -88,7 +92,11 @@ const PokemonCardCollapsed = ({
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowTileMenu(v => !v); }}
                         title="More actions"
+                        aria-label={`More actions for ${pokemon.name || pokemon.species || 'Pokémon'}`}
+                        aria-expanded={showTileMenu}
+                        className="tile-menu-btn"
                         style={{
+                            position: 'relative',
                             width: '22px', height: '22px', border: 'none', borderRadius: '50%',
                             background: 'var(--collapsed-btn-bg)', color: 'var(--collapsed-btn-text)',
                             fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', lineHeight: 1,
@@ -211,12 +219,14 @@ const PokemonCardCollapsed = ({
             </div>
 
             {/* Name */}
-            <div style={{
+            {/* A button so the keyboard can open the card; its click bubbles to the tile's own handler */}
+            <button type="button" style={{
                 fontWeight: 'bold', fontSize: '14px', marginTop: '4px', maxWidth: '100%',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                background: 'none', border: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', cursor: 'pointer'
             }}>
                 {pokemon.name || pokemon.species || 'Unknown'}
-            </div>
+            </button>
 
             {/* Primary type badge */}
             <span style={{
@@ -241,7 +251,7 @@ const PokemonCardCollapsed = ({
                         transition: 'width 0.3s ease'
                     }} />
                 </div>
-                <div style={{ fontSize: '10px', fontWeight: 'bold', textAlign: 'center', marginTop: '2px', color: hpColor }}>
+                <div style={{ fontSize: '10px', fontWeight: 'bold', textAlign: 'center', marginTop: '2px', color: hpTextColor }}>
                     {currentHP}/{maxHP}
                 </div>
             </div>
