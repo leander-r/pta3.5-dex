@@ -21,6 +21,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                     const crit = roll.isCrit ? ' (CRIT!)' : '';
                     const acTarget = roll.moveAC != null ? `vs ${roll.moveAC}` : '(no target set)';
                     lines.push(`  Accuracy: ${roll.modifiedAccRoll ?? roll.accRoll ?? '?'} ${acTarget} → ${hit}${crit}`);
+                    if (roll.chipDamage) lines.push(`  Lethal chip damage: ${roll.chipDie} = ${roll.chipDamage}`);
                     if (roll.isHit && roll.dice) {
                         const db = roll.diceBonus ?? 0;
                         const notation = db ? `${roll.dice}+${db}` : roll.dice;
@@ -31,7 +32,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         lines.push(`  Damage: ${notation}: ${parts.join(' + ')} = ${roll.total ?? 0}`);
                     }
                 } else {
-                    lines.push(`  Status move — ${roll.isHit ? 'HIT' : 'MISS'}`);
+                    lines.push(roll.category === 'Style' ? '  Style used' : `  Status move — ${roll.isHit ? 'HIT' : 'MISS'}`);
                 }
             } else if (roll.type === 'trainer_skill') {
                 lines.push(`[${hhmm}] ${roll.actorName || 'Trainer'}${roll.actorKind === 'npc' ? ' (NPC)' : ''} rolled ${roll.skill || 'Skill'} → ${roll.total ?? '?'} ([${(roll.rolls || []).join(', ')}])`);
@@ -168,12 +169,12 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                             {roll.moveAC != null ? ` vs ${roll.moveAC}` : ' (no target set)'}
                                         </span>
                                         {roll.acWasOverridden && <span style={{ color: 'var(--purple-text)', marginLeft: '4px' }}>(DM)</span>}
-                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural {roll.accRoll}!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isStatus ? (
                                             <span style={{ color: roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
-                                                Status Move - {roll.isHit ? 'Effect applies!' : 'No effect'}
+                                                {roll.category === 'Style' ? 'Style used' : `Status Move - ${roll.isHit ? 'Effect applies!' : 'No effect'}`}
                                             </span>
                                         ) : roll.isHit ? (
                                             <>
@@ -181,7 +182,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                                 <span> damage | [{roll.rolls?.join(', ')}] = {roll.diceTotal}{(roll.diceBonus ?? 0) > 0 ? ` + ${roll.diceBonus} (base)` : ''}{roll.statBonus > 0 ? ` + ${roll.statBonus} (stat)` : ''}{roll.stabBonus > 0 ? ` + ${roll.stabBonus} (STAB)` : ''}</span>
                                             </>
                                         ) : (
-                                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Attack missed - no damage</span>
+                                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{roll.chipDamage ? `Missed - ${roll.chipDamage} Lethal chip damage (${roll.chipDie})` : 'Attack missed - no damage'}</span>
                                         )}
                                     </div>
                                 </>
@@ -204,7 +205,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                         <span style={{ color: 'var(--text-secondary)' }}>
                                             {roll.moveAC != null ? ` vs DEF ${roll.moveAC}` : ' (no target set)'}
                                         </span>
-                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural {roll.accRoll}!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isHit ? (

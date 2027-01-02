@@ -7,7 +7,9 @@ import toast from '../../utils/toast.js';
 import { exportSinglePokemon, copyPokemonToClipboard } from '../../utils/exportUtils.js';
 import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
 import { getPokemonSprite, SHINY_FILTER, shinySparkleStyle } from '../../utils/pokemonSprite.js';
-import { useGameData, usePokedex, useConfirmModal, useDetailModal } from '../../contexts/index.js';
+import { useGameData, usePokedex, usePokemonContext, useConfirmModal, useDetailModal } from '../../contexts/index.js';
+import { MONSTER_DICE } from '../../data/constants.js';
+import { getMonsterDie, needsRules35Update } from '../../utils/dataUtils.js';
 import { SPECIAL_FORM_INFO } from '../../data/specialForms.js';
 import { LOYALTY_INFO } from './loyaltyInfo.js';
 import PokemonSpeciesPicker from './PokemonSpeciesPicker.jsx';
@@ -15,6 +17,7 @@ import PokemonSpeciesPicker from './PokemonSpeciesPicker.jsx';
 const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, canMoveToParty, onMoveToParty, onMoveToReserve }) => {
     const { GAME_DATA } = useGameData();
     const { pokedex } = usePokedex();
+    const { updateToRules } = usePokemonContext();
     const { showDetail } = useDetailModal();
     const { showConfirm } = useConfirmModal();
     // Held item selection state
@@ -41,6 +44,13 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
 
     return (
         <div>
+            {needsRules35Update(pokemon, pokedex) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '10px 12px', marginBottom: '15px', borderRadius: '8px', border: '1px solid var(--border-medium)', background: 'var(--bg-section)', fontSize: '13px' }}>
+                    <span style={{ flex: 1, minWidth: '180px' }}>This Pokémon still uses its PTA3 stats and moves.</span>
+                    <button className="btn btn-secondary" onClick={() => updateToRules(pokemon.id)}>Update to PTA3.5</button>
+                </div>
+            )}
+
             <PokemonSpeciesPicker pokemon={pokemon} updatePokemon={updatePokemon} />
 
             {/* Nature / Gender / Tera Type */}
@@ -81,6 +91,18 @@ const PokemonCardInfoTab = ({ pokemon, updatePokemon, deletePokemon, isInParty, 
                         {['Normal','Fire','Water','Electric','Grass','Ice','Fighting','Poison','Ground','Flying','Psychic','Bug','Rock','Ghost','Dragon','Dark','Steel','Fairy'].map(t => (
                             <option key={t} value={t}>{t}</option>
                         ))}
+                    </select>
+                </div>
+                <div className="detail-tile" style={{ borderTop: '3px solid #667eea', alignItems: 'stretch' }}>
+                    <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Monster Die</label>
+                    <select aria-label="Monster Die"
+                        value={getMonsterDie(pokemon, pokedex) || ''}
+                        onChange={(e) => updatePokemon({ monsterDie: e.target.value })}
+                        disabled={needsRules35Update(pokemon, pokedex)}
+                        style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ddd' }}
+                    >
+                        {!getMonsterDie(pokemon, pokedex) && <option value="">Not set</option>}
+                        {MONSTER_DICE.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </div>
                 <div className="detail-tile" style={{ borderTop: '3px solid #f9a825' }}>

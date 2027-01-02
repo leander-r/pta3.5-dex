@@ -1,6 +1,7 @@
 import React from 'react';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import { resolveMonsterDie } from '../../utils/dataUtils.js';
 import EmptyState from '../common/EmptyState.jsx';
 
 const HelpBtn = ({ onClick, color = 'rgba(255,255,255,0.6)', hoverTitle }) => (
@@ -16,7 +17,7 @@ const HelpBtn = ({ onClick, color = 'rgba(255,255,255,0.6)', hoverTitle }) => (
 );
 
 const MoveSelector = ({
-    selectedPokemon, moves, selectedMove, onSelectMove, showDetail, showHelp, gameData,
+    selectedPokemon, monsterDie, moves, selectedMove, onSelectMove, showDetail, showHelp, gameData,
     // Dynamax
     isDynamaxed, canGigantamax, gMaxMoveUsed,
     onDynamaxActivate, onDynamaxRevert, dynamaxDisabled,
@@ -337,7 +338,7 @@ const MoveSelector = ({
                                 {move.type}
                             </span>
                             <div style={{ fontSize: '11px', opacity: 0.85 }}>
-                                {category && <><MoveCategoryIcon category={category} size={10} /> {category} · </>}{move.isMaxGuard ? 'No Damage' : (damage || 'Status')}
+                                {category && <><MoveCategoryIcon category={category} size={10} /> {category} · </>}{move.isMaxGuard ? 'No Damage' : (resolveMonsterDie(damage, monsterDie) || (category === 'Style' ? 'No roll' : 'Status'))}
                             </div>
                             {frequency && (
                                 <div style={{ fontSize: '10px', opacity: 0.7 }}>{frequency}</div>

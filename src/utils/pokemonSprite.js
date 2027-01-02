@@ -26,6 +26,24 @@ export const speciesSlug = (species) =>
 // Required because the same suffix can map to different regional forms depending on species
 // (e.g. "(Iron-rich)" = Alolan for Geodude, Hisuian for Sliggoo, Galarian for Stunfisk).
 const PTA3_SPECIES_SLUG_OVERRIDES = {
+    // ── Names new in the 3.5 Pokédex ("(Legend)" = Hisuian starters) ──────────
+    'decidueye (legend)':           'decidueye-hisui',
+    'typhlosion (legend)':          'typhlosion-hisui',
+    'samurott (legend)':            'samurott-hisui',
+    'rotom (tech possession)':      'rotom',
+    'oricorio (baile)':             'oricorio',
+    'oricorio (pom-pom)':           'oricorio-pompom',
+    "oricorio (pa'u)":              'oricorio-pau',
+    'oricorio (sensu)':             'oricorio-sensu',
+    'eiscue (no ice)':              'eiscue-noice',
+    'minior (core revealed)':       'minior',
+    'pumpkaboo (medium)':           'pumpkaboo',
+    'pumpkaboo (large)':            'pumpkaboo-large',
+    'gourgeist (medium)':           'gourgeist',
+    'gourgeist (large)':            'gourgeist-large',
+    'indeedee (female)':            'indeedee-f',
+    'basculegion (female)':         'basculegion-f',
+    'oinkologne (female)':          'oinkologne-f',
     // ── Alolan forms ──────────────────────────────────────────────────────────
     'raichu (island)':              'raichu-alola',
     'rattata (island)':             'rattata-alola',

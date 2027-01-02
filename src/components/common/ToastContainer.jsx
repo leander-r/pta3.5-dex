@@ -74,9 +74,8 @@ const ToastContainer = () => {
     };
 
     return (
-        <div style={{
+        <div className="toast-container" style={{
             position: 'fixed',
-            top: '16px',
             right: '16px',
             zIndex: 100000,
             display: 'flex',

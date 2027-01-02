@@ -5,8 +5,9 @@
 import React, { useState, useMemo } from 'react';
 import toast from '../../utils/toast.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
-import { useGameData, useModal, useConfirmModal, useDetailModal, useHelp } from '../../contexts/index.js';
+import { useGameData, usePokedex, useModal, useConfirmModal, useDetailModal, useHelp } from '../../contexts/index.js';
 import { MAX_TOTAL_MOVES } from '../../data/constants.js';
+import { getMonsterDie, hasStyleConflict, resolveMonsterDie } from '../../utils/dataUtils.js';
 import { POKEMON_TYPES } from './pokemonTypes.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
@@ -14,6 +15,8 @@ import EmptyState from '../common/EmptyState.jsx';
 
 const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
     const { GAME_DATA, customMoves } = useGameData();
+    const { pokedex } = usePokedex();
+    const monsterDie = getMonsterDie(pokemon, pokedex);
     const { showDetail } = useDetailModal();
     const { showConfirm } = useConfirmModal();
     const { setShowMoveLearnModal, setMoveLearnData, openCustomMoveModal } = useModal();
@@ -76,7 +79,9 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
         }
 
         // PTA3: single pool of MAX_TOTAL_MOVES (6) — show replacement modal when at limit
-        if ((pokemon.moves?.length || 0) >= MAX_TOTAL_MOVES) {
+        // PTA3.5: only one Style per Pokémon — the modal then offers to swap the current one
+        const styleConflict = hasStyleConflict(pokemon, { ...moveData, name: moveName });
+        if (styleConflict || (pokemon.moves?.length || 0) >= MAX_TOTAL_MOVES) {
             setMoveLearnData({
                 pokemonId: pokemon.id,
                 pokemonName: pokemon.name || pokemon.species,
@@ -93,6 +98,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                 },
                 currentMoves: pokemon.moves || [],
                 inParty: isInParty,
+                styleConflict,
                 source: source
             });
             setShowMoveLearnModal(true);
@@ -185,7 +191,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                             fontWeight: 'bold'
                         }}>{move.type}</span>
                         <div className="text-muted" style={{ fontSize: '11px' }}>
-                            <MoveCategoryIcon category={move.category} size={10} /> {move.category} · {move.damage || 'Status'}
+                            <MoveCategoryIcon category={move.category} size={10} /> {move.category}{(move.damage || move.category !== 'Style') && ` · ${resolveMonsterDie(move.damage, monsterDie) || 'Status'}`}
                         </div>
                     </div>
                 ))}
@@ -291,6 +297,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                 <option value="Physical">Physical</option>
                                 <option value="Special">Special</option>
                                 <option value="Status">Status</option>
+                                <option value="Style">Style</option>
                             </select>
                         </div>
 
@@ -341,7 +348,7 @@ const PokemonCardMovesTab = ({ pokemon, updatePokemon, isInParty }) => {
                                             <MoveCategoryIcon category={data.category} label />
                                         </div>
                                         <div className="text-muted" style={{ fontSize: '11px' }}>
-                                            {data.damage || 'Status'} · {data.frequency || 'At-Will'}
+                                            {resolveMonsterDie(data.damage, monsterDie) || (data.category === 'Style' ? 'Style' : 'Status')} · {data.frequency || 'At-Will'}
                                         </div>
                                         <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', marginTop: '2px' }}>
                                             <button

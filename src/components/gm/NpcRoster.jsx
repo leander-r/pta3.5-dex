@@ -170,6 +170,8 @@ const buildTeamPokemon = (speciesData) => ({
     nature: 'Hardy',
     ability: speciesData.abilities?.basic?.[0] || speciesData.ability || '',
     baseStats: { ...(speciesData.baseStats || { hp: 30, atk: 5, def: 5, satk: 5, sdef: 5, spd: 5 }) },
+    monsterDie: speciesData.monsterDie || null,
+    accuracyMods: speciesData.accuracyMods || null,
     moves: (speciesData.levelUpMoves || speciesData.moves || []).slice(0, 6).map(m => ({ ...m })),
     pokemonSkills: Array.isArray(speciesData.skills)
         ? speciesData.skills.filter(Boolean).map(name => ({ name }))

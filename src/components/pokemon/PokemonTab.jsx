@@ -5,11 +5,11 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PokemonCard from './PokemonCard.jsx';
-import { MAX_PARTY_SIZE } from '../../data/constants.js';
-import { importSinglePokemon } from '../../utils/exportUtils.js';
+import { MAX_PARTY_SIZE, CUSTOM_SPECIES_FILE_TYPE } from '../../data/constants.js';
+import { importSinglePokemon, isOwnPokemonExport } from '../../utils/exportUtils.js';
 import { sanitizeImportedCustomSpecies } from '../../utils/importSanitizers.js';
 import { POKEMON_TYPES, getCombinedTypeEffectiveness } from '../../data/typeChart.js';
-import { calculatePokemonHP } from '../../utils/dataUtils.js';
+import { calculatePokemonHP, needsRules35Update } from '../../utils/dataUtils.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import toast from '../../utils/toast.js';
 import { useUI, useModal, useConfirmModal, usePokedex, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
@@ -24,12 +24,12 @@ import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 const PokemonTab = () => {
     const onTabKeyDown = useTabListKeyboard();
     // Get state from contexts
-    const { customSpecies, setCustomSpecies } = usePokedex();
+    const { pokedex, customSpecies, setCustomSpecies } = usePokedex();
     const { pokemonView, setPokemonView, editingPokemon: editingPokemonId, setEditingPokemon: setEditingPokemonId } = useUI();
     const { openComparison } = useModal();
     const { showConfirm } = useConfirmModal();
     const { trainer, setTrainer, party, reserve, setParty, setReserve, moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon } = useTrainerContext();
-    const { addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon, evolvePokemon, devolvePokemon } = usePokemonContext();
+    const { addPokemon, updateToRules, updatePokemon, restorePokemon, deletePokemon, importPokemon, evolvePokemon, devolvePokemon } = usePokemonContext();
     const [filter, setFilter] = useState(() => ({
         search: '',
         type: safeLocalStorageGet('pta35-pokemon-filter-type', '')
@@ -98,17 +98,19 @@ const PokemonTab = () => {
         return { weakCount, resistCount, immuneCount, offenseTypes };
     }, [party]);
 
+    const outdatedCount = useMemo(() => [...party, ...reserve].filter(p => needsRules35Update(p, pokedex)).length, [party, reserve, pokedex]);
+
     // Custom species export/import handlers
     const customSpeciesFileRef = useRef(null);
 
     const handleExportCustomSpecies = () => {
         if (!customSpecies.length) { toast.warning('No custom species to export.'); return; }
-        const data = JSON.stringify({ type: 'pta-custom-species', version: '1.0', customSpecies }, null, 2);
+        const data = JSON.stringify({ type: CUSTOM_SPECIES_FILE_TYPE, version: '1.0', customSpecies }, null, 2);
         const blob = new Blob([data], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `pta-custom-species-${new Date().toISOString().slice(0,10)}.json`;
+        a.download = `pta35-custom-species-${new Date().toISOString().slice(0,10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Exported ${customSpecies.length} custom species.`);
@@ -123,15 +125,22 @@ const PokemonTab = () => {
         reader.onload = (ev) => {
             try {
                 const parsed = JSON.parse(ev.target.result);
-                if (parsed.type !== 'pta-custom-species' || !Array.isArray(parsed.customSpecies)) {
+                if (![CUSTOM_SPECIES_FILE_TYPE, 'pta-custom-species'].includes(parsed.type) || !Array.isArray(parsed.customSpecies)) {
                     toast.error('Invalid custom species file.'); return;
                 }
                 const incoming = sanitizeImportedCustomSpecies(parsed.customSpecies);
-                setCustomSpecies(prev => {
+                const add = () => setCustomSpecies(prev => {
                     const existing = new Set(prev.map(s => s.species?.toLowerCase()));
                     const fresh = incoming.filter(s => !existing.has(s.species?.toLowerCase()));
                     toast.success(`Imported ${fresh.length} new species (${incoming.length - fresh.length} duplicates skipped).`);
                     return [...prev, ...fresh];
+                });
+                if (parsed.type === CUSTOM_SPECIES_FILE_TYPE) { add(); return; }
+                showConfirm({
+                    title: 'Is This File From This App?',
+                    message: 'It may be an old export of yours, or it may come from PTA Dex or PTA3 Dex, whose species use different rules. Import it anyway?',
+                    confirmLabel: 'Import',
+                    onConfirm: add
                 });
             } catch { toast.error('Could not parse file — is it valid JSON?'); }
         };
@@ -223,7 +232,7 @@ const PokemonTab = () => {
     }, [showMoreMenu]);
 
     // The file or clipboard comes from outside the app, so show what's in it before adding it
-    const confirmImportPokemon = (pokemon) => {
+    const confirmImportPokemon = (pokemon, isOwn) => {
         const toParty = pokemonView === 'party' && party.length < MAX_PARTY_SIZE;
         const destination = toParty ? 'Party' : 'Reserve';
         const name = pokemon.name || pokemon.species || 'Pokémon';
@@ -237,7 +246,8 @@ const PokemonTab = () => {
                 `Max HP: ${calculatePokemonHP(pokemon)}`,
                 `Moves: ${(pokemon.moves || []).map(m => m.name).join(', ') || 'None'}`,
                 '',
-                pokemonView === 'party' && !toParty ? 'Your party is full, so it will be added to your Reserve.' : `It will be added to your ${destination}.`
+                pokemonView === 'party' && !toParty ? 'Your party is full, so it will be added to your Reserve.' : `It will be added to your ${destination}.`,
+                ...(isOwn ? [] : ['', 'This export does not say it was made by PTA3.5 Dex. If it comes from PTA Dex or PTA3 Dex, its stats and moves use different rules.'])
             ].join('\n'),
             confirmLabel: 'Add Pokémon',
             onConfirm: () => {
@@ -273,7 +283,7 @@ const PokemonTab = () => {
             try {
                 const pokemon = importSinglePokemon(e.target.result);
                 if (pokemon) {
-                    confirmImportPokemon(pokemon);
+                    confirmImportPokemon(pokemon, isOwnPokemonExport(e.target.result));
                 }
             } catch (err) {
                 toast.error('Error reading file: ' + err.message);
@@ -290,7 +300,7 @@ const PokemonTab = () => {
             const text = await navigator.clipboard.readText();
             const pokemon = importSinglePokemon(text);
             if (pokemon) {
-                confirmImportPokemon(pokemon);
+                confirmImportPokemon(pokemon, isOwnPokemonExport(text));
             } else {
                 toast.error('Invalid Pokemon data in clipboard. Make sure you copied a valid PTA Pokemon export.');
             }
@@ -415,6 +425,7 @@ const PokemonTab = () => {
                             boxShadow: 'var(--shadow-md)', minWidth: '240px', zIndex: 100, overflow: 'hidden'
                         }}>
                             {[
+                                outdatedCount > 0 && { label: `⬆️ Update ${outdatedCount} Pokémon to PTA3.5`, onClick: () => updateToRules() },
                                 { label: '📄 Import Pokémon from File', onClick: () => fileInputRef.current?.click() },
                                 { label: '📋 Import Pokémon from Clipboard', onClick: handleClipboardImport },
                                 pokemonView === 'party' && { label: `⭐ Party Presets${partyPresets.length ? ` (${partyPresets.length})` : ''}`, onClick: () => setActivePanel(p => p === 'presets' ? null : 'presets') },

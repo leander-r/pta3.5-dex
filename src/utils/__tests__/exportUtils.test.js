@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { importSinglePokemon, generatePrintSheetHTML, copyToClipboard } from '../exportUtils.js';
+import { importSinglePokemon, isOwnPokemonExport, copyPokemonToClipboard, generatePrintSheetHTML, copyToClipboard } from '../exportUtils.js';
 
 const validPokemonData = {
     type: 'pta-pokemon',
@@ -20,6 +20,27 @@ const validPokemonData = {
     exportedAt: new Date().toISOString(),
     version: '1.0',
 };
+
+describe('keeping files apart from pta-dex and pta3-dex', () => {
+    it('recognises only this app\'s own file type as its own', () => {
+        expect(isOwnPokemonExport(JSON.stringify({ type: 'pta35-pokemon' }))).toBe(true);
+        expect(isOwnPokemonExport(JSON.stringify(validPokemonData))).toBe(false);
+        expect(isOwnPokemonExport('not json')).toBe(false);
+    });
+    it('exports its own type, which the other apps refuse, and imports it with its 3.5 data', async () => {
+        let copied = '';
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async (t) => { copied = t; } } });
+        await copyPokemonToClipboard({ id: 1, name: 'Pika', species: 'Pikachu', types: ['Electric'], monsterDie: 'd6', accuracyMods: { atk: 3, satk: 2, eff: 1 }, passives: ['Static'], moves: [{ name: 'Howl', type: 'Normal', category: 'Style', frequency: 'At-Will' }] });
+        vi.unstubAllGlobals();
+        expect(JSON.parse(copied).type).toBe('pta35-pokemon');
+        const back = importSinglePokemon(copied);
+        expect(back).toMatchObject({ monsterDie: 'd6', accuracyMods: { atk: 3, satk: 2, eff: 1 }, passives: ['Static'] });
+        expect(back.moves[0].category).toBe('Style');
+    });
+    it('drops an invalid Monster Die', () => {
+        expect(importSinglePokemon({ ...validPokemonData, pokemon: { ...validPokemonData.pokemon, monsterDie: 'd999' } }).monsterDie).toBeNull();
+    });
+});
 
 describe('importSinglePokemon', () => {
     it('returns a sanitized pokemon object with a new ID for valid data', () => {

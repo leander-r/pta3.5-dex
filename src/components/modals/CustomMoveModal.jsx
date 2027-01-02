@@ -181,6 +181,7 @@ const CustomMoveModal = () => {
                                 <option value="Physical">Physical</option>
                                 <option value="Special">Special</option>
                                 <option value="Status">Status</option>
+                                <option value="Style">Style</option>
                             </select>
                         </div>
                     </div>

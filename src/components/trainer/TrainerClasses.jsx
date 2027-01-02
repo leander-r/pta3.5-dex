@@ -90,7 +90,9 @@ const TrainerClasses = () => {
     const doRemoveClass = (cls) => {
         const allClassFeatureNames = new Set(
             Object.entries(GAME_DATA.features || {})
-                .filter(([_, data]) => data.category === cls)
+                .filter(([_, data]) => data.category === cls
+                    // A feature 3.5 moved to another class still belongs here if that class isn't taken
+                    || (data.movedFrom === cls && !(trainer.classes || []).includes(data.category)))
                 .map(([name]) => name)
         );
         const classSkillsToRemove = (trainer.classSkills || {})[cls] || [];

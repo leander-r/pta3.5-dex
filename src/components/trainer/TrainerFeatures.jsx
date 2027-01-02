@@ -9,6 +9,7 @@ import React, { useState, useMemo } from 'react';
 import { useDetailModal, useHelp, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import EmptyState from '../common/EmptyState.jsx';
+import { getFeatureChanges35 } from '../../utils/classFeatures35.js';
 
 const STAT_LABELS = {
     atk: 'Attack', def: 'Defense', satk: 'Sp. Attack', sdef: 'Sp. Defense', spd: 'Speed'
@@ -22,7 +23,7 @@ const STAT_LABELS = {
 const TrainerFeatures = () => {
     const { showDetail } = useDetailModal();
     const { setShowCustomFeatureModal } = useModal();
-    const { trainer, setTrainer, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop } = useTrainerContext();
+    const { trainer, setTrainer, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop, updateFeaturesToRules } = useTrainerContext();
     const { GAME_DATA } = useGameData();
     const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
@@ -34,9 +35,9 @@ const TrainerFeatures = () => {
         if (pendingFeatureDrop) { setCollapsed(false); setDropTarget(null); }
     }, [pendingFeatureDrop]);
 
-    const currentFeatures = trainer.features || [];
+    const currentFeatures = useMemo(() => trainer.features || [], [trainer.features]);
     const trainerClasses = trainer.classes || [];
-    const classLevels = trainer.classLevels || {};
+    const classLevels = useMemo(() => trainer.classLevels || {}, [trainer.classLevels]);
 
     const ownedFeatureNames = useMemo(() =>
         new Set(currentFeatures.map(f => typeof f === 'object' ? f.name : f)),
@@ -59,6 +60,11 @@ const TrainerFeatures = () => {
         });
         return results.sort((a, b) => a.name.localeCompare(b.name));
     }, [GAME_DATA.features, classLevels, ownedFeatureNames]);
+
+    const isOutdated = useMemo(() => {
+        const { lose, gain } = getFeatureChanges35(trainer, GAME_DATA.features);
+        return lose.length + gain.length > 0;
+    }, [trainer, GAME_DATA.features]);
 
     const handleRemoveCustomFeature = (featureName) => {
         setTrainer(prev => ({
@@ -104,6 +110,13 @@ const TrainerFeatures = () => {
                     </button>
                 </span>
             </h3>
+
+            {isOutdated && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '12px', padding: '10px 12px', borderRadius: '8px', background: 'var(--tone-blue-bg)', color: 'var(--tone-blue-text)', fontSize: '13px' }}>
+                    <span style={{ flex: 1, minWidth: '180px' }}>This trainer still has PTA3 class features.</span>
+                    <button className="btn btn-secondary" onClick={updateFeaturesToRules}>Update to PTA3.5</button>
+                </div>
+            )}
 
             {!collapsed && <>
                 <p className="section-description" style={{ fontSize: '12px' }}>

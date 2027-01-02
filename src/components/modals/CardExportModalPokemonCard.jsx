@@ -5,14 +5,14 @@
 import React from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
-import { getActualStats, calculatePokemonHP, calculateSTAB } from '../../utils/dataUtils.js';
+import { getActualStats, calculatePokemonHP, calculateSTAB, resolveMonsterDie } from '../../utils/dataUtils.js';
 import { GAME_DATA } from '../../data/configs.js';
 import { CARD_TOKENS, StatBar, SectionHeader, getNatureIndicator, getFrequencyAbbr, PokemonStatusBadges, shinyFrame, hideBrokenImage } from './cardExportModalShared.jsx';
 
 const PokemonCard = ({ poke }) => {
     const actualStats = getActualStats(poke);
     const maxHP = calculatePokemonHP(poke);
-    const currentHP = maxHP - (poke.currentDamage || 0);
+    const currentHP = Math.max(0, maxHP - (poke.currentDamage || 0));
     const hpPercent = (currentHP / maxHP) * 100;
     const genderSymbol = poke.gender === 'male' ? '♂' : poke.gender === 'female' ? '♀' : poke.gender === 'genderless' ? '⚪' : '';
     const primaryType = poke.types[0] || 'Normal';
@@ -247,7 +247,7 @@ const PokemonCard = ({ poke }) => {
                     rightContent={`STAB: +${calculateSTAB()}`}
                 />
                 {[
-                    { label: 'HP', key: 'hp', value: actualStats.hp },
+                    { label: 'HP', key: 'hp', value: maxHP },
                     { label: 'ATK', key: 'atk', value: actualStats.atk },
                     { label: 'DEF', key: 'def', value: actualStats.def },
                     { label: 'SATK', key: 'satk', value: actualStats.satk },
@@ -321,7 +321,7 @@ const PokemonCard = ({ poke }) => {
                                                 padding: '0 5px',
                                                 borderRadius: '4px'
                                             }}>
-                                                {move.damage}
+                                                {resolveMonsterDie(move.damage, poke.monsterDie)}
                                             </span>
                                         )}
                                     </div>
@@ -364,7 +364,7 @@ const PokemonCard = ({ poke }) => {
                 position: 'relative',
                 zIndex: 1
             }}>
-                PTA3 Dex • Pokémon Card
+                PTA3.5 Dex • Pokémon Card
             </div>
         </div>
     );

@@ -7,6 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { usePokedex } from '../../contexts/index.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
+import { resolveMonsterDie } from '../../utils/dataUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
 import usePagination from '../../hooks/usePagination.js';
@@ -137,6 +138,9 @@ const SpeciesDetail = ({ species }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <SectionLabel>Base Stats</SectionLabel>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        {species.ruleset === 'PTA3' && <span title="Not in the 3.5 Pokédex yet, so this is the PTA3 entry" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--tone-orange-text)' }}>PTA3 entry</span>}
+                        {species.rarity && <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'capitalize' }}>{species.rarity}</span>}
+                        {species.monsterDie && <span title="Monster Die: the die size of moves whose power has none" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>Monster Die {species.monsterDie}</span>}
                         {size && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{size}</span>}
                         {weight && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{weight}</span>}
                         {speedFt && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{speedFt}ft</span>}
@@ -267,7 +271,7 @@ const SpeciesDetail = ({ species }) => {
                                         )}
                                         {isPTA3 && (
                                             <td style={{ padding: '5px 8px', color: 'var(--text-primary)', fontWeight: 600, fontSize: '11px' }}>
-                                                {move.damage || '—'}
+                                                {resolveMonsterDie(move.damage, species.monsterDie) || '—'}
                                             </td>
                                         )}
                                     </tr>

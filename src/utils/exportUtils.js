@@ -2,10 +2,11 @@
 // EXPORT UTILITIES
 // ============================================================
 
-import { getActualStats, calculatePokemonHP } from './dataUtils.js';
+import { getActualStats, calculatePokemonHP, resolveMonsterDie } from './dataUtils.js';
 import { SPECIAL_FORM_INFO, VALID_SPECIAL_FORMS } from '../data/specialForms.js';
 import { validateAvatar } from './avatarUtils.js';
 import toast from './toast.js';
+import { MONSTER_DICE, POKEMON_FILE_TYPE } from '../data/constants.js';
 
 /**
  * Short "✨ Shiny" / "💠 Tera: Fire" / "🔴 Alpha" tags for a Pokémon.
@@ -54,7 +55,7 @@ export const copyToClipboard = async (text, successMessage = 'Copied to clipboar
  * @returns {Promise<boolean>} false if the user closed the share sheet
  */
 export const shareOrDownloadJson = async (data, filename, title) => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type: 'application/json' });
 
     // Desktop browsers can share too, but there a download is what people expect
     if (window.matchMedia?.('(pointer: coarse)').matches && navigator.share && navigator.canShare) {
@@ -191,6 +192,11 @@ const captureCard = async (card, filename, html2canvas) => {
     }
 };
 
+/** True when an export carries this app's own file type, so can't be from pta-dex or pta3-dex. */
+export const isOwnPokemonExport = (json) => {
+    try { return JSON.parse(json)?.type === POKEMON_FILE_TYPE; } catch { return false; }
+};
+
 /**
  * Export single Pokemon as JSON for trading/sharing
  */
@@ -199,7 +205,7 @@ export const exportSinglePokemon = (pokemon) => {
     const { id, ...pokemonData } = pokemon;
 
     const exportData = {
-        type: 'pta-pokemon',
+        type: POKEMON_FILE_TYPE,
         pokemon: {
             ...pokemonData,
             // Ensure all important fields are included
@@ -345,7 +351,7 @@ const validateMove = (move) => {
 
     // For category, prefer standard values but allow homebrew
     let category = sanitizeString(move.category || '', 30);
-    if (!category || !['Physical', 'Special', 'Status'].includes(category)) {
+    if (!category || !['Physical', 'Special', 'Status', 'Style'].includes(category)) {
         // If it's a non-standard category, keep it (homebrew) but sanitize
         category = category || 'Physical';
     }
@@ -368,7 +374,7 @@ const validateMove = (move) => {
         damage: sanitizeString(move.damage || '', 30),
         frequency,
         range: sanitizeString(move.range || '', 50),
-        effect: sanitizeString(move.effect || '', 500),
+        effect: sanitizeString(move.effect || '', 1000),
         description: sanitizeString(move.description || '', 1000), // Allow move descriptions
     };
 };
@@ -410,8 +416,9 @@ export const importSinglePokemon = (jsonData) => {
             throw new Error('Invalid data format');
         }
 
-        if (data.type !== 'pta-pokemon') {
-            throw new Error('Invalid Pokemon file format. Expected type "pta-pokemon".');
+        // 'pta-pokemon' is what this app used to write, and what pta-dex and pta3-dex still write
+        if (data.type !== POKEMON_FILE_TYPE && data.type !== 'pta-pokemon') {
+            throw new Error('Invalid Pokemon file format. Expected a PTA3.5 Dex Pokemon export.');
         }
 
         if (!data.pokemon || typeof data.pokemon !== 'object') {
@@ -483,6 +490,12 @@ export const importSinglePokemon = (jsonData) => {
             ability3: sanitizeString(pokemon.ability3 || '', 50),
             moves,
             baseStats: validateStats(pokemon.baseStats, IMPORT_LIMITS.MAX_STAT, IMPORT_LIMITS.MAX_HP_STAT),
+            monsterDie: MONSTER_DICE.includes(pokemon.monsterDie) ? pokemon.monsterDie : null,
+            accuracyMods: pokemon.accuracyMods && typeof pokemon.accuracyMods === 'object'
+                ? Object.fromEntries(['atk', 'satk', 'eff'].map(k => [k, clampNumber(pokemon.accuracyMods[k], -20, 20, 0)]))
+                : null,
+            passives: (Array.isArray(pokemon.passives) ? pokemon.passives : [])
+                .filter(p => typeof p === 'string').map(p => sanitizeString(p, 50)).filter(Boolean).slice(0, 20),
             statBonuses: validateStatBonuses(pokemon.statBonuses),
             currentDamage: clampNumber(pokemon.currentDamage, 0, 9999, 0),
             gender,
@@ -562,7 +575,7 @@ export const generatePrintSheetHTML = (trainer, party) => {
         const pokeMaxHP = safeNum(calculatePokemonHP(poke));
         const abilities = escapeHtml([poke.ability, poke.ability2, poke.ability3].filter(Boolean).join(', ')) || '—';
         const movesRows = (poke.moves || []).map(m =>
-            `<tr><td>${escapeHtml(m.name || '?')}</td><td>${escapeHtml(m.type || '?')}</td><td>${escapeHtml(m.category || '?')}</td><td>${escapeHtml(m.damage || '—')}</td><td>${escapeHtml(m.frequency || '—')}</td></tr>`
+            `<tr><td>${escapeHtml(m.name || '?')}</td><td>${escapeHtml(m.type || '?')}</td><td>${escapeHtml(m.category || '?')}</td><td>${escapeHtml(resolveMonsterDie(m.damage, poke.monsterDie) || '—')}</td><td>${escapeHtml(m.frequency || '—')}</td></tr>`
         ).join('') || '<tr><td colspan="5" style="color:#999;">No moves</td></tr>';
         const badges = getPokemonBadges(poke);
         const badgesHtml = badges.length > 0
@@ -576,7 +589,7 @@ export const generatePrintSheetHTML = (trainer, party) => {
                 <span>${types} · Max HP: ${pokeMaxHP}${badgesHtml}</span>
             </div>
             <p style="margin:4px 0;font-size:12px;"><strong>Nature:</strong> ${escapeHtml(poke.nature || 'Hardy')} &nbsp; <strong>Abilities:</strong> ${abilities}</p>
-            ${statTable(getActualStats(poke))}
+            ${statTable({ ...getActualStats(poke), hp: pokeMaxHP })}
             <table class="move-table">
                 <thead><tr><th>Move</th><th>Type</th><th>Cat.</th><th>Damage</th><th>Frequency</th></tr></thead>
                 <tbody>${movesRows}</tbody>
@@ -693,7 +706,7 @@ export const generatePrintSheetHTML = (trainer, party) => {
     ${partyCards || '<p style="color:#999;">No Pokémon in party.</p>'}
 
     <p style="text-align:center;font-size:11px;color:#aaa;margin-top:20px;">
-        Generated by PTA3 Dex · ${new Date().toLocaleDateString()}
+        Generated by PTA3.5 Dex · ${new Date().toLocaleDateString()}
     </p>
 </div>
 </body>
@@ -708,7 +721,7 @@ export const copyPokemonToClipboard = (pokemon) => {
     const { id, ...pokemonData } = pokemon;
 
     const exportData = {
-        type: 'pta-pokemon',
+        type: POKEMON_FILE_TYPE,
         pokemon: pokemonData,
         exportedAt: new Date().toISOString(),
         version: '1.0'

@@ -3,7 +3,7 @@
 // ============================================================
 
 import { getPointBuyCost } from './dataUtils.js';
-import { CREATION_STAT_POINTS, CURRENT_SAVE_VERSION, MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
+import { CREATION_STAT_POINTS, CURRENT_SAVE_VERSION, isOwnAppId, MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
 
 /**
  * Size caps applied to a save payload crossing a trust boundary (file import).
@@ -272,6 +272,35 @@ export const migrateSaveData = (data) => {
 // Versioned migration pipeline
 // ============================================================
 
+/**
+ * The PTA3 legendary entries had no move categories, so their moves were saved as Physical.
+ * Corrects those from the move catalogue; custom moves and other species are left alone.
+ */
+export const repairLegacyMoveCategories = (data, moves = {}, legacySpecies = []) => {
+    if (!legacySpecies.length) return { data, repaired: false };
+    const legacy = new Set(legacySpecies);
+    let repaired = false;
+    const fixTeam = (team) => (Array.isArray(team) ? team.map(poke => {
+        if (!legacy.has(poke?.species) || !Array.isArray(poke.moves)) return poke;
+        let changed = false;
+        const fixed = poke.moves.map(m => {
+            const category = m?.source !== 'custom' && (!m?.category || m.category === 'Physical') && moves[m?.name]?.category;
+            if (!category || category === m.category) return m;
+            changed = true;
+            return { ...m, category };
+        });
+        if (!changed) return poke;
+        repaired = true;
+        return { ...poke, moves: fixed };
+    }) : team);
+    const result = {
+        ...data,
+        ...(Array.isArray(data?.trainers) && { trainers: data.trainers.map(t => ({ ...t, party: fixTeam(t.party), reserve: fixTeam(t.reserve) })) }),
+        ...(Array.isArray(data?.npcs) && { npcs: data.npcs.map(n => (n?.team ? { ...n, team: fixTeam(n.team) } : n)) }),
+    };
+    return repaired ? { data: result, repaired } : { data, repaired };
+};
+
 /** Skills used to be a plain array of names; they are now { name: talents }. */
 export const migrateSkillsToObject = (skills) => {
     if (!skills) return {};
@@ -339,7 +368,7 @@ const SAVE_MIGRATIONS = [
  */
 const getSaveVersion = (data) => {
     const version = Math.floor(Number(data?.version));
-    return data?.app === 'pta3' && version >= 3 ? version : 0;
+    return isOwnAppId(data?.app) && version >= 3 ? version : 0;
 };
 
 /**
@@ -349,12 +378,14 @@ const getSaveVersion = (data) => {
  * @param {Object} options
  * @param {Object} options.features     - GAME_DATA.features; legacy features are only cleaned up
  *                                        when this is loaded, so being offline can't wipe them
+ * @param {Object} options.moves        - GAME_DATA.moves, and
+ * @param {string[]} options.legacySpecies - species still on PTA3 data, to correct saved move categories
  * @param {boolean} options.trustVersion - false for imported files, whose version field may be edited
  * @param {Function} options.sanitize   - applied after migrating, before stat-point accounting
  * @returns {{ data: Object, migrated: boolean, changed: boolean }} `migrated` means the trainer's
  *          stats were converted from the old rules; `changed` means anything at all was updated
  */
-export const prepareSave = (data, { features = {}, trustVersion = true, sanitize } = {}) => {
+export const prepareSave = (data, { features = {}, moves, legacySpecies, trustVersion = true, sanitize } = {}) => {
     const startVersion = trustVersion ? getSaveVersion(data) : 0;
     let current = data;
     SAVE_MIGRATIONS.forEach(step => {
@@ -367,11 +398,12 @@ export const prepareSave = (data, { features = {}, trustVersion = true, sanitize
     if (Object.keys(features).length > 0) {
         ({ data: current, cleaned } = cleanupLegacyFeatures(current, features));
     }
-    const { data: fixedData, fixed } = fixStatPointAccounting(current);
+    const { data: repairedData, repaired } = repairLegacyMoveCategories(current, moves, legacySpecies);
+    const { data: fixedData, fixed } = fixStatPointAccounting(repairedData);
 
     return {
         data: { ...fixedData, version: Math.max(startVersion, CURRENT_SAVE_VERSION) },
         migrated: !!migrated && !data._migrated,
-        changed: startVersion < CURRENT_SAVE_VERSION || cleaned || fixed
+        changed: startVersion < CURRENT_SAVE_VERSION || cleaned || repaired || fixed
     };
 };

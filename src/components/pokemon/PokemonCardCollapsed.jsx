@@ -38,7 +38,7 @@ const PokemonCardCollapsed = ({
 
     const displayName = pokemon.name || pokemon.species || 'Pokémon';
     const maxHP = useMemo(() => calculatePokemonHP(pokemon), [pokemon]);
-    const currentHP = maxHP - (pokemon.currentDamage || 0);
+    const currentHP = Math.max(0, maxHP - (pokemon.currentDamage || 0));
     const activeStatusConditions = STATUS_CONDITIONS.filter(c => pokemon.statusConditions?.[c.key]);
     const loyaltyLevel = pokemon.loyalty ?? 2;
     const loyaltyInfo = LOYALTY_INFO[loyaltyLevel] || LOYALTY_INFO[2];

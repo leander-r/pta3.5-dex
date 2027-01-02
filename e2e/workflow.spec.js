@@ -45,7 +45,7 @@ test('a full backup copied to the clipboard can be pasted back in', async ({ pag
     await page.getByRole('button', { name: 'To Clipboard' }).click();
     await expect(page.getByText('All data copied to clipboard!')).toBeVisible();
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
-    expect(copied).toMatchObject({ app: 'pta3', npcs: [{ name: 'Brock' }], trainers: [{ honors: 2 }] });
+    expect(copied).toMatchObject({ app: 'pta35', npcs: [{ name: 'Brock' }], trainers: [{ honors: 2 }] });
     expect(copied).toHaveProperty('customMoves');
     expect(copied).toHaveProperty('customOrigins');
 
@@ -62,6 +62,18 @@ test('a clipboard export from another app is refused', async ({ page }) => {
     await page.getByRole('button', { name: 'From Clipboard' }).click();
     await expect(page.getByText(/different version of the app/)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a file pta-dex or pta3-dex could have written asks before converting it', async ({ page }) => {
+    for (const marker of [{}, { app: 'pta3', version: '2.1' }]) {
+        await page.evaluate(d => navigator.clipboard.writeText(JSON.stringify(d)), { ...marker, trainers: [{ id: 9, name: 'Gary', level: 4 }] });
+        await openDataMenu(page);
+        await page.getByRole('button', { name: /^Import Data/ }).click();
+        await page.getByRole('button', { name: 'From Clipboard' }).click();
+        await expect(page.getByRole('dialog')).toContainText('may come from PTA Dex or PTA3 Dex');
+        await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
 });
 
 test('importing a Pokémon shows it before adding it', async ({ page }) => {
@@ -166,7 +178,7 @@ test('evolution line, honors bar and capture marker', async ({ page }) => {
     await page.getByRole('button', { name: 'Sparky', exact: true }).click();
     await page.getByRole('tab', { name: 'evolution' }).click();
     const line = page.getByRole('region', { name: 'Evolution line' });
-    await expect(line.getByRole('listitem')).toHaveText(['Pichu', 'Pikachu', 'Raichu', 'Alolan Raichu']);
+    await expect(line.getByRole('listitem')).toHaveText(['Pichu', 'Pikachu', 'Raichu', 'Raichu (Island)']);
     await expect(line.locator('[aria-current]')).toHaveText('Pikachu');
 
     await goToTab(page, 'GM Tools');

@@ -5,15 +5,12 @@
 This plan implements the confirmed rule changes documented in `PTA3.5_RULE_DIFF.md` (read that
 file first for full sourcing/evidence — this plan only summarizes what each phase does and why).
 
-**Scope note — PTA3.5 is a rolling release.** Only the Player's Handbook and Nutshell Rules are
-published today. The 3.5 Pokédex is "coming later 2026" and the GM's Guide + PHB2 are due 2027
-(per the authors' official Linktree). This plan is split into:
+**Scope note — PTA3.5 is a rolling release.** The Player's Handbook (V.3.5.3), Nutshell Rules
+and 3.5 Pokédex are out; the GM's Guide + PHB2 are due during 2027. This plan is split into:
 - **Phases 1-5: buildable now** — core-rules changes sourced entirely from the PHB1/Nutshell Rules
   we have, independent of per-species Pokédex data. **All of Phases 1-5 are done** (2026-11-09) —
   full test suite and production build both verified passing.
-- **Phase 6: blocked** — anything requiring the 3.5 Pokédex (Monster Die values, Style moves,
-  per-species variable-dice moves). Do not guess at or back-fill this from the old Pokédex; wait
-  for the book.
+- **Phase 6: done** (2027-01-02) — Pokédex re-extraction, Monster Die, Style moves, V.3.5.3 changes.
 - **Phase 7: optional follow-up** — lower-priority verification work (full class-feature diff,
   full move-keyword audit) that doesn't block anything else.
 
@@ -180,11 +177,25 @@ anywhere, and that's correctly deferred to Phase 6 once the Pokédex ships).
 
 ---
 
-## Phase 6 — BLOCKED until the PTA3.5 Pokédex ships ("later 2026")
+## Phase 6 — PTA3.5 Pokédex ✅ DONE (2027-01-02)
 
-Do not start this phase until the 3.5 Pokédex is published and added to `reference material/`.
-When it ships, this becomes the Phase-12-equivalent of the original PTA3 adaptation
-(`pokedex.min.json` re-extraction), plus these new, confirmed-required schema additions:
+Regenerate with `scripts/extract-pokedex35-layout.py <pdf> dump.json` (~3 min), `parse-pokedex35.py
+dump.json entries.json`, then `build-pokedex35.py entries.json` from the repo root, starting from the data
+files as they were before this phase (commit c8e7f33), then `apply-features35.py features.json` (class features
+and legendary repairs; `features.json` comes from `parse-handbook35-features.py`). 978 species come from the 3.5 book. 123 it lacks (legendaries, mythicals) stay as
+PTA3 entries marked `ruleset: "PTA3"`, as do all `megaForms`, until PHB2.
+
+- `monsterDie: "d8"` per species; powers without a die size are stored as `3dMD` and resolved by
+  `resolveMonsterDie`. An unknown Monster Die blocks the roll instead of guessing.
+- `category: "Style"`, one per Pokémon unless it has Lucky Charm (`hasStyleConflict`).
+- Saved Pokémon are only changed if the user chooses "Update to PTA3.5" (`updateToRules35`).
+- `DATA_SCHEMA` (configs.js) makes both loaders ignore caches from before this change.
+- Handbook V.3.5.3: origin Monster Die caps, Lethal (Chip/Crit), instruments and kits.
+
+Kept apart from pta-dex and pta3-dex, which share the origin: saves and exports carry `app: "pta35"`,
+Pokémon files `type: "pta35-pokemon"`, and the service worker only touches `pta3.5-dex-*` caches.
+
+Original requirements:
 
 - **`monsterDie` field per species** (e.g. `"d6"`), shown in the 3.5 handbook as a required part
   of every stat block ("Pikachu — d6"), used to resolve any move in that species' list whose power
@@ -201,10 +212,12 @@ When it ships, this becomes the Phase-12-equivalent of the original PTA3 adaptat
 
 ## Phase 7 — Optional follow-up (not blocking, do opportunistically)
 
-- **Full class-feature text diff**: only class *unlock mechanics* (Lv 3/7/11) and cross-class
-  *prerequisites* were verified as unchanged. The actual level-by-level feature text for all 7 base
-  + 35 advanced classes in `src/data/configs.js`'s `trainerClasses` wasn't diffed — if any wording
-  changed, that data would need updates even though unlock levels don't.
+- ~~Class-feature text is still PTA3~~ **Done 2027-01-02** for the 30 classes in the 3.5 Handbook:
+  `scripts/parse-handbook35-features.py` reads the book and `scripts/apply-features35.py` merges it
+  (42 new features, 16 at another level, 2 in another class). The 42 features 3.5 replaced stay in the
+  data marked `retired`, so saved trainers keep them until they choose "Update to PTA3.5" on the
+  Features card (`src/utils/classFeatures35.js`). Martial Artist, Psychic and their advanced classes
+  wait for the second Handbook.
 - **Full Move Keywords audit**: Binding/Coat/Hazards/Multi-Turn/Priority/Reaction/Scatter/
   Terrain/Weather were sample-verified as present in both rulesets; a line-by-line diff of their
   exact text wasn't done (only Lethal/Latched/Stance were confirmed as wholly new).
@@ -228,4 +241,4 @@ When it ships, this becomes the Phase-12-equivalent of the original PTA3 adaptat
 | `src/utils/__tests__/dataUtils.test.js`, `src/components/battle/__tests__/CombatStagesPanel.test.jsx`, `src/utils/__tests__/dataMigration.test.js` | 2, 3 | Updated to PTA3.5 expectations | ✅ Done |
 | `src/components/reference/GameRulesSection.jsx` | 4 | Optional: Lethal/Latched/Stance glossary entries | Not started |
 | `src/data/configs.js` | 5, 7 | Verify (no change needed for natures — confirmed) ; class-feature text follow-up | Natures verified; class-feature diff not started |
-| `pokedex.min.json`, `src/data/pokedexLoader.js`, `src/components/modals/MoveLearnModal.jsx` | 6 (blocked) | Monster Die, Style moves — wait for 3.5 Pokédex | Blocked |
+| `pokedex.min.json`, `src/data/pokedexLoader.js`, `src/components/modals/MoveLearnModal.jsx` | 6 | Monster Die, Style moves, 3.5 Pokédex | ✅ Done |

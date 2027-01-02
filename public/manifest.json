@@ -1,6 +1,6 @@
 {
-  "name": "PTA3 Dex",
-  "short_name": "PTA3 Dex",
+  "name": "PTA3.5 Dex",
+  "short_name": "PTA3.5 Dex",
   "description": "Pokémon Tabletop Adventures 3rd Edition Character Manager",
   "start_url": "./",
   "scope": "./",

@@ -4,7 +4,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
-import { calculateSTAB, getActualStats, calculatePokemonHP, parseDice, getStageDiceDelta, parseHealFormula, parseCritThreshold, calcModifier } from '../../utils/dataUtils.js';
+import { calculateSTAB, getActualStats, calculatePokemonHP, getFormHPMultiplier, parseDice, getStageDiceDelta, parseHealFormula, parseCritThreshold, calcModifier, getMonsterDie, usesMonsterDie, resolveMonsterDie, isNonDamaging, isLethalMove } from '../../utils/dataUtils.js';
 import toast from '../../utils/toast.js';
 import { usePokedex, useDetailModal, useHelp, useUI, useGameData, useTrainerContext, usePokemonContext, useData } from '../../contexts/index.js';
 import { MAX_ROLL_HISTORY, MAX_MOVE_TABLE, Z_MOVE_TABLE, TERA_CROWN_TABLE } from '../../data/constants.js';
@@ -132,6 +132,7 @@ const BattleTab = () => {
     const [applyStab, setApplyStab] = useState(true);
     const [selectedPokemonId, setSelectedPokemonId] = useState(null);
     const [acOverride, setAcOverride] = useState('');
+    const [lethalChoice, setLethalChoice] = useState(''); // '' | 'chip' | 'crit'
     const [megaEvolved, setMegaEvolved] = useState(false);
     const [currentMegaForm, setCurrentMegaForm] = useState(null);
     const [zMoveUsed, setZMoveUsed] = useState(false);
@@ -303,16 +304,13 @@ const BattleTab = () => {
             : baseStats;
         const afterTera = (!isTerastallized) ? afterMega : { ...afterMega, def: afterMega.def + 3, sdef: afterMega.sdef + 3 };
         // Apply special form (Alpha / Totem / Titan) stat overrides
-        let afterForm = { ...afterTera };
+        const afterForm = { ...afterTera, hp: afterTera.hp * getFormHPMultiplier(pokemon) };
         const sf = pokemon.specialForm;
         if (sf === 'alpha' || sf === 'totem') {
-            afterForm.hp  = afterForm.hp * 2;
             afterForm.atk = afterForm.atk + 5;
             afterForm.satk = afterForm.satk + 5;
             const defStat = pokemon.specialFormDefStat || 'def';
             afterForm[defStat] = Math.max(afterForm[defStat], 15);
-        } else if (sf === 'titan') {
-            afterForm.hp = afterForm.hp * 10;
         }
         // Apply temporary stat boosts and held item bonuses
         const boosts = pokemon.tempStatBoosts || {};
@@ -328,14 +326,19 @@ const BattleTab = () => {
     const gMaxData = useMemo(() => {
         if (!selectedPokemon?.species) return null;
         return GAME_DATA.gigantamaxForms?.[selectedPokemon.species] || null;
-    }, [selectedPokemon]);
+    }, [selectedPokemon, GAME_DATA.gigantamaxForms, GAME_DATA.uniqueZMoves]);
 
     const canGigantamax = !!gMaxData;
 
     const hasZMoves = useMemo(() => {
         if (!selectedPokemon) return false;
         return selectedPokemon.moves?.some(m => Z_MOVE_TABLE[m.type]) || !!(GAME_DATA.uniqueZMoves?.[selectedPokemon.species]);
-    }, [selectedPokemon]);
+    }, [selectedPokemon, GAME_DATA.gigantamaxForms, GAME_DATA.uniqueZMoves]);
+
+    const monsterDie = getMonsterDie(selectedPokemon, pokedex);
+
+    // Lethal is chosen per move
+    useEffect(() => { setLethalChoice(''); }, [selectedMove, selectedPokemonId]);
 
     // Transform the move list based on the active battle mode.
     const displayedMoves = useMemo(() => {
@@ -346,7 +349,7 @@ const BattleTab = () => {
             const seen = new Set();
             const maxMoves = selectedPokemon.moves.reduce((acc, m) => {
                 let maxMove;
-                if (m.category === 'Status') {
+                if (isNonDamaging(m)) {
                     maxMove = { name: 'Max Guard', type: 'Normal', category: 'Status', damage: null, frequency: '3/day', range: 'Self', isMaxMove: true, isMaxGuard: true, effect: 'Prevent the next 30 damage you would receive until your next action.' };
                 } else {
                     const entry = MAX_MOVE_TABLE[m.type];
@@ -374,7 +377,7 @@ const BattleTab = () => {
                 seen.add(uniqueZ.name);
             }
             selectedPokemon.moves.forEach(m => {
-                if (m.category === 'Status') return;
+                if (isNonDamaging(m)) return;
                 const zMove = Z_MOVE_TABLE[m.type];
                 if (zMove && !seen.has(zMove.name)) {
                     seen.add(zMove.name);
@@ -551,6 +554,12 @@ const BattleTab = () => {
     const rollPokemonMove = () => {
         if (!selectedPokemon || !selectedMove) return;
 
+        // Damage like "3dMD" can't be rolled without knowing the Pokémon's die; don't guess one
+        if (usesMonsterDie(selectedMove.damage) && !monsterDie) {
+            toast.warning(`Set ${selectedPokemon.name || selectedPokemon.species}'s Monster Die on its Info tab to roll ${selectedMove.name}.`);
+            return;
+        }
+
         // Z-Move — 8d12 (or species-specific damage), 1/day. Frequency is tracked but not
         // enforced here — a table can decide for itself whether to allow a second use.
         if (selectedMove.isZMove) {
@@ -614,7 +623,9 @@ const BattleTab = () => {
 
         // Target stat value (DEF/SDEF/SPD) entered via override field; null = GM call (always hit)
         const moveAC = acOverride !== '' ? (parseInt(acOverride) || null) : null;
-        const critThreshold = parseCritThreshold(selectedMove.effect || selectedMove.description);
+        // PTA3.5 Lethal: chosen before rolling, either a wider crit range or chip damage on a miss
+        const lethal = isLethalMove(selectedMove) ? lethalChoice : '';
+        const critThreshold = Math.min(parseCritThreshold(selectedMove.effect || selectedMove.description), lethal === 'crit' ? 19 : 20);
         const accRoll = Math.floor(Math.random() * 20) + 1;
         const modifiedAccRoll = accRoll + accModifier;
         const isCrit = accRoll >= critThreshold;
@@ -633,7 +644,7 @@ const BattleTab = () => {
             typeColor, ...ctx,
         };
 
-        const diceData = parseDice(selectedMove.damage);
+        const diceData = parseDice(resolveMonsterDie(selectedMove.damage, monsterDie));
 
         // Collect non-zero combat stages relevant to this roll
         const statLabel = isPhysical ? 'ATK' : 'SATK';
@@ -641,6 +652,12 @@ const BattleTab = () => {
             combatStages.acc ? { label: 'ACC', stage: combatStages.acc, bonus: combatStages.acc, isFlat: true } : null,
             diceData.count > 0 && combatStages[statKey] ? { label: statLabel, stage: combatStages[statKey], diceDelta: stageDiceDelta, isDice: true } : null,
         ].filter(Boolean);
+
+        // A Style is simply used: there is no target to hit
+        if (category === 'Style') {
+            addToHistory(buildPokemonRollEntry({ ...commonFields, accRoll: 20, accModifier: 0, modifiedAccRoll: 20, moveAC: null, acWasOverridden: false, isHit: true, isCrit: false, isStatus: true }));
+            return;
+        }
 
         if (diceData.count === 0 && diceData.flat === 0) {
             addToHistory(buildPokemonRollEntry({ ...commonFields, isStatus: true, relevantStages }));
@@ -676,8 +693,12 @@ const BattleTab = () => {
             }
         }
 
+        // Chip ignores stages, weakness/resistance and every bonus: one plain die of the move's size
+        const chipDamage = !isHit && lethal === 'chip' && diceData.sides ? rollDice(1, diceData.sides)[0] : 0;
+
         addToHistory(buildPokemonRollEntry({
             ...commonFields,
+            ...(chipDamage ? { chipDamage, chipDie: `1d${diceData.sides}` } : {}),
             dice: isHit ? (diceData.flat > 0 ? `${diceData.flat} (fixed)` : (diceCount > 0 ? `${diceCount}d${diceData.sides}` : '0 dice (stages removed all power)')) : null,
             diceBonus: diceData.bonus,
             rolls, diceTotal, statBonus: diceData.flat > 0 ? 0 : statMod, stabBonus, total, relevantStages
@@ -711,7 +732,7 @@ const BattleTab = () => {
     const rollPokemonSkill = () => {
         if (!selectedPokemon || !selectedPokemonSkill) return;
         const statKey = getPokemonCapabilityStat(selectedPokemonSkill);
-        const baseStat = (selectedPokemon.baseStats || selectedPokemon.stats)?.[statKey] || 0;
+        const baseStat = getStatsWithMega(selectedPokemon)[statKey] || 0;
         const modifier = calcModifier(baseStat);
         const rolls = rollDice(1, 20);
         const total = rolls[0] + modifier;
@@ -737,7 +758,7 @@ const BattleTab = () => {
     const getWeaponInfo = (weaponName) => {
         const item = GAME_DATA?.items?.[weaponName];
         if (!item?.effect) return { moveName: 'Weapon Attack', moveType: 'Normal' };
-        const nameMatch = item.effect.match(/^([^—\-]+)/);
+        const nameMatch = item.effect.match(/^([^—-]+)/);
         const typeMatch = item.effect.match(/Melee (\w+)/);
         return {
             moveName: nameMatch ? nameMatch[1].trim() : weaponName,
@@ -808,7 +829,7 @@ const BattleTab = () => {
         const invItem = inventory.find(i => i.name.toLowerCase() === itemName.toLowerCase());
         if (!invItem) return;
         const formula = parseHealFormula(invItem.effect || '');
-        const maxHP = calculatePokemonHP(target);
+        const maxHP = getStatsWithMega(target).hp;
         let amount = 0, rolls = [], bonus = 0, desc = '';
         if (formula.type === 'dice') {
             const d = parseDice(formula.formula);
@@ -828,7 +849,7 @@ const BattleTab = () => {
         } else {
             toast.info(`Used ${itemName} (status effect only).`);
         }
-        const hpBefore = maxHP - (target.currentDamage || 0);
+        const hpBefore = Math.max(0, maxHP - (target.currentDamage || 0));
         const hpAfter = Math.min(maxHP, hpBefore + amount);
         if (amount > 0) {
             updatePokemon(target.id, { currentDamage: Math.max(0, (target.currentDamage || 0) - amount) });
@@ -1125,7 +1146,7 @@ const BattleTab = () => {
                                     >
                                         (+{calculateSTAB()} for matching type)
                                     </span>
-                                    {selectedMove && selectedPokemon?.accuracyMods && (() => {
+                                    {selectedMove && selectedMove.category !== 'Style' && selectedPokemon?.accuracyMods && (() => {
                                         const k = selectedMove.category === 'Physical' ? 'atk' : selectedMove.category === 'Status' ? 'eff' : 'satk';
                                         const bonus = selectedPokemon.accuracyMods[k];
                                         return bonus != null ? (
@@ -1157,7 +1178,21 @@ const BattleTab = () => {
                                 </div>
                             )}
 
+                            {isLethalMove(selectedMove) && (
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '13px' }}
+                                    title="Choose before rolling. Each Lethal move benefits once per combat.">
+                                    <strong>Lethal:</strong>
+                                    <select aria-label="Lethal benefit" value={lethalChoice} onChange={(e) => setLethalChoice(e.target.value)}
+                                        style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
+                                        <option value="">Not used</option>
+                                        <option value="crit">Crit on 19–20</option>
+                                        <option value="chip">Chip damage on a miss</option>
+                                    </select>
+                                </label>
+                            )}
+
                             <MoveSelector
+                                monsterDie={monsterDie}
                                 selectedPokemon={selectedPokemon}
                                 moves={displayedMoves}
                                 selectedMove={selectedMove}
@@ -1208,6 +1243,7 @@ const BattleTab = () => {
                                     : m.isZMove ? `Roll Z-Move! (${m.damage})${zMoveUsed ? ' — already used' : ''}`
                                     : m.isTeraBlast ? `Roll Tera Blast! (3d12) — ${teraBlastUsesLeft}/3 left`
                                     : m.isTeraCrown ? `Roll ${m.name}! (${m.damage})`
+                                    : m.category === 'Style' ? 'Log Style'
                                     : 'Roll Attack!';
                                 return (
                                     <button

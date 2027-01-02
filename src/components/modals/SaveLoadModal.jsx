@@ -267,7 +267,7 @@ const AutoBackupCard = ({ payload, savedAt, index, onLoad }) => {
                     fontSize: '11px', fontWeight: '700', letterSpacing: '1px',
                     color: 'var(--text-muted, #888)', textTransform: 'uppercase'
                 }}>
-                    {index === 0 ? 'Most Recent' : `${index + 1} Saves Ago`}
+                    {index === 0 ? 'Most Recent' : 'Earlier'}
                 </span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted, #888)' }}>
                     {formatDate(payload.lastSaved)}
@@ -396,7 +396,7 @@ const SaveLoadModal = () => {
                     <div style={SECTION_LABEL_STYLE}>Auto-Backups</div>
                     {autoBackups.length === 0 ? (
                         <div style={{ ...BACKUP_CARD_STYLE, color: 'var(--text-muted, #888)', fontSize: '13px' }}>
-                            No auto-backup yet. The last few saves will be kept here as you play.
+                            No auto-backup yet. Snapshots from the last few minutes, earlier today and before will be kept here as you play.
                         </div>
                     ) : autoBackups.map(({ savedAt, payload }, i) => (
                         <AutoBackupCard key={savedAt} savedAt={savedAt} payload={payload} index={i} onLoad={restoreAutoBackup} />

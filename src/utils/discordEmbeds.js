@@ -51,10 +51,12 @@ export const buildPokemonEmbed = (roll, trainerName) => {
     if (crit) {
         const dmgStr = roll.total ? ` · **${roll.total} damage**` : '';
         description = `🎯 ${critLabel} vs AC ${roll.moveAC}${acOverride} · ${typeStr}${dmgStr}`;
+    } else if (roll.category === 'Style') {
+        description = `✨ Style · ${roll.moveType}`;
     } else if (roll.isStatus) {
         description = `${hit ? '✅ Hit' : '✗ Miss'} · Roll ${roll.accRoll}${modStr} vs AC ${roll.moveAC}${acOverride} · ${typeStr} · ${hit ? 'Effect applies!' : 'No effect'}`;
     } else if (miss) {
-        description = `✗ Miss · Roll ${roll.accRoll}${modStr} vs AC ${roll.moveAC}${acOverride} · ${typeStr}`;
+        description = `✗ Miss · Roll ${roll.accRoll}${modStr} vs AC ${roll.moveAC}${acOverride} · ${typeStr}${roll.chipDamage ? ` · **${roll.chipDamage} chip damage** (Lethal)` : ''}`;
     } else {
         const dmgStr = roll.total ? ` · **${roll.total} damage**` : '';
         description = `✅ Hit · Roll ${roll.accRoll}${modStr} vs AC ${roll.moveAC}${acOverride} · ${typeStr}${dmgStr}`;

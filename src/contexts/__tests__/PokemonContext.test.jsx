@@ -285,6 +285,17 @@ describe('getEvolutionOptions', () => {
         const options = result.current.pokemon.getEvolutionOptions({ species: 'Unknown Species' });
         expect(options).toEqual({ canEvolve: [], canDevolve: null });
     });
+
+    it('offers natural and stone evolutions, and regional forms saved the old way', () => {
+        const { result } = renderCombined();
+        const options = (p) => result.current.pokemon.getEvolutionOptions(p).canEvolve;
+        expect(options({ species: 'Bulbasaur' })).toMatchObject([{ species: 'Ivysaur', canEvolveNow: true, needsItem: null }]);
+        expect(options({ species: 'Pikachu' })).toMatchObject([
+            { species: 'Raichu', needsItem: 'Thunder Stone', note: null },
+            { species: 'Raichu (Island)', needsItem: 'Thunder Stone', note: 'From Island Habitat' },
+        ]);
+        expect(options({ species: 'Vulpix', regionalForm: 'Alolan' })).toMatchObject([{ species: 'Ninetales (Icy Mountain)' }]);
+    });
 });
 
 // ── Inventory helpers ──────────────────────────────────────────

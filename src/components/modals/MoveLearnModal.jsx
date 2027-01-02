@@ -98,7 +98,9 @@ const MoveLearnModal = () => {
                     </div>
 
                     <div className="move-learn-warning">
-                        <strong>⚠️ {moveLearnData.pokemonName} already knows 6 moves!</strong>
+                        <strong>⚠️ {moveLearnData.styleConflict
+                            ? `${moveLearnData.pokemonName} already has a Style, and can only have one!`
+                            : `${moveLearnData.pokemonName} already knows 6 moves!`}</strong>
                         <div className="move-learn-warning-text">
                             Tap a move to view details. Choose a move to forget, or skip learning.
                         </div>
@@ -111,6 +113,7 @@ const MoveLearnModal = () => {
                         <div className="move-learn-moves-list">
                             {(moveLearnData.currentMoves || [])
                                 .map((move, index) => ({ move, index }))
+                                .filter(({ move }) => !moveLearnData.styleConflict || move.category === 'Style')
                                 .map(({ move, index }) => {
                                     const moveDef = GAME_DATA.moves[move.name] || move;
                                     return (

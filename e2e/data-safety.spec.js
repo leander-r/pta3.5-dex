@@ -135,3 +135,54 @@ test('Start Fresh stops the pta-dex question for good', async ({ page }) => {
     await page.waitForTimeout(500);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+const nameField = (page) => page.getByPlaceholder('Trainer Name...');
+
+test('an edit made just before closing or reloading is saved', async ({ page }) => {
+    await open(page, { 'pta35-save-data': save() });
+    await nameField(page).fill('Ash K');
+    await page.reload();
+    await expect(nameField(page)).toHaveValue('Ash K');
+});
+
+test('a second tab follows the first instead of overwriting it', async ({ page, context }) => {
+    await open(page, { 'pta35-save-data': save() });
+    const second = await context.newPage();
+    await open(second);
+    await expect(nameField(second)).toHaveValue('Ash');
+
+    await nameField(page).fill('Ash K');
+    await expect(nameField(second)).toHaveValue('Ash K');
+    await second.getByLabel('Age', { exact: true }).fill('12');
+    await expect.poll(async () => (await stored(page)).trainers[0].age).toBe('12');
+    expect(await storedNames(page)).toEqual(['Ash K']);
+    await expect(page.getByLabel('Age', { exact: true })).toHaveValue('12');
+});
+
+test('a damaged save is kept and a backup is offered', async ({ page }) => {
+    const damaged = JSON.stringify(save()).slice(0, -40);
+    const backup = [{ savedAt: '2026-12-30T10:00:00.000Z', data: JSON.stringify(save()) }];
+    await open(page, { 'pta35-save-data': damaged, 'pta35-auto-backup-history': backup });
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('is damaged and could not be read');
+    await page.waitForTimeout(1300); // longer than the autosave delay
+    expect(await page.evaluate(() => localStorage.getItem('pta35-save-data'))).toBe(damaged);
+    await dialog.getByRole('button', { name: 'Restore Backup' }).click();
+    await expect.poll(() => storedNames(page).catch(() => null)).toEqual(['Ash']);
+    expect(await page.evaluate(() => localStorage.getItem('pta35-damaged-save'))).toBe(damaged);
+});
+
+test('a save from another app is not overwritten without asking', async ({ page }) => {
+    const foreign = save({ app: 'pta-dex' });
+    await open(page, { 'pta35-save-data': foreign });
+    await expect(page.getByRole('dialog')).toContainText('was written by a different app');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1300);
+    expect(await stored(page)).toEqual(foreign);
+
+    // Playing on without an answer would lose the edits, so the first one brings the question back
+    await nameField(page).fill('Misty');
+    await page.getByRole('dialog').getByRole('button', { name: 'Start Fresh' }).click();
+    await expect.poll(() => storedNames(page)).toEqual(['Misty']);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pta35-damaged-save')))).toEqual(foreign);
+});

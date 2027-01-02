@@ -2,7 +2,7 @@
 // POKÉDEX DATA LOADER
 // ============================================================
 
-import { POKEDEX_CONFIG, FALLBACK_POKEDEX } from './configs.js';
+import { POKEDEX_CONFIG, FALLBACK_POKEDEX, DATA_SCHEMA } from './configs.js';
 import { FETCH_TIMEOUT_MS } from './constants.js';
 
 // ============================================================
@@ -30,7 +30,8 @@ export const openPokedexDB = () => {
 export const getFromPokedexDB = async (key) => {
     try {
         const db = await openPokedexDB();
-        return new Promise((resolve, reject) => {
+        // Awaited so that a failed read or write lands in the catch below
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction(POKEDEX_CONFIG.storeName, 'readonly');
             const store = transaction.objectStore(POKEDEX_CONFIG.storeName);
             const request = store.get(key);
@@ -49,7 +50,8 @@ export const getFromPokedexDB = async (key) => {
 export const saveToPokedexDB = async (key, value) => {
     try {
         const db = await openPokedexDB();
-        return new Promise((resolve, reject) => {
+        // Awaited so that a failed read or write lands in the catch below
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction(POKEDEX_CONFIG.storeName, 'readwrite');
             const store = transaction.objectStore(POKEDEX_CONFIG.storeName);
             const request = store.put({ key, value, timestamp: Date.now() });
@@ -111,7 +113,7 @@ export const loadPokedexFromGitHub = async (setPokedex, setPokedexLoading, setPo
     try {
         // 1. Check IndexedDB cache first
         const cachedMeta = await getFromPokedexDB('metadata');
-        if (cachedMeta && (Date.now() - cachedMeta.timestamp) < POKEDEX_CONFIG.cacheDuration) {
+        if (cachedMeta?.schema === DATA_SCHEMA && (Date.now() - cachedMeta.timestamp) < POKEDEX_CONFIG.cacheDuration) {
             const cachedData = await getFromPokedexDB('pokedex');
             if (cachedData && Array.isArray(cachedData)) {
                 setPokedex(cachedData.map(normalizePokedexEntry));
@@ -192,7 +194,7 @@ export const loadPokedexFromGitHub = async (setPokedex, setPokedexLoading, setPo
         try {
             data = JSON.parse(responseText);
         } catch (parseError) {
-            throw new Error('Failed to parse Pokédex JSON');
+            throw new Error('Failed to parse Pokédex JSON', { cause: parseError });
         }
         
         const rawList = data.pokemon || data;
@@ -207,7 +209,8 @@ export const loadPokedexFromGitHub = async (setPokedex, setPokedexLoading, setPo
         await saveToPokedexDB('pokedex', pokemonList);
         await saveToPokedexDB('metadata', { 
             timestamp: Date.now(),
-            count: pokemonList.length
+            count: pokemonList.length,
+            schema: DATA_SCHEMA
         });
         
         setPokedex(pokemonList);
@@ -219,8 +222,8 @@ export const loadPokedexFromGitHub = async (setPokedex, setPokedexLoading, setPo
             setPokedex(staleCache.map(normalizePokedexEntry));
             setPokedexError('Using cached data');
         } else if (POKEDEX_CONFIG.fallbackEnabled) {
-            setPokedex(FALLBACK_POKEDEX);
-            setPokedexError('Using offline mini-dex (19 Pokémon)');
+            setPokedex(FALLBACK_POKEDEX.map(normalizePokedexEntry));
+            setPokedexError(`Using the offline mini-dex (${FALLBACK_POKEDEX.length} Pokémon)`);
         } else {
             setPokedexError('Pokédex unavailable - manual entry only');
         }

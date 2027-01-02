@@ -13,7 +13,7 @@ const PokemonCardStatsTab = ({ pokemon, updatePokemon }) => {
 
     const actualStats = useMemo(() => getActualStats(pokemon), [pokemon]);
     const maxHP = useMemo(() => calculatePokemonHP(pokemon), [pokemon]);
-    const currentHP = maxHP - (pokemon.currentDamage || 0);
+    const currentHP = Math.max(0, maxHP - (pokemon.currentDamage || 0));
     const stabBonus = useMemo(() => calculateSTAB(), []);
 
     // HB1 items list: Choice Band/Scarf/Specs also lock you into whatever move you just
@@ -76,7 +76,7 @@ const PokemonCardStatsTab = ({ pokemon, updatePokemon }) => {
                                 Base: {pokemon.baseStats?.[stat] ?? 0}
                             </div>
                             <div style={{ fontSize: '20px', fontWeight: 'bold', color: isBuff ? '#4caf50' : isNerf ? '#f44336' : 'inherit' }} title="Final stat after nature modifier (±1). Used for damage and skill checks.">
-                                {actualStats[stat]}
+                                {stat === 'hp' ? maxHP : actualStats[stat]}
                             </div>
                             {tempBoost > 0 && (
                                 <span

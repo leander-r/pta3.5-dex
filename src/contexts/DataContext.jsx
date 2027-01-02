@@ -5,7 +5,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.js';
-import { getActualStats, calculatePokemonHP } from '../utils/dataUtils.js';
+import { getActualStats, calculatePokemonHP, resolveMonsterDie } from '../utils/dataUtils.js';
 import { copyToClipboard, getPokemonBadges, shareOrDownloadJson } from '../utils/exportUtils.js';
 import { prepareSave, capImportedPayloadSizes } from '../utils/dataMigration.js';
 import { sanitizeImportedSave } from '../utils/importSanitizers.js';
@@ -25,14 +25,20 @@ import {
     MS_PER_DAY,
     BACKUP_REMINDER_DAYS,
     AUTOSAVE_DEBOUNCE_MS,
-    AUTOSAVE_INTERVAL_MS
+    AUTOSAVE_INTERVAL_MS,
+    APP_ID,
+    LEGACY_APP_ID,
+    isOwnAppId
 } from '../data/constants.js';
 import { createDemoTrainer } from '../data/demoTrainer.js';
 
 const SAVE_KEY = 'pta35-save-data';
-// The sibling pta-dex app's live save. Both apps are served from the same origin, so they
-// share localStorage; this app's own earliest saves were also stored under this key.
+// The sibling pta-dex app's live save (pta3-dex's earliest saves are under it too). The apps are
+// served from the same origin, so they share localStorage. Only read, and only copied if the user agrees.
 const PTA_DEX_SAVE_KEY = 'pta-enhanced-save-data';
+
+// A save that could not be read is copied here before anything can write over it
+const DAMAGED_SAVE_KEY = 'pta35-damaged-save';
 
 const PTA_DEX_DECLINED_KEY = 'pta35-pta-dex-copy-declined';
 
@@ -93,6 +99,9 @@ export const DataProvider = ({ children }) => {
     const lastAutoSaveDataRef = useRef(null);
     const saveDataRef = useRef(null);
     const isImportingRef = useRef(false);
+    const unsavedRef = useRef(false);      // an edit is waiting for the debounced save
+    const askAboutDamageRef = useRef(null); // reopens the question while a damaged save is undecided
+    const adoptStateRef = useRef(false);   // the next state change came from another tab's save
 
     // Save Discord webhook settings
     useEffect(() => {
@@ -109,26 +118,28 @@ export const DataProvider = ({ children }) => {
 
     // Note: dataLoadedRef is now set in loadData after data is actually loaded
 
-    // Save data to storage
-    const saveData = useCallback(async (isAuto = false) => {
-        try {
-            const savePayload = {
-                app: 'pta3',
-                trainers,
-                activeTrainerId,
-                inventory,
-                customSpecies,
-                customMoves,
-                customOrigins,
-                npcs,
-                lastSaved: new Date().toISOString(),
-                version: CURRENT_SAVE_VERSION
-            };
+    const buildSavePayload = () => ({
+        app: APP_ID,
+        trainers,
+        activeTrainerId,
+        inventory,
+        customSpecies,
+        customMoves,
+        customOrigins,
+        npcs,
+        lastSaved: null,
+        version: CURRENT_SAVE_VERSION
+    });
 
+    // Save data to storage. `onlyIfChanged` skips the write when nothing differs from the last one.
+    // Without cloud storage this runs to the end synchronously, which saving on page close relies on.
+    const saveData = useCallback(async (isAuto = false, onlyIfChanged = isAuto) => {
+        try {
+            const savePayload = { ...buildSavePayload(), lastSaved: new Date().toISOString() };
             const json = JSON.stringify(savePayload);
-            const contentOnly = JSON.stringify({ ...savePayload, lastSaved: null });
-            // The interval autosave only writes when something changed
-            if (isAuto && lastAutoSaveDataRef.current === contentOnly) return;
+            const contentOnly = JSON.stringify(buildSavePayload());
+            unsavedRef.current = false;
+            if (onlyIfChanged && lastAutoSaveDataRef.current === contentOnly) return;
 
             // Snapshot the save we're about to overwrite. With cloud storage active the previous
             // save lives in window.storage, not localStorage.
@@ -168,6 +179,8 @@ export const DataProvider = ({ children }) => {
 
     // Keep ref current so auto-save effects always call the latest version
     useEffect(() => { saveDataRef.current = saveData; });
+    const buildSavePayloadRef = useRef(buildSavePayload);
+    buildSavePayloadRef.current = buildSavePayload;
 
     // Replace all app state with an already-prepared payload
     const applySave = useCallback((data) => {
@@ -190,8 +203,52 @@ export const DataProvider = ({ children }) => {
     // legacy-feature cleanup needs. Every load path (main save, slot, backup, import) uses this.
     const prepare = useCallback(async (data, options) => {
         await gameDataLoadPromise.catch(() => {});
-        return prepareSave(data, { features: GAME_DATA?.features, ...options });
+        return prepareSave(data, { features: GAME_DATA?.features, moves: GAME_DATA?.moves, legacySpecies: GAME_DATA?.legacySpecies, ...options });
     }, [GAME_DATA]);
+
+    // The stored save can't be used: keep a copy of it, then let the player choose
+    const handleDamagedSave = useCallback((raw, problem = 'is damaged and could not be read') => {
+        try { localStorage.setItem(DAMAGED_SAVE_KEY, raw); } catch {} // the dialog also offers a download
+        const ask = () => {
+            const backup = readBackupHistory()[0];
+            const download = () => {
+                shareOrDownloadJson(raw, `pta35-damaged-save-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex damaged save');
+                ask();
+            };
+            showConfirm({
+                title: 'Your Save Could Not Be Loaded',
+                message: `The save in this browser ${problem}.\n\n${backup
+                    ? `There is an automatic backup from ${new Date(backup.savedAt).toLocaleString()}. Would you like to restore it?`
+                    : 'There is no automatic backup. You can download the damaged file before starting over; it may still be repairable.'}`
+                    + '\n\nNothing will be saved until you choose. Close this message to leave everything as it is.',
+                confirmLabel: backup ? 'Restore Backup' : 'Download File',
+                cancelLabel: 'Start Fresh',
+                danger: true,
+                onConfirm: backup
+                    ? async () => {
+                        try {
+                            const { data } = await prepare(JSON.parse(backup.data));
+                            applySave(data);
+                            dataLoadedRef.current = true;
+                            toast.success('Backup restored.');
+                        } catch (err) {
+                            console.error('Restore backup error:', err);
+                            toast.error('The backup could not be read either.');
+                        }
+                    }
+                    : download,
+                onCancel: () => {
+                    dataLoadedRef.current = true;
+                    saveDataRef.current?.(false, true); // keeps anything entered or imported meanwhile
+                }
+            });
+        };
+        askAboutDamageRef.current = ask;
+        ask();
+    }, [prepare, applySave, showConfirm]);
+
+    const prepareRef = useRef(prepare);
+    prepareRef.current = prepare;
 
     // Load data from storage
     const loadData = useCallback(async () => {
@@ -209,34 +266,30 @@ export const DataProvider = ({ children }) => {
                 }
             }
 
-            if (!loadedData) {
-                loadedData = safeLocalStorageGet(SAVE_KEY, null);
+            // Autosaving starts only once the player has chosen what to do about an unreadable save
+            const raw = loadedData ? null : localStorage.getItem(SAVE_KEY);
+            if (raw) {
+                try { loadedData = JSON.parse(raw); } catch { loadedData = undefined; }
+                if (!loadedData || typeof loadedData !== 'object') {
+                    handleDamagedSave(raw);
+                    return;
+                }
             }
 
-            // This app's earliest saves used the key pta-dex uses; they carry our app marker.
             const sharedSave = safeLocalStorageGet(PTA_DEX_SAVE_KEY, null);
-            if (!loadedData && sharedSave?.app === 'pta3') loadedData = sharedSave;
             let hasOwnProgress = false;
 
             if (loadedData) {
-                if (typeof loadedData !== 'object') {
-                    console.error('Invalid data format loaded');
-                    toast.error('Save data appears corrupt. Starting with a fresh trainer.');
-                    dataLoadedRef.current = true; // otherwise nothing would be saved this session
-                    return;
-                }
-
                 // Reject saves from a different app
-                if (loadedData.app && loadedData.app !== 'pta3') {
-                    toast.error('This save is from a different version of the app and cannot be loaded here.');
-                    dataLoadedRef.current = true;
+                if (loadedData.app && !isOwnAppId(loadedData.app)) {
+                    handleDamagedSave(JSON.stringify(loadedData), 'was written by a different app');
                     return;
                 }
 
                 // The migrated result is written by the regular autosave, which first keeps the
                 // original as a backup generation.
                 const { data, migrated } = await prepare(loadedData);
-                if (migrated) toast.info('Save data migrated to PTA3 format. Please review your trainer stats.');
+                if (migrated) toast.info('Save data converted to this app\'s rules. Please review your trainer stats.');
                 applySave(data);
                 hasOwnProgress = hasProgress(data);
             }
@@ -246,19 +299,19 @@ export const DataProvider = ({ children }) => {
             // Nothing of value here yet, but this browser has a pta-dex save: offer to copy it.
             // Asked on each visit until the user picks a button or starts playing, because an
             // empty trainer is autosaved right away and can't mean "already decided".
-            if (!hasOwnProgress && sharedSave && typeof sharedSave === 'object' && !sharedSave.app
+            if (!hasOwnProgress && sharedSave && typeof sharedSave === 'object' && (!sharedSave.app || sharedSave.app === LEGACY_APP_ID)
                 && !localStorage.getItem(PTA_DEX_DECLINED_KEY)) {
                 // Same treatment as an imported file: it was written by a different app
                 const { data } = await prepare(capImportedPayloadSizes(sharedSave), { trustVersion: false, sanitize: sanitizeImportedSave });
                 if (hasProgress(data, { countStats: false })) {
                     showConfirm({
-                        title: 'Copy Your PTA Dex Save?',
-                        message: `This browser has a save from the separate PTA Dex app: ${summarizeTrainers(data.trainers)}.\n\nWould you like to copy it here? Its stats will be converted to this app's rules. Your PTA Dex save will not be changed.`,
+                        title: sharedSave.app ? 'Copy Your PTA3 Dex Save?' : 'Copy Your PTA Dex Save?',
+                        message: `This browser has a save from the separate ${sharedSave.app ? 'PTA3 Dex' : 'PTA Dex'} app: ${summarizeTrainers(data.trainers)}.\n\nWould you like to copy it here? Its stats will be converted to this app's rules. The original will not be changed.`,
                         confirmLabel: 'Copy It Here',
                         cancelLabel: 'Start Fresh',
                         onConfirm: () => {
                             applySave(data);
-                            toast.success('PTA Dex save copied. Please review your trainer stats.');
+                            toast.success('Save copied. Please review your trainer stats.');
                         },
                         onCancel: () => {
                             try { localStorage.setItem(PTA_DEX_DECLINED_KEY, '1'); } catch {}
@@ -277,11 +330,15 @@ export const DataProvider = ({ children }) => {
             } catch {}
         } catch (error) {
             console.error('Error loading data:', error);
-            toast.error('Could not load saved data. Starting fresh.');
-            // Still enable auto-save on error so user can save their work
-            dataLoadedRef.current = true;
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw && !dataLoadedRef.current) {
+                handleDamagedSave(raw);
+            } else {
+                toast.error('Could not load saved data. Starting fresh.');
+                dataLoadedRef.current = true;
+            }
         }
-    }, [prepare, applySave, showConfirm]);
+    }, [prepare, applySave, showConfirm, handleDamagedSave]);
 
     // Restore one generation of the rolling auto-backup, identified by its savedAt timestamp.
     // With no argument, restores the newest. The entry is looked up now rather than on confirm,
@@ -298,7 +355,7 @@ export const DataProvider = ({ children }) => {
         }
         showConfirm({
             title: 'Restore Auto-Backup',
-            message: `This will replace your current data with ${index === 0 ? 'the snapshot taken before your last save' : `the snapshot from ${index + 1} saves ago`}. Any changes since then will be lost. Continue?`,
+            message: `This will replace your current data with ${index === 0 ? 'the snapshot taken before your last save' : `the snapshot from ${new Date(entry.savedAt).toLocaleString()}`}. Any changes since then will be lost. Continue?`,
             danger: true,
             confirmLabel: 'Restore',
             onConfirm: async () => {
@@ -356,7 +413,7 @@ export const DataProvider = ({ children }) => {
         const doSave = (name) => {
             const slots = saveSlots ? [...saveSlots] : [null, null, null];
             slots[index] = {
-                app: 'pta3',
+                app: APP_ID,
                 savedAt: new Date().toISOString(),
                 slotName: name || `Save ${index + 1}`,
                 trainers,
@@ -404,7 +461,7 @@ export const DataProvider = ({ children }) => {
                         persistSlots(slots);
                     }
                     applySave(data);
-                    if (migrated) toast.info('This slot was migrated to PTA3 format. Please review your trainer stats.');
+                    if (migrated) toast.info('This slot was converted to this app\'s rules. Please review your trainer stats.');
                     toast.success(`Slot ${index + 1} loaded!`);
                 } catch (err) {
                     console.error('Load slot error:', err);
@@ -442,7 +499,7 @@ export const DataProvider = ({ children }) => {
 
     // Everything the user has. File and clipboard exports both use this.
     const buildFullExport = useCallback(() => ({
-        app: 'pta3',
+        app: APP_ID,
         trainers,
         activeTrainerId,
         inventory,
@@ -464,16 +521,20 @@ export const DataProvider = ({ children }) => {
     }), [trainers, activeTrainerId, inventory, customSpecies, customMoves, customOrigins, npcs]);
 
     const exportAllData = useCallback(async () => {
-        const saved = await shareOrDownloadJson(buildFullExport(), `pta3-all-trainers-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex backup');
+        const saved = await shareOrDownloadJson(buildFullExport(), `pta35-all-trainers-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex backup');
         if (!saved) return;
         try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
     }, [buildFullExport]);
 
-    const copyAllData = useCallback(() => copyToClipboard(JSON.stringify(buildFullExport()), 'All data copied to clipboard!'), [buildFullExport]);
+    const copyAllData = useCallback(async () => {
+        const copied = await copyToClipboard(JSON.stringify(buildFullExport()), 'All data copied to clipboard!');
+        if (copied) try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
+        return copied;
+    }, [buildFullExport]);
 
     // Single trainer (no global inventory — use the full export for that)
     const buildTrainerExport = useCallback((trainerToExport) => ({
-        app: 'pta3',
+        app: APP_ID,
         trainer: {
             ...trainerToExport,
             money: trainerToExport.money || 0,
@@ -494,26 +555,40 @@ export const DataProvider = ({ children }) => {
     }), []);
 
     const exportSingleTrainer = useCallback((trainerToExport) =>
-        shareOrDownloadJson(buildTrainerExport(trainerToExport), `${trainerToExport.name || 'trainer'}-pta3-data.json`, `${trainerToExport.name || 'Trainer'} — PTA3.5 Dex`),
+        shareOrDownloadJson(buildTrainerExport(trainerToExport), `${trainerToExport.name || 'trainer'}-pta35-data.json`, `${trainerToExport.name || 'Trainer'} — PTA3.5 Dex`),
     [buildTrainerExport]);
 
     const copySingleTrainer = useCallback((trainerToExport) =>
         copyToClipboard(JSON.stringify(buildTrainerExport(trainerToExport)), `${trainerToExport.name || 'Trainer'} copied to clipboard!`),
     [buildTrainerExport]);
 
+    const importPayloadRef = useRef(null);
     // Validate an untrusted, already-parsed payload, show the user what it holds next to what
     // they have now, then apply it. Any import source must go through here.
-    const importPayload = useCallback(async (rawData) => {
+    const importPayload = useCallback(async (rawData, confirmedSource = false) => {
         // Bound sizes before anything else touches the data
         const capped = capImportedPayloadSizes(rawData);
 
         // Reject saves explicitly marked for a different app
-        if (capped?.app && capped.app !== 'pta3') {
-            toast.error('This file is from a different version of the app (pta-dex) and cannot be imported here.');
+        if (capped?.app && !isOwnAppId(capped.app)) {
+            toast.error('This file is from a different version of the app and cannot be imported here.');
             return;
         }
         if (!capped?.trainers && !capped?.trainer) {
             toast.error('No trainer data found in file.');
+            return;
+        }
+
+        // pta-dex files have no marker, and pta3-dex files carry the one this app used to write
+        // (but never a save version of 3 or later), so those may not be ours
+        const isOurs = capped.app === APP_ID || (capped.app === LEGACY_APP_ID && Number(capped.version) >= 3);
+        if (!isOurs && !confirmedSource) {
+            showConfirm({
+                title: 'Is This File From This App?',
+                message: 'This file does not say it was made by PTA3.5 Dex. It may be an old backup of yours, or it may come from PTA Dex or PTA3 Dex, which use different rules.\n\nImport it only if you want its data converted for this app.',
+                confirmLabel: 'Convert and Import',
+                onConfirm: () => importPayloadRef.current(rawData, true)
+            });
             return;
         }
 
@@ -528,7 +603,7 @@ export const DataProvider = ({ children }) => {
 
         const pokemonCount = incoming.reduce((sum, t) => sum + t.party.length + t.reserve.length, 0);
         const reportSuccess = () => {
-            if (migrated) toast.info('This file was migrated to PTA3 format. Please review the trainer stats.');
+            if (migrated) toast.info('This file was converted to this app\'s rules. Please review the trainer stats.');
             toast.success(isSingleTrainer
                 ? `Trainer "${incoming[0].name || 'Unnamed'}" imported! (Lv ${incoming[0].level}, ${pokemonCount} Pokemon)`
                 : `Data imported successfully!\n${incoming.length} trainer(s), ${pokemonCount} Pokemon, ${data.inventory?.length || 0} item(s)`);
@@ -602,6 +677,8 @@ export const DataProvider = ({ children }) => {
             onCancel: () => applyImport('replace')
         });
     }, [trainers, inventory, customSpecies, customMoves, customOrigins, npcs, prepare, showConfirm, setTrainers, setActiveTrainerId, setCustomSpecies, setCustomMoves, setCustomOrigins]);
+
+    importPayloadRef.current = importPayload;
 
     // Import data from JSON file
     const importData = useCallback(async (file) => {
@@ -711,13 +788,13 @@ export const DataProvider = ({ children }) => {
         text += `\n`;
 
         text += `**Stats** (Max HP: ${maxHP})\n`;
-        text += `HP: ${actualStats.hp} | ATK: ${actualStats.atk} | DEF: ${actualStats.def}\n`;
+        text += `HP: ${maxHP} | ATK: ${actualStats.atk} | DEF: ${actualStats.def}\n`;
         text += `SATK: ${actualStats.satk} | SDEF: ${actualStats.sdef} | SPD: ${actualStats.spd}\n\n`;
 
         if ((poke.moves || []).length > 0) {
             text += `**Moves:**\n`;
             poke.moves.forEach(move => {
-                text += `• ${move.name} (${move.type}) - ${move.damage || 'Status'} [${move.frequency}]\n`;
+                text += `• ${move.name} (${move.type}) - ${resolveMonsterDie(move.damage, poke.monsterDie) || (move.category === 'Style' ? 'Style' : 'Status')} [${move.frequency}]\n`;
             });
         }
 
@@ -751,7 +828,7 @@ export const DataProvider = ({ children }) => {
             party.forEach((poke, idx) => {
                 const actualStats = getActualStats(poke);
                 const maxHP = calculatePokemonHP(poke);
-                const currentHP = maxHP - (poke.currentDamage || 0);
+                const currentHP = Math.max(0, maxHP - (poke.currentDamage || 0));
                 const genderIcon = poke.gender === 'male' ? '♂' : poke.gender === 'female' ? '♀' : '';
                 const typeStr = poke.types?.join('/') || 'Normal';
                 const badges = getPokemonBadges(poke);
@@ -762,7 +839,7 @@ export const DataProvider = ({ children }) => {
                 text += `   ATK:${actualStats.atk} DEF:${actualStats.def} SATK:${actualStats.satk} SDEF:${actualStats.sdef} SPD:${actualStats.spd}\n`;
 
                 if (poke.moves && poke.moves.length > 0) {
-                    const moveNames = poke.moves.slice(0, 4).map(m => m.name).join(', ');
+                    const moveNames = poke.moves.map(m => m.name).join(', ');
                     text += `   Moves: ${moveNames}\n`;
                 }
             });
@@ -808,14 +885,68 @@ export const DataProvider = ({ children }) => {
 
     // Debounced auto-save on data changes (1 second delay)
     useEffect(() => {
-        if (!dataLoadedRef.current) return;
+        if (!dataLoadedRef.current) {
+            // Edits made after closing the damaged-save question aren't being saved: ask again
+            if (!askAboutDamageRef.current) return;
+            const reminder = setTimeout(() => { if (!dataLoadedRef.current) askAboutDamageRef.current(); }, AUTOSAVE_DEBOUNCE_MS);
+            return () => clearTimeout(reminder);
+        }
 
+        // This state was just read from another tab's save: it is already stored
+        if (adoptStateRef.current) {
+            adoptStateRef.current = false;
+            lastAutoSaveDataRef.current = JSON.stringify(buildSavePayloadRef.current());
+            return;
+        }
+
+        unsavedRef.current = true;
         const saveTimeout = setTimeout(() => {
-            saveDataRef.current?.();
+            saveDataRef.current?.(false, true);
         }, AUTOSAVE_DEBOUNCE_MS);
 
         return () => clearTimeout(saveTimeout);
     }, [trainers, inventory, activeTrainerId, customSpecies, customMoves, customOrigins, npcs]);
+
+    // Leaving the page must not lose an edit that is still waiting for the delay above.
+    // Phones may never fire pagehide for a backgrounded app, so hiding the page counts too.
+    useEffect(() => {
+        const saveNow = () => {
+            if (dataLoadedRef.current && unsavedRef.current) saveDataRef.current?.(false, true);
+        };
+        const onVisibilityChange = () => { if (document.visibilityState === 'hidden') saveNow(); };
+        window.addEventListener('pagehide', saveNow);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => {
+            window.removeEventListener('pagehide', saveNow);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, []);
+
+    // Follow saves made in another tab, so the next edit here doesn't write over them. This event
+    // only fires in the tabs that did not write. The trainer picked in this tab stays picked.
+    useEffect(() => {
+        const onStorage = async (event) => {
+            if (event.key === 'pta35-save-slots' && event.newValue) {
+                try { setSaveSlots(JSON.parse(event.newValue)); } catch {}
+                return;
+            }
+            if (event.key !== SAVE_KEY || !event.newValue || !dataLoadedRef.current || window.storage) return;
+            try {
+                const { data } = await prepareRef.current(JSON.parse(event.newValue));
+                // Edits made in both tabs at once: this tab's save goes last, the other one is in the backups
+                if (unsavedRef.current || localStorage.getItem(SAVE_KEY) !== event.newValue) return;
+                const current = buildSavePayloadRef.current();
+                const activeTrainerId = asArray(data.trainers).some(t => t.id === current.activeTrainerId)
+                    ? current.activeTrainerId : data.activeTrainerId;
+                adoptStateRef.current = true;
+                applySave({ ...data, activeTrainerId });
+            } catch (err) {
+                console.warn('Could not read the save from another tab:', err);
+            }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, [applySave]);
 
     // Interval-based auto-save (every 2 minutes, only if changed)
     // No data dependencies — interval should not restart on every data change

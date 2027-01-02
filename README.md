@@ -4,7 +4,7 @@ A fan-made, non-commercial web application for managing trainers, Pokémon, stat
 
 This tool replaces spreadsheets and manual note-taking with a clean, interactive interface designed for long-running PTA3.5 campaigns.
 
-> Forked from [pta3-dex](https://github.com/leander-r/pta3-dex) to track the PTA3.5 ruleset update. Rule content below still reflects PTA3 until the 3.5 adaptation work lands.
+> Forked from [pta3-dex](https://github.com/leander-r/pta3-dex) to track the PTA3.5 ruleset update. Rules, the Pokédex and 30 classes come from the 3.5 Player's Handbook and Pokédex. The second Handbook and the Game Master's Guide are not out yet, so the Martial Artist and Psychic classes, 123 legendary and Paradox entries, and the GM tools still use PTA3 text.
 
 > **Live Demo:** [https://leander-r.github.io/pta3.5-dex/](https://leander-r.github.io/pta3.5-dex/)
 
@@ -13,12 +13,12 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 ## Features
 
 ### Trainer Management
-- **Profile & Stats** — Name, age, level, gender, and five core stats (ATK, DEF, SATK, SDEF, SPD) on a 1–10 scale with point-buy creation tracking (25 pts)
+- **Profile & Stats** — Name, age, level, gender, and five core stats (ATK, DEF, SATK, SDEF, SPD) on a 1–10 scale with point-buy creation tracking (30 pts)
 - **HP** — Base 20 HP; rolls a 1d4 bonus at milestone levels 3, 7, and 11
 - **Stat Increases** — At levels 3, 7, and 11, raise two different stats by 1 each
 - **Modifier** — `⌊stat / 2⌋` displayed alongside each stat
-- **Classes & Features** — Up to four trainer classes (unlocked at Lv 1 / 3 / 7 / 11) chosen from 7 base and 35 advanced classes; 509 class features from both handbooks
-- **Skills** — 18 PTA3 skills grouped by stat; talent bonus: 0 talents → +0, 1 talent → +2, 2 talents → +5; Concentration and Constitution are passive
+- **Classes & Features** — Up to four trainer classes (unlocked at Lv 1 / 3 / 7 / 11) chosen from 7 base and 35 advanced classes, with their features granted automatically; trainers made under PTA3 can be updated to the 3.5 features
+- **Skills** — 18 skills grouped by stat; talent bonus: 0 talents → +0, 1 talent → +2, 2 talents → +5; Concentration and Constitution are passive
 - **Honor Leveling** — Gain honors (gym badges, ribbons, etc.) to advance; max level 15
 - **Equipment** — Equip armor, weapons, and clothing from the item database; stat bonuses applied automatically
 - **Badges** — Track gym badges
@@ -28,17 +28,18 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 - **Party & Reserve** — Up to 6 active Pokémon plus an unlimited reserve box
 - **Stats from Pokédex** — All base stats (HP, ATK, DEF, SATK, SDEF, SPD) are fixed species values from the Pokédex; no per-level allocation
 - **Nature Modifier** — ±1 to one stat; displayed with color highlight
-- **Move Management** — Single pool of up to 6 moves (no natural/taught distinction); move-learning modal with frequency labels (At-Will / 3/day / 1/day)
+- **Move Management** — Single pool of up to 6 moves (no natural/taught distinction); move-learning modal with frequency labels (At-Will / 3/day / 1/day) and a limit of one Style
+- **Monster Die** — Each species' die (d4–d12) fills in moves written as `3dMD`
 - **Special Forms** — Alpha, Totem, Titan, Shadow, and Purified variants with unique mechanics; shiny cosmetic toggle
 - **Evolution Tracking** — View evolution chains; one-click evolve and devolve
 - **Abilities** — Basic, Advanced, and Hidden abilities per species
-- **Regional Forms** — Alolan, Galarian, Hisuian, and Paldean forms with correct sprites
+- **Regional Forms** — Listed under the names the books use, such as Raichu (Island), with correct sprites
 - **Custom Moves & Species** — Create homebrew moves and entirely new species for your campaign
 - **Comparison** — Side-by-side stat comparison for two Pokémon
 
 ### Battle Tools
 - **Dice Roller** — Roll move damage or trainer skill checks with full history
-- **Combat Stages** — Track stat modifiers (−6 to +6) per Pokémon; each stage = flat ±2 to stat
+- **Combat Stages** — Track stat modifiers per Pokémon; each ▲ or ▼ adds or removes one damage die, and Speed changes by ±5
 - **HP Tracking** — Current HP and damage for each party member
 - **STAB** — Fixed +4 bonus applied automatically
 - **Z-Moves** — Activate Z-Move for a one-time powered-up attack (1/battle); species-specific Z-Moves supported
@@ -60,24 +61,24 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 - **Contest Tracker** — Heart Points grid, Star Points awards, and NPC competitor d20 roller for all 5 contest types
 
 ### Quick Reference
-- **Pokédex Browser** — Look up any of 1084 species' base stats, capabilities, passives, and moves (with type, frequency, and damage); legendary entries marked with ⭐; search by name or filter by type
+- **Pokédex Browser** — Look up any of 1101 species' base stats, capabilities, passives, and moves (with type, frequency, and damage); legendary entries marked with ⭐; search by name or filter by type
 - **Type Chart** — Interactive type effectiveness chart
 - **Natures** — All 25 natures with ±1 modifier reference
 - **Moves Database** — Searchable and filterable database of all moves
 - **Abilities Database** — Browse all Pokémon abilities
-- **Game Rules** — Quick reference for PTA3 rules (stat checks, damage, HP, combat stages)
+- **Game Rules** — Quick reference for PTA3.5 rules (stat checks, damage, HP, combat stages)
 
 ### Share & Export
 - **Export Cards** — Generate trainer and Pokémon cards as shareable images
 - **Print Character Sheet** — Opens a print-ready HTML page (auto-triggers browser print dialog)
 - **Export Trainer JSON** — Save a single trainer as a JSON backup
 - **Export All Data** — Full backup of all trainers and inventory
-- **Import Data** — Restore from any previously exported JSON file; old-format saves are auto-migrated to PTA3 on load
+- **Import Data** — Restore from any previously exported JSON file; old-format saves are converted on load
 - **Discord Embeds** — Copy trainer and team info as formatted Discord messages
 
 ### Data & User Experience
-- **Auto-Save** — All changes saved instantly to localStorage; no Save button needed
-- **Save Slots** — Three named save slots plus automatic backups of your last five saves
+- **Auto-Save** — Changes are saved to localStorage a second after each edit and when you leave the page; other open tabs follow along
+- **Save Slots** — Three named save slots plus five automatic backups spread over time, from the last save back to an earlier day; a save that can't be read is never overwritten without asking
 - **Multi-Trainer** — Manage multiple trainers; clone or archive characters
 - **Dark Mode** — Toggle between light and dark themes; preference persists across sessions
 - **Compact Mode** — Tighter layout for smaller screens
@@ -86,12 +87,12 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 
 ---
 
-## PTA3 Rules Reference
+## PTA3.5 Rules Reference
 
 | Rule | Value |
 |------|-------|
 | Trainer stats | 5 (ATK / DEF / SATK / SDEF / SPD), scale 1–10 |
-| Creation points | 25 (point-buy: 1→1pt, 2→2pt, 3→3pt, 4→6pt, 5→8pt, 6→11pt) |
+| Creation points | 30 (point-buy: 1→1pt, 2→2pt, 3→3pt, 4→6pt, 5→8pt, 6→11pt) |
 | Creation cap | 6 per stat |
 | Stat modifier | `⌊stat / 2⌋` |
 | Trainer HP | 20 base + 1d4 at Lv 3 / 7 / 11 |
@@ -103,7 +104,7 @@ This tool replaces spreadsheets and manual note-taking with a clean, interactive
 | Nature modifier | ±1 to one stat |
 | Move cap | 6 total |
 | STAB | Fixed +4 |
-| Combat stage | Flat ±2 per stage |
+| Combat stage | ±1 damage die per ▲ / ▼; Speed ±5 |
 | Type effectiveness | +1 / −1 die (super effective / resistant) |
 
 ---
@@ -145,6 +146,7 @@ npm run dev        # dev server at http://localhost:5173
 ```bash
 npm run build      # production build
 npm run preview    # preview the production build
+npm run lint       # look for mistakes (ESLint)
 npm run test:run   # unit tests (Vitest)
 npm run test:e2e   # end-to-end tests (Playwright)
 ```
@@ -157,7 +159,7 @@ npm run test:e2e   # end-to-end tests (Playwright)
 
 1. Open the **Trainer** tab — a default trainer is ready to edit
 2. Set your trainer's name, age, and gender
-3. Allocate the 25 creation stat points using point-buy (max 6 per stat at creation)
+3. Allocate the 30 creation stat points using point-buy (max 6 per stat at creation)
 4. Add a trainer class; pick your class-granted skill talents in the skill picker
 5. At levels 3, 7, and 11 raise two different stats by 1 each, and roll a 1d4 HP bonus
 
@@ -173,7 +175,7 @@ npm run test:e2e   # end-to-end tests (Playwright)
 
 1. Go to the **Battle** tab
 2. Select **Pokémon** mode to roll move damage, or **Trainer** mode for skill checks (1d20 + modifier + talent bonus)
-3. Adjust combat stages with the ± buttons; each stage adds or subtracts 2 flat from the stat
+3. Adjust combat stages with the ± buttons; each ▲ or ▼ adds or removes a damage die
 4. Track HP damage directly on each Pokémon's combat row
 
 ### Exporting & Printing
@@ -214,9 +216,9 @@ pta3.5-dex/
 │   ├── hooks/             # Custom React hooks
 │   ├── styles/            # Global CSS
 │   └── utils/             # Utility functions (sprites, export, migration…)
-├── scripts/               # Data generation scripts (Pokédex & legendary parsers)
-├── pokedex.min.json       # 1084 Pokémon species entries (PTA3 format, incl. legendaries)
-├── pta-game-data.min.json # PTA3 rules data (natures, skills, classes, 509 features…)
+├── scripts/               # Data generation scripts (Pokédex, class features & legendary parsers)
+├── pokedex.min.json       # 1101 Pokémon species entries (978 from the 3.5 Pokédex, 123 still PTA3)
+├── pta-game-data.min.json # Rules data (natures, skills, classes, features, moves…)
 └── index.html
 ```
 
@@ -235,10 +237,10 @@ Pokémon, Pokémon character names, Nintendo, Game Freak, and all related marks 
 ## Attribution
 
 - **Pokémon sprites** sourced from the [Pokémon Showdown](https://github.com/smogon/pokemon-showdown-client) open-source project; sprites are the property of Nintendo / Game Freak / The Pokémon Company.
-- **PTA3 System** — game rules and data from the Pokémon Tabletop Adventures 3 community rulebooks.
+- **PTA3.5 System** — game rules and data from the Pokémon Tabletop Adventures 3 and 3.5 community rulebooks.
 - **Developer:** [leander_rsr](https://github.com/leander-r)
 - **AI Assistance:** Development aided by Claude (Anthropic) for iteration, refactoring, and UI work.
 
 ---
 
-*Made with ❤️ for the PTA3 community*
+*Made with ❤️ for the PTA community*

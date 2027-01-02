@@ -6,6 +6,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import { GAME_DATA } from '../../data/configs.js';
+import { MONSTER_DICE } from '../../data/constants.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { usePokedex, useConfirmModal, useModal } from '../../contexts/index.js';
@@ -37,6 +38,7 @@ const DEFAULT_SPECIES = {
     skills: [],
     evolvesTo: [],
     evolvesFrom: null,
+    monsterDie: 'd8',
     isCustom: true
 };
 
@@ -499,6 +501,14 @@ const CustomSpeciesModal = () => {
                         <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '6px' }}>BST: {Object.values(species.baseStats).reduce((a, b) => a + b, 0)}</div>
                     </div>
 
+                    <div className="form-group">
+                        <label>Monster Die</label>
+                        <select aria-label="Monster Die" value={species.monsterDie || ''} onChange={(e) => setSpecies(prev => ({ ...prev, monsterDie: e.target.value }))} style={{ width: '100%', padding: '8px', borderRadius: '4px' }}>
+                            {!species.monsterDie && <option value="">Not set</option>}
+                            {MONSTER_DICE.map(d => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                    </div>
+
                     {/* Abilities */}
                     <div className="form-group">
                         <label>Ability Pool</label>
@@ -619,6 +629,7 @@ const CustomSpeciesModal = () => {
                                         <option value="Physical">Physical</option>
                                         <option value="Special">Special</option>
                                         <option value="Status">Status</option>
+                                        <option value="Style">Style</option>
                                     </select>
                                     {(moveFilter.search || moveFilter.type || moveFilter.category) && (
                                         <button onClick={() => setMoveFilter({ search: '', type: '', category: '' })} style={{ padding: '8px 12px', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}>Clear</button>

@@ -2,7 +2,11 @@
 // PTA Dex Service Worker — network-first + cache fallback
 // ============================================================
 
-const CACHE_NAME = 'pta3.5-dex-v1';
+// pta-dex and pta3-dex are served from this same origin and share its cache storage, so only
+// ever open, search or delete caches that start with this app's own prefix.
+const CACHE_PREFIX = 'pta3.5-dex-';
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const matchOwn = (request) => caches.open(CACHE_NAME).then(cache => cache.match(request));
 const PRECACHE_URLS = ['./', './index.html'];
 
 // ── Install ────────────────────────────────────────────────
@@ -17,7 +21,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+            Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)))
         )
     );
     self.clients.claim();
@@ -40,18 +44,21 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(
             fetch(request)
                 .then(response => {
-                    const clone = response.clone();
-                    caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
+                    // An error page must not replace the working copy used when offline
+                    if (response.ok) {
+                        const clone = response.clone();
+                        caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
+                    }
                     return response;
                 })
-                .catch(() => caches.match(request).then(r => r || caches.match('./index.html')))
+                .catch(() => matchOwn(request).then(r => r || matchOwn('./index.html')))
         );
         return;
     }
 
     // Cache-first for JS / CSS / images / fonts
     event.respondWith(
-        caches.match(request).then(cached => {
+        matchOwn(request).then(cached => {
             if (cached) return cached;
             return fetch(request).then(response => {
                 if (response.ok) {

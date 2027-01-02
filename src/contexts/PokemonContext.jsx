@@ -6,6 +6,8 @@
 import React, { createContext, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GAME_DATA } from '../data/configs.js';
 import { MAX_PARTY_SIZE, MAX_TOTAL_MOVES } from '../data/constants.js';
+import { getBookSpecies } from '../data/regionalNames.js';
+import { hasStyleConflict, needsRules35Update, updateToRules35 } from '../utils/dataUtils.js';
 import { EVOLUTION_CHAINS } from '../data/evolutionChains.js';
 import toast from '../utils/toast.js';
 import { useConfirmModal } from './ConfirmModalContext.jsx';
@@ -92,6 +94,7 @@ const buildSpeciesUpdateFields = (speciesData, regionalForm) => {
             availableTutorMoves: formData?.tutorMoves || speciesData.tutorMoves || [],
             pokemonSkills: buildPokemonSkills(speciesData.skills),
             accuracyMods: formData?.accuracyMods || speciesData.accuracyMods || null,
+            monsterDie: formData?.monsterDie || speciesData.monsterDie || null,
         }
     };
 };
@@ -241,6 +244,35 @@ export const PokemonProvider = ({ children }) => {
 
     }, [party, setParty, setReserve]);
 
+    // Bring saved Pokémon up to their PTA3.5 species entries (party, reserve, or just one by id)
+    const updateToRules = useCallback((onlyId = null) => {
+        const wanted = [...party, ...reserve].filter(p => (onlyId === null || p.id === onlyId) && needsRules35Update(p, pokedex));
+        if (wanted.length === 0) return;
+        const names = wanted.map(p => p.name || p.species);
+        showConfirm({
+            title: 'Update to PTA3.5',
+            message: `Update ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''} to the 3.5 Pokédex?\n\n`
+                + 'Replaced: base stats, types, Monster Die, accuracy, skills, passives, and the details of moves the books cover.\n'
+                + 'Kept: nickname, nature, stat bonuses, damage taken, items, notes, which moves are known, and custom moves.',
+            confirmLabel: 'Update',
+            onConfirm: () => {
+                const ids = new Set(wanted.map(p => p.id));
+                const apply = (prev) => prev.map(p => {
+                    const entry = ids.has(p.id) && pokedex.find(s => s.species === getBookSpecies(p));
+                    return entry ? updateToRules35(p, entry, GAME_DATA.moves) : p;
+                });
+                setParty(apply);
+                setReserve(apply);
+                const crowded = wanted
+                    .map(p => updateToRules35(p, pokedex.find(s => s.species === getBookSpecies(p)), GAME_DATA.moves))
+                    .filter(p => p.moves.some(m => hasStyleConflict(p, m)))
+                    .map(p => p.name || p.species);
+                toast.success(`Updated ${wanted.length} Pokémon to PTA3.5`);
+                if (crowded.length) toast.warning(`Only one Style is allowed per Pokémon. Remove extras from: ${crowded.join(', ')}`);
+            }
+        });
+    }, [party, reserve, pokedex, setParty, setReserve, showConfirm]);
+
     // Restore Pokemon to a previous snapshot (used by the Cancel button in edit mode).
     // Bypasses updatePokemon's level-change / move-learn logic — it's a direct replace.
     const restorePokemon = useCallback((id, snapshot) => {
@@ -311,8 +343,9 @@ export const PokemonProvider = ({ children }) => {
     const getEvolutionOptions = useCallback((poke) => {
         if (!poke?.species) return { canEvolve: [], canDevolve: null };
 
-        const species = poke.species;
-        const regionalForm = poke.regionalForm || null;
+        // A regional form saved as species + form is looked up under its own name in the book
+        const species = getBookSpecies(poke);
+        const regionalForm = species === poke.species ? poke.regionalForm || null : null;
 
         // Check for custom species evolution data first
         const customSpeciesData = customSpecies?.find(p =>
@@ -348,6 +381,7 @@ export const PokemonProvider = ({ children }) => {
                 let needsItem = null;
 
                 switch (evo.method) {
+                    case 'natural':
                     case 'level':
                         canEvolveNow = true;
                         break;
@@ -468,13 +502,14 @@ export const PokemonProvider = ({ children }) => {
 
                 if (alreadyKnows) {
                     setPendingMoveLearn(prev => prev.slice(1));
-                } else if (freshMoves.length < MAX_TOTAL_MOVES) {
+                } else if (freshMoves.length < MAX_TOTAL_MOVES && !hasStyleConflict(freshPokemon, nextMove.newMove)) {
                     learnMove(nextMove.pokemonId, nextMove.newMove, null, nextMove.inParty);
                     setPendingMoveLearn(prev => prev.slice(1));
                 } else {
                     setMoveLearnData({
                         ...nextMove,
                         currentMoves: freshMoves,
+                        styleConflict: hasStyleConflict(freshPokemon, nextMove.newMove),
                         pokemonName: freshPokemon.name
                     });
                     setShowMoveLearnModal(true);
@@ -712,6 +747,7 @@ export const PokemonProvider = ({ children }) => {
         // CRUD
         addPokemon,
         updatePokemon,
+        updateToRules,
         restorePokemon,
         deletePokemon,
         importPokemon,
@@ -730,7 +766,7 @@ export const PokemonProvider = ({ children }) => {
         removeItemFromInventory,
         addItemToInventory
     }), [
-        party, reserve, pokemon, addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon,
+        party, reserve, pokemon, addPokemon, updatePokemon, updateToRules, restorePokemon, deletePokemon, importPokemon,
         applySpeciesToPokemon, learnMove, getEvolutionOptions, evolvePokemon, devolvePokemon,
         hasItemInInventory, removeItemFromInventory, addItemToInventory
     ]);

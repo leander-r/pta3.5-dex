@@ -22,6 +22,7 @@ import {
 import { getPointBuyCost, calcModifier } from '../utils/dataUtils.js';
 import toast from '../utils/toast.js';
 import { useUI } from './UIContext.jsx';
+import { getFeatureLevel, getFeatureChanges35, applyFeatureChanges35 } from '../utils/classFeatures35.js';
 
 // Returns { creationDelta, levelDelta } (negative = spend, positive = refund).
 // Returns null when the move is impossible (not enough points).
@@ -484,8 +485,7 @@ export const TrainerProvider = ({ children }) => {
         Object.entries(trainer.classLevels || {}).forEach(([cls, clvl]) => {
             Object.entries(allFeatures).forEach(([name, data]) => {
                 if (data.category !== cls) return;
-                const m = (data.prerequisites || '').match(/^Level (\d+)$/i);
-                if (m && parseInt(m[1]) === clvl) featuresToRemove.add(name);
+                if ((getFeatureLevel(data) ?? data.formerLevel) === clvl) featuresToRemove.add(name);
             });
         });
 
@@ -515,6 +515,8 @@ export const TrainerProvider = ({ children }) => {
                 '• All classes removed\n' +
                 '• All features removed\n' +
                 '• All skills removed\n' +
+                `• Honors reset to 0 (you have ${trainer.honors || 0})\n` +
+                '• Extra HP from milestone rolls removed\n' +
                 `• ${DEFAULT_TRAINER.statPoints} creation stat points restored\n` +
                 `• Feature drops used (${trainer.featureDropsUsed || 0}/${MAX_FEATURE_DROPS}) carry over — they're a per-career limit, not reset by a respec\n` +
                 '✓ Your Pokémon and notes will be KEPT!\n\n' +
@@ -544,6 +546,7 @@ export const TrainerProvider = ({ children }) => {
                             primaryBaseClass: '',
                             secondaryBaseClasses: [],
                             features: [],
+                            droppedFeatures: [],
                             skills: {},
                             classSkills: {},
                             edges: prev.edges || []
@@ -553,7 +556,26 @@ export const TrainerProvider = ({ children }) => {
                 });
             }
         });
-    }, [setTrainer, showConfirm]);
+    }, [setTrainer, showConfirm, trainer.honors, trainer.featureDropsUsed]);
+
+    // Replace PTA3 class features with the ones the 3.5 Handbook gives at the same class levels
+    const updateFeaturesToRules = useCallback(() => {
+        const allFeatures = liveGameData?.features || {};
+        const { lose, gain } = getFeatureChanges35(trainer, allFeatures);
+        if (lose.length + gain.length === 0) return;
+        showConfirm({
+            title: 'Update Class Features to PTA3.5',
+            message: `The 3.5 Handbook changes these features for ${trainer.name || 'this trainer'}:\n\n`
+                + (lose.length ? `Removed: ${lose.join(', ')}\n\n` : '')
+                + (gain.length ? `Added: ${gain.join(', ')}\n\n` : '')
+                + 'Everything else, including custom features and features you dropped for a stat, stays as it is.',
+            confirmLabel: 'Update',
+            onConfirm: () => {
+                setTrainer(prev => ({ ...prev, features: applyFeatureChanges35(prev, allFeatures) }));
+                toast.success('Class features updated to PTA3.5.');
+            }
+        });
+    }, [trainer, setTrainer, showConfirm, liveGameData]);
 
     // Move pokemon to party
     const moveToParty = useCallback((pokemonId) => {
@@ -620,7 +642,7 @@ export const TrainerProvider = ({ children }) => {
         const setList = isParty ? setParty : setReserve;
         setList(prev => {
             const sorted = [...prev].sort((a, b) => {
-                let cmp = 0;
+                let cmp;
                 switch (sortBy) {
                     case 'species':
                         cmp = (a.species || '').localeCompare(b.species || '');
@@ -651,7 +673,8 @@ export const TrainerProvider = ({ children }) => {
             ...prev,
             features: (prev.features || []).filter(f => (typeof f === 'object' ? f.name : f) !== featureName),
             stats: { ...prev.stats, [stat]: (prev.stats[stat] || 1) + 1 },
-            featureDropsUsed: (prev.featureDropsUsed || 0) + 1
+            featureDropsUsed: (prev.featureDropsUsed || 0) + 1,
+            droppedFeatures: [...(prev.droppedFeatures || []), featureName]
         }));
         const remainingFeatures = pendingFeatureDrop.features.filter(f => f !== featureName);
         const newDropsRemaining = pendingFeatureDrop.dropsRemaining - 1;
@@ -755,6 +778,7 @@ export const TrainerProvider = ({ children }) => {
         levelDownTrainer,
         awardHonors,
         respecTrainer,
+        updateFeaturesToRules,
         rollMilestoneHP,
         pendingFeatureDrop,
         dropFeatureForStat,
@@ -781,7 +805,7 @@ export const TrainerProvider = ({ children }) => {
         reserve, pokemon, setParty, setReserve, addNewTrainer, deleteTrainer, duplicateTrainer,
         archiveTrainer, unarchiveTrainer, calculateModifier, calculateMaxHP, updateTrainerStat,
         undoStatAllocation, lastStatSnapshot, levelUpTrainer, levelDownTrainer, awardHonors,
-        respecTrainer, rollMilestoneHP, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop,
+        respecTrainer, updateFeaturesToRules, rollMilestoneHP, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop,
         moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon,
         equipItem, unequipItem, markBonusUsed, resetDailyBonus, restAndRecover
     ]);

@@ -2976,6 +2976,9 @@
             100% { background-position: 200% 0; }
         }
 
+        /* In the bottom corner: at the top, messages covered the header buttons or an opened menu */
+        .toast-container { bottom: 16px; }
+        @media (max-width: 768px) { .toast-container { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } } /* above the nav bar */
         @keyframes toastIn {
             from { opacity: 0; transform: translateX(100%); }
             to { opacity: 1; transform: translateX(0); }

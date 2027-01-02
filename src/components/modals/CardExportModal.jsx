@@ -167,7 +167,7 @@ const CardExportModal = () => {
                                 onSelect={(id) => setSelectedCardPokemon(allPokemon.find(p => p.id === id))}
                                 getHP={(p) => {
                                     const max = calculatePokemonHP(p);
-                                    return { current: max - (p.currentDamage || 0), max };
+                                    return { current: Math.max(0, max - (p.currentDamage || 0)), max };
                                 }}
                             />
                         </div>

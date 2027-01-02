@@ -4,7 +4,7 @@ import PokemonSpritePicker from './PokemonSpritePicker.jsx';
 
 const getHP = (p) => {
     const max = calculatePokemonHP(p);
-    return { current: max - (p.currentDamage || 0), max };
+    return { current: Math.max(0, max - (p.currentDamage || 0)), max };
 };
 
 const HealModePanel = ({ selectedPokemonId, setSelectedPokemonId, party, healingInventory, onUseItem }) => (

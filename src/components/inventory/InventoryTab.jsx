@@ -1155,7 +1155,7 @@ const InventoryTab = () => {
                                                 <option value="">— Pick Pokémon —</option>
                                                 {party.map(p => {
                                                     const maxHP = calculatePokemonHP(p);
-                                                    const currentHP = maxHP - (p.currentDamage || 0);
+                                                    const currentHP = Math.max(0, maxHP - (p.currentDamage || 0));
                                                     return (
                                                         <option key={p.id} value={String(p.id)}>
                                                             {p.name || p.species} ({currentHP}/{maxHP} HP)

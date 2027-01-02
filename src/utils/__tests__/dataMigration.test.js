@@ -388,6 +388,7 @@ describe('prepareSave', () => {
 
     it('converts saves this app marked 2.1, and pta-dex saves that carry a higher version', () => {
         expect(prepareSave({ app: 'pta3', version: '2.1', trainers: [oldTrainer] }).migrated).toBe(true);
+        expect(prepareSave({ app: 'pta35', version: CURRENT_SAVE_VERSION, trainers: [newTrainer] }).migrated).toBe(false);
         expect(prepareSave({ version: 3, trainers: [oldTrainer] }).migrated).toBe(true);
     });
 

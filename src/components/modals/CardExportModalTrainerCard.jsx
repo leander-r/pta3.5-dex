@@ -235,7 +235,7 @@ const TrainerCard = ({ trainer, pokemon }) => (
             position: 'relative',
             zIndex: 1
         }}>
-            PTA3 Dex • Trainer Card
+            PTA3.5 Dex • Trainer Card
         </div>
     </div>
 );

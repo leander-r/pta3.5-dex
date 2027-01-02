@@ -12,6 +12,8 @@ const CATEGORIES = ['Physical', 'Special', 'Status'];
  */
 const MoveCategoryIcon = ({ category, size = 12, label = false }) => {
     const [broken, setBroken] = useState(false);
+    // Styles are new in PTA3.5, so Showdown has no icon for them
+    if (category === 'Style') return label ? <span title="Style">✦</span> : <span aria-hidden="true">✦</span>;
     if (!CATEGORIES.includes(category)) return null;
     if (broken) return label ? <span title={category}>{category.charAt(0)}</span> : null;
     return (

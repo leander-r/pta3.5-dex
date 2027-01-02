@@ -1,4 +1,5 @@
 import { EVOLUTION_CHAINS } from '../data/evolutionChains.js';
+import { getBookSpecies } from '../data/regionalNames.js';
 
 const key = (s) => `${s.species}|${s.regionalForm || ''}`;
 
@@ -8,7 +9,9 @@ const key = (s) => `${s.species}|${s.regionalForm || ''}`;
  * Returns { stages, current } where `current` is the index of the species' own column.
  * Uses the same data and form rules as the Evolution tab's options; custom species come first.
  */
-export const getEvolutionLine = ({ species, regionalForm }, customSpecies = []) => {
+export const getEvolutionLine = (pokemon, customSpecies = []) => {
+    const species = getBookSpecies(pokemon);
+    const regionalForm = species === pokemon.species ? pokemon.regionalForm : null;
     const find = (name) => customSpecies.find(s => s.species?.toLowerCase() === name?.toLowerCase()) || EVOLUTION_CHAINS[name];
     const own = { species, regionalForm: regionalForm || null };
     const seen = new Set([key(own)]); // custom species could point back at each other

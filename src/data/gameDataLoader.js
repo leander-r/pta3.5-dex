@@ -2,7 +2,7 @@
 // GAME DATA LOADER
 // ============================================================
 
-import { DATA_CONFIG, GAME_DATA, updateGameData } from './configs.js';
+import { DATA_CONFIG, DATA_SCHEMA, GAME_DATA, updateGameData } from './configs.js';
 import { FETCH_TIMEOUT_MS } from './constants.js';
 
 // ============================================================
@@ -33,7 +33,8 @@ export const openGameDataDB = () => {
 export const getFromGameDataDB = async (key) => {
     try {
         const db = await openGameDataDB();
-        return new Promise((resolve, reject) => {
+        // Awaited so that a failed read or write lands in the catch below
+        return await new Promise((resolve, reject) => {
             const tx = db.transaction('gamedata', 'readonly');
             const store = tx.objectStore('gamedata');
             const request = store.get(key);
@@ -50,7 +51,8 @@ export const getFromGameDataDB = async (key) => {
 export const saveToGameDataDB = async (key, value) => {
     try {
         const db = await openGameDataDB();
-        return new Promise((resolve, reject) => {
+        // Awaited so that a failed read or write lands in the catch below
+        return await new Promise((resolve, reject) => {
             const tx = db.transaction('gamedata', 'readwrite');
             const store = tx.objectStore('gamedata');
             store.put({ key, value, timestamp: Date.now() });
@@ -70,7 +72,7 @@ export const loadGameDataFromGitHub = async () => {
     try {
         // 1. Check cache first
         const cachedMetadata = await getFromGameDataDB('metadata');
-        if (cachedMetadata && (Date.now() - cachedMetadata.timestamp) < DATA_CONFIG.cacheDuration) {
+        if (cachedMetadata?.schema === DATA_SCHEMA && (Date.now() - cachedMetadata.timestamp) < DATA_CONFIG.cacheDuration) {
             const cachedData = await getFromGameDataDB('gamedata');
             // Validate cache completeness — reject if abilities/moves are missing or too few (stale pre-v285/pre-moves-catalog cache)
             const abilityCount = Object.keys(cachedData?.abilities || {}).length;
@@ -115,7 +117,7 @@ export const loadGameDataFromGitHub = async () => {
         try {
             data = JSON.parse(responseText);
         } catch (parseError) {
-            throw new Error('Failed to parse game data JSON');
+            throw new Error('Failed to parse game data JSON', { cause: parseError });
         }
         
         // 3. Merge with GAME_DATA
@@ -128,6 +130,7 @@ export const loadGameDataFromGitHub = async () => {
         if (data.abilities) GAME_DATA.abilities = data.abilities;
         if (data.items) GAME_DATA.items = data.items;
         if (data.uniqueZMoves) GAME_DATA.uniqueZMoves = data.uniqueZMoves;
+        if (data.legacySpecies) GAME_DATA.legacySpecies = data.legacySpecies;
         if (data.gigantamaxForms) GAME_DATA.gigantamaxForms = data.gigantamaxForms;
         // pokemonExpChart removed in PTA3 (honor-based leveling)
         
@@ -136,7 +139,7 @@ export const loadGameDataFromGitHub = async () => {
         
         // 4. Cache the data
         await saveToGameDataDB('gamedata', data);
-        await saveToGameDataDB('metadata', { timestamp: Date.now(), count: Object.keys(data).length });
+        await saveToGameDataDB('metadata', { schema: DATA_SCHEMA, timestamp: Date.now(), count: Object.keys(data).length });
         
         return true;
         

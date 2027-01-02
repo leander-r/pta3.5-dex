@@ -36,7 +36,7 @@ const MovesSection = () => {
                 return matchesSearch && matchesType && matchesCategory && matchesFrequency;
             })
             .sort((a, b) => {
-                let cmp = 0;
+                let cmp;
                 switch (filter.sortBy) {
                     case 'type':
                         cmp = a[1].type.localeCompare(b[1].type);
@@ -44,14 +44,16 @@ const MovesSection = () => {
                     case 'category':
                         cmp = a[1].category.localeCompare(b[1].category);
                         break;
-                    case 'damage':
+                    case 'damage': {
                         const getDamageValue = (d) => {
                             if (!d) return 0;
-                            const match = d.match(/(\d+)d(\d+)/);
-                            return match ? parseInt(match[1]) * parseInt(match[2]) : 0;
+                            // A Monster Die has no fixed size; d8 (the middle one) places it among the others
+                            const match = d.match(/(\d+)d(\d+|MD)/);
+                            return match ? parseInt(match[1]) * (parseInt(match[2]) || 8) : 0;
                         };
                         cmp = getDamageValue(b[1].damage) - getDamageValue(a[1].damage);
                         break;
+                    }
                     default:
                         cmp = a[0].localeCompare(b[0]);
                 }
@@ -114,6 +116,7 @@ const MovesSection = () => {
                         <option value="Physical">Physical (ATK)</option>
                         <option value="Special">Special (SATK)</option>
                         <option value="Status">Status</option>
+                        <option value="Style">Style</option>
                     </select>
 
                     <select aria-label="Filter by frequency"

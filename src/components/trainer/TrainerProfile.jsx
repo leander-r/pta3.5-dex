@@ -153,6 +153,7 @@ const TrainerProfile = () => {
                     type="text"
                     value={trainer.name}
                     onChange={(e) => setTrainer(prev => ({ ...prev, name: e.target.value }))}
+                    aria-label="Trainer name"
                     placeholder="Trainer Name..."
                     style={{
                         flex: 1,

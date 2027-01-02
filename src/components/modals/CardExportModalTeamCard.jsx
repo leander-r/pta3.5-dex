@@ -181,7 +181,7 @@ const TeamCard = ({ trainer, party }) => (
 const TeamPokemonSlot = ({ poke, idx }) => {
     const pokeStats = getActualStats(poke);
     const maxHP = calculatePokemonHP(poke);
-    const currentHP = maxHP - (poke.currentDamage || 0);
+    const currentHP = Math.max(0, maxHP - (poke.currentDamage || 0));
     const hpPercent = (currentHP / maxHP) * 100;
     const primaryType = poke.types?.[0] || 'Normal';
     const secondaryType = poke.types?.[1];
@@ -328,7 +328,7 @@ const TeamPokemonSlot = ({ poke, idx }) => {
                     gap: '3px'
                 }}>
                     {[
-                        { label: 'HP', value: pokeStats.hp, color: CARD_TOKENS.statColors.HP },
+                        { label: 'HP', value: maxHP, color: CARD_TOKENS.statColors.HP },
                         { label: 'ATK', value: pokeStats.atk, color: CARD_TOKENS.statColors.ATK },
                         { label: 'DEF', value: pokeStats.def, color: CARD_TOKENS.statColors.DEF },
                         { label: 'SAT', value: pokeStats.satk, color: CARD_TOKENS.statColors.SATK },

@@ -68,7 +68,16 @@ const GameRulesSection = () => {
                 <div>
                     <p style={{ marginBottom: '10px' }}>Shorthand tags on moves for mechanics that are easier to reference once than spell out every time.</p>
                     <h4>Lethal <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
-                    <p>Scores a Critical Hit on a natural <strong>19 or 20</strong> instead of just 20 — but only once per combat. If you roll a 19 again after already using the upgrade, you can choose not to count it as a crit.</p>
+                    <p>Before rolling, choose one:</p>
+                    <ul style={{ paddingLeft: '20px', margin: '6px 0' }}>
+                        <li><strong>Chip</strong>: on a miss, the attack still deals one of the move's damage dice. Stat ▲/▼, weakness, resistance and bonus damage don't apply.</li>
+                        <li><strong>Crit</strong>: the attack scores a Critical Hit on a natural <strong>19 or 20</strong>.</li>
+                    </ul>
+                    <p>Each Lethal move can benefit <strong>once per combat</strong>, whichever you chose.</p>
+                    <h4>Monster Die <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
+                    <p>Every species has a Monster Die, from d4 to d12. Moves whose power has no die size (shown as <strong>3dMD</strong>) use it: with a d8 Monster Die, 3dMD is 3d8. In your origin, a Monster Die is the highest your starting Pokémon may have.</p>
+                    <h4>Style <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
+                    <p>A move that deals no damage and has no accuracy roll. It takes a move slot, and a Pokémon can only have <strong>one</strong> unless it has the Lucky Charm passive.</p>
                     <h4>Latched <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>A bite-based effect. Staying adjacent to the Pokémon that Latched you avoids a penalty on your next turn; moving away triggers one (usually an Affliction or extra harm). Ends automatically after the Latched creature acts.</p>
                     <h4>Stance <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>

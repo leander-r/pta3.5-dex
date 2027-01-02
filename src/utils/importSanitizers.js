@@ -157,6 +157,7 @@ export const sanitizeImportedTrainer = (raw) => {
         ...present(t, {
             quests: v => list(v).map(sanitizeQuest).filter(Boolean),
             originSkills: v => stringList(v),
+            droppedFeatures: v => stringList(v),
             secondaryBaseClasses: v => stringList(v),
             levelStatAllocations: v => stringList(v),
             equippedItems: v => stringList(v),

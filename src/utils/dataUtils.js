@@ -3,7 +3,9 @@
 // ============================================================
 
 import { GAME_DATA } from '../data/configs.js';
-import { SPEED_STAGE_FLAT_PER_STAGE, STAB_BONUS, POINT_BUY_COSTS } from '../data/constants.js';
+import { SPECIAL_FORM_INFO } from '../data/specialForms.js';
+import { getBookSpecies } from '../data/regionalNames.js';
+import { SPEED_STAGE_FLAT_PER_STAGE, STAB_BONUS, POINT_BUY_COSTS, MONSTER_DICE } from '../data/constants.js';
 
 /**
  * Calculate stat modifier (PTA3: ⌊stat / 2⌋)
@@ -96,14 +98,82 @@ export const getActualStats = (pokemon) => {
     return result;
 };
 
+/** How much an Alpha, Totem or Titan multiplies HP; 1 for everything else. */
+export const getFormHPMultiplier = (pokemon) => SPECIAL_FORM_INFO[pokemon?.specialForm]?.hpMultiplier || 1;
+
 /**
- * Calculate Pokémon max HP (PTA3: HP is a fixed Pokédex stat, nature-adjusted)
+ * Max HP: the species' fixed HP, times the special form's multiplier. Every screen that shows,
+ * heals or exports HP uses this; the battle tab adds Mega and Dynamax on top.
  */
 export const calculatePokemonHP = (pokemon) => {
     if (!pokemon) return 0;
-    const actualStats = getActualStats(pokemon);
-    return actualStats.hp;
+    return getActualStats(pokemon).hp * getFormHPMultiplier(pokemon);
 };
+
+/**
+ * The Monster Die of a Pokémon ("d8"), or null. Saves from before the 3.5 Pokédex have none
+ * stored, so the species entry is the fallback.
+ */
+export const getMonsterDie = (pokemon, pokedex) => {
+    if (MONSTER_DICE.includes(pokemon?.monsterDie)) return pokemon.monsterDie;
+    const entry = pokemon?.species && pokedex?.find(p => p.species === pokemon.species);
+    return MONSTER_DICE.includes(entry?.monsterDie) ? entry.monsterDie : null;
+};
+
+/** True for a power or effect whose die size depends on who uses it ("3dMD"). */
+export const usesMonsterDie = (str) => /\ddMD\b/.test(str || '');
+
+/** Fill in the die size: "3dMD" → "3d8". Left as written when the Monster Die is unknown. */
+export const resolveMonsterDie = (str, monsterDie) =>
+    (str && monsterDie ? str.replace(/(\d)dMD\b/g, `$1${monsterDie}`) : str);
+
+/** True for moves with the PTA3.5 Lethal keyword ("Slash is Lethal."). */
+export const isLethalMove = (move) => /\bis Lethal\b/.test(move?.effect || '');
+
+/** Moves that never roll damage of their own (effects and Styles). */
+export const isNonDamaging = (move) => move?.category === 'Status' || move?.category === 'Style';
+
+/**
+ * PTA3.5: a Pokémon can have only one Style on its move list, unless it has Lucky Charm.
+ * Returns true if learning `move` would break that.
+ */
+export const hasStyleConflict = (pokemon, move) =>
+    move?.category === 'Style'
+    && !(pokemon?.passives || []).some(p => (p?.name || p) === 'Lucky Charm')
+    && (pokemon?.moves || []).some(m => m.category === 'Style' && m.name?.toLowerCase() !== (move.move || move.name)?.toLowerCase());
+
+/**
+ * Bring a Pokémon saved with PTA3 data up to its 3.5 species entry: stats, Monster Die,
+ * accuracy, skills and passives come from the entry; known moves keep their place and get
+ * their 3.5 version. Everything the player chose (nickname, nature, stat bonuses, damage
+ * taken, notes, items, custom moves, and moves the 3.5 books don't have) is kept.
+ */
+export const updateToRules35 = (pokemon, entry, catalog = {}) => {
+    const speciesMoves = Object.fromEntries((entry.moves || []).map(m => [m.name, m]));
+    return {
+        ...pokemon,
+        species: entry.species, // differs for regional forms saved as species + form
+        regionalForm: null,
+        types: [...entry.types],
+        baseStats: { ...(entry.baseStats || entry.stats) },
+        monsterDie: entry.monsterDie,
+        accuracyMods: entry.accuracyMods || null,
+        passives: [...(entry.passives || [])],
+        pokemonSkills: (entry.skills || []).map(name => ({ name })),
+        availableLevelUpMoves: entry.levelUpMoves || entry.moves || [],
+        moves: (pokemon.moves || []).map(m => {
+            const next = m.source === 'custom' ? null : speciesMoves[m.name] || catalog[m.name];
+            if (!next) return m;
+            const { type, category, frequency, damage, range, effect } = next;
+            return { ...m, type, category, frequency, damage: damage || '', range, effect: effect || '', description: '' };
+        }),
+    };
+};
+
+/** True when a saved Pokémon predates the 3.5 Pokédex and its species has a 3.5 entry. */
+export const needsRules35Update = (pokemon, pokedex) =>
+    !pokemon?.monsterDie && !!pokemon?.species
+    && !!pokedex?.find(p => p.species === getBookSpecies(pokemon))?.monsterDie;
 
 /**
  * Parse dice notation string (e.g., "2d6+5", "3d12+14", "1d20")
