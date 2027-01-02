@@ -30,3 +30,23 @@ export { PokemonContext, PokemonProvider, usePokemonContext };
 // DataContext
 import DataContext, { DataProvider, useData } from './DataContext.jsx';
 export { DataContext, DataProvider, useData };
+
+// PokedexContext
+import PokedexContext, { PokedexProvider, usePokedex } from './PokedexContext.jsx';
+export { PokedexContext, PokedexProvider, usePokedex };
+
+// ThemeContext
+import ThemeContext, { ThemeProvider, useTheme } from './ThemeContext.jsx';
+export { ThemeContext, ThemeProvider, useTheme };
+
+// HelpContext
+import HelpContext, { HelpProvider, useHelp } from './HelpContext.jsx';
+export { HelpContext, HelpProvider, useHelp };
+
+// ConfirmModalContext
+import ConfirmModalContext, { ConfirmModalProvider, useConfirmModal } from './ConfirmModalContext.jsx';
+export { ConfirmModalContext, ConfirmModalProvider, useConfirmModal };
+
+// DetailModalContext
+import DetailModalContext, { DetailModalProvider, useDetailModal } from './DetailModalContext.jsx';
+export { DetailModalContext, DetailModalProvider, useDetailModal };

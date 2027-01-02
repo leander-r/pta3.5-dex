@@ -6,10 +6,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import MoveLearnModal from '../MoveLearnModal.jsx';
-import { useModal, useGameData, usePokemonContext } from '../../../contexts/index.js';
+import { useModal, useDetailModal, useGameData, usePokemonContext } from '../../../contexts/index.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useModal: vi.fn(),
+    useDetailModal: vi.fn(),
     useGameData: vi.fn(),
     usePokemonContext: vi.fn(),
 }));
@@ -29,8 +30,8 @@ function setup(moveLearnData) {
     learnMove = vi.fn();
     showDetail = vi.fn();
 
+    useDetailModal.mockReturnValue({ showDetail });
     useModal.mockReturnValue({
-        showDetail,
         showMoveLearnModal: !!moveLearnData,
         setShowMoveLearnModal,
         moveLearnData,

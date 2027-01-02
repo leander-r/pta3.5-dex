@@ -6,13 +6,13 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import TrainerSkills from '../TrainerSkills.jsx';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../../contexts/index.js';
+import { useTrainerContext, useGameData, useDetailModal, useHelp } from '../../../contexts/index.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useTrainerContext: vi.fn(),
     useGameData: vi.fn(),
-    useModal: vi.fn(),
-    useUI: vi.fn(),
+    useDetailModal: vi.fn(),
+    useHelp: vi.fn(),
 }));
 
 const GAME_DATA = {
@@ -35,8 +35,8 @@ function setup(trainerOverrides = {}) {
     setTrainer = vi.fn();
     useTrainerContext.mockReturnValue({ trainer, setTrainer });
     useGameData.mockReturnValue({ GAME_DATA });
-    useModal.mockReturnValue({ showDetail: vi.fn() });
-    useUI.mockReturnValue({ showHelp: vi.fn() });
+    useDetailModal.mockReturnValue({ showDetail: vi.fn() });
+    useHelp.mockReturnValue({ showHelp: vi.fn() });
 
     render(<TrainerSkills />);
     fireEvent.click(screen.getByRole('button', { name: /expand skills/i }));

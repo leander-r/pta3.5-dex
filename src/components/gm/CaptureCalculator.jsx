@@ -6,8 +6,9 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp, useUI, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import { MAX_PARTY_SIZE } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
 
 // Base capture rates: rarity → [stage1, stage2, stage3]
@@ -61,7 +62,7 @@ const INITIATIVE_MODS = [
 ];
 
 const CaptureCalculator = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [rarity, setRarity]       = useState('common');
     const [stage, setStage]         = useState(0);   // 0=first, 1=second, 2=third
     const [hpMod, setHpMod]         = useState(1);   // index into HP_MODS (damaged above half = common default)
@@ -70,6 +71,18 @@ const CaptureCalculator = () => {
     const [ball, setBall]           = useState('Poké Ball');
     const [roll, setRoll]           = useState(null);
     const [lastTarget, setLastTarget] = useState(null);
+    const [rollCount, setRollCount] = useState(0); // replays the flash, even for the same number twice
+    const [captured, setCaptured]   = useState(false);
+    const { setActiveTab } = useUI();
+    const { trainer, party } = useTrainerContext();
+    const { addPokemon } = usePokemonContext();
+    const partyFull = party.length >= MAX_PARTY_SIZE;
+
+    // The calculator doesn't know the species, so this opens a blank card to fill in
+    const addCaptured = (destination) => {
+        addPokemon(destination);
+        setActiveTab('pokemon');
+    };
 
     const target = useMemo(() => {
         const base = BASE_RATES[rarity][stage];
@@ -84,12 +97,15 @@ const CaptureCalculator = () => {
         if (ball === 'Master Ball') {
             setRoll(null);
             setLastTarget(null);
+            setCaptured(true);
             toast.success('Master Ball — automatic capture!');
             return;
         }
         const r = Math.floor(Math.random() * 100) + 1;
         setRoll(r);
+        setRollCount(n => n + 1);
         setLastTarget(target);
+        setCaptured(r < target);
         if (r < target) {
             toast.success(`Rolled ${r} — captured! (needed < ${target})`);
         } else {
@@ -100,6 +116,8 @@ const CaptureCalculator = () => {
     const isMaster = ball === 'Master Ball';
     const succeeded = roll !== null && lastTarget !== null && roll < lastTarget;
     const clampedTarget = Math.max(0, Math.min(100, target));
+    // The roll must be under the target, so a target of 60 succeeds on 1–59
+    const chance = Math.max(0, Math.min(100, target - 1));
 
     return (
         <div className="section-card-purple">
@@ -120,7 +138,7 @@ const CaptureCalculator = () => {
                 {/* Rarity */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Species Rarity</label>
-                    <select value={rarity} onChange={e => setRarity(e.target.value)}
+                    <select aria-label="Species Rarity" value={rarity} onChange={e => setRarity(e.target.value)}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {Object.entries(RARITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
@@ -136,7 +154,7 @@ const CaptureCalculator = () => {
                         {['1st Stage', '2nd Stage', '3rd Stage'].map((lbl, i) => (
                             <button key={i} onClick={() => setStage(i)}
                                 style={{ flex: 1, padding: '8px 4px', borderRadius: '6px', border: '1px solid var(--border-medium)', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                    background: stage === i ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'var(--input-bg)',
+                                    background: stage === i ? 'var(--gradient-purple)' : 'var(--input-bg)',
                                     color: stage === i ? 'white' : 'var(--text-muted)' }}>
                                 {lbl}
                             </button>
@@ -147,7 +165,7 @@ const CaptureCalculator = () => {
                 {/* Pokéball */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Pokéball</label>
-                    <select value={ball} onChange={e => setBall(e.target.value)}
+                    <select aria-label="Pokéball" value={ball} onChange={e => setBall(e.target.value)}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {Object.entries(POKEBALL_MODS).map(([k, v]) => (
                             <option key={k} value={k}>{k} ({v >= 999 ? 'auto' : v >= 0 ? `+${v}` : v})</option>
@@ -158,7 +176,7 @@ const CaptureCalculator = () => {
                 {/* HP% */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Current HP</label>
-                    <select value={hpMod} onChange={e => setHpMod(Number(e.target.value))}
+                    <select aria-label="Current HP" value={hpMod} onChange={e => setHpMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {HP_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>
@@ -167,7 +185,7 @@ const CaptureCalculator = () => {
                 {/* Status */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Status Condition</label>
-                    <select value={statusMod} onChange={e => setStatusMod(Number(e.target.value))}
+                    <select aria-label="Status Condition" value={statusMod} onChange={e => setStatusMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {STATUS_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>
@@ -176,7 +194,7 @@ const CaptureCalculator = () => {
                 {/* Initiative */}
                 <div>
                     <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Who Initiated?</label>
-                    <select value={initMod} onChange={e => setInitMod(Number(e.target.value))}
+                    <select aria-label="Who Initiated?" value={initMod} onChange={e => setInitMod(Number(e.target.value))}
                         style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
                         {INITIATIVE_MODS.map((m, i) => <option key={i} value={i}>{m.label} ({m.mod >= 0 ? '+' : ''}{m.mod})</option>)}
                     </select>
@@ -197,17 +215,23 @@ const CaptureCalculator = () => {
                         </div>
                         {target !== clampedTarget && <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(raw {target}, clamped to 0–100)</div>}
                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                            {clampedTarget <= 0 ? 'Cannot be captured — try a different Poké Ball or better conditions.' : `${clampedTarget}% chance of capture`}
+                            {clampedTarget <= 0 ? 'Cannot be captured — try a different Poké Ball or better conditions.' : `${chance}% chance of capture`}
                         </div>
 
                         {/* HP progress bar */}
-                        <div style={{ marginTop: '10px', height: '8px', background: 'var(--border-light)', borderRadius: '4px', overflow: 'hidden' }}>
-                            <div style={{ width: `${Math.max(0, Math.min(100, clampedTarget))}%`, height: '100%', background: clampedTarget <= 20 ? '#f44336' : clampedTarget <= 50 ? '#ff9800' : '#4caf50', borderRadius: '4px', transition: 'width 0.3s' }} />
+                        <div style={{ marginTop: '10px', position: 'relative', height: '8px', background: 'var(--border-light)', borderRadius: '4px' }}>
+                            <div style={{ width: `${chance}%`, height: '100%', background: clampedTarget <= 20 ? '#f44336' : clampedTarget <= 50 ? '#ff9800' : '#4caf50', borderRadius: '4px', transition: 'width 0.3s' }} />
+                            {roll !== null && (
+                                <span key={rollCount} data-testid="roll-marker" title={`Rolled ${roll}`} className="roll-flash" style={{
+                                    position: 'absolute', top: '-4px', bottom: '-4px', left: `calc(${roll - 0.5}% - 2px)`, width: '4px',
+                                    borderRadius: '2px', background: 'var(--text-primary)', border: '1px solid var(--bg-primary)'
+                                }} />
+                            )}
                         </div>
 
                         {roll !== null && (
-                            <div style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? '#e8f5e9' : '#fbe9e7', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
-                                <span style={{ fontSize: '20px', fontWeight: 'bold', color: succeeded ? '#4caf50' : '#f44336' }}>
+                            <div key={rollCount} className="roll-flash" style={{ marginTop: '10px', padding: '8px', borderRadius: '8px', background: succeeded ? 'var(--tone-green-bg)' : 'var(--tone-red-bg)', border: `1px solid ${succeeded ? '#4caf50' : '#f44336'}` }}>
+                                <span style={{ fontSize: '20px', fontWeight: 'bold', color: succeeded ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
                                     {succeeded ? '✓ Captured!' : '✗ Escaped!'}
                                 </span>
                                 <span style={{ fontSize: '14px', color: 'var(--text-muted)', marginLeft: '10px' }}>
@@ -221,10 +245,22 @@ const CaptureCalculator = () => {
 
             <button
                 onClick={handleRoll}
-                style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
+                style={{ width: '100%', padding: '12px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
             >
                 🎲 Roll d100
             </button>
+
+            {captured && (
+                <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px' }}>
+                    <span>Add the catch to {trainer.name || 'your trainer'}'s team:</span>
+                    <button className="btn btn-secondary btn-sm" disabled={partyFull} onClick={() => addCaptured('party')}>
+                        {partyFull ? 'Party is full' : 'Add to Party'}
+                    </button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => addCaptured('reserve')}>
+                        Add to Reserve
+                    </button>
+                </div>
+            )}
 
             {/* Modifier breakdown — always visible */}
             <div style={{ marginTop: '12px', fontSize: '12px', padding: '10px', background: 'var(--input-bg)', borderRadius: '6px', border: '1px solid var(--border-light)' }}>

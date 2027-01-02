@@ -4,9 +4,9 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
-import { calculateSTAB, getActualStats, calculatePokemonHP, parseDice, getStageDiceDelta, parseHealFormula, parseCritThreshold, calcModifier } from '../../utils/dataUtils.js';
+import { calculateSTAB, getActualStats, calculatePokemonHP, getFormHPMultiplier, parseDice, getStageDiceDelta, parseHealFormula, parseCritThreshold, calcModifier, getMonsterDie, usesMonsterDie, resolveMonsterDie, isNonDamaging, isLethalMove } from '../../utils/dataUtils.js';
 import toast from '../../utils/toast.js';
-import { useGameData, useModal, useTrainerContext, usePokemonContext, useData, useUI } from '../../contexts/index.js';
+import { usePokedex, useDetailModal, useHelp, useUI, useGameData, useTrainerContext, usePokemonContext, useData } from '../../contexts/index.js';
 import { MAX_ROLL_HISTORY, MAX_MOVE_TABLE, Z_MOVE_TABLE, TERA_CROWN_TABLE } from '../../data/constants.js';
 import { getPokemonSprite, getPokemonDisplayImage, getMegaSprite, getGigantamaxSprite } from '../../utils/pokemonSprite.js';
 import TypeMatchupDisplay from './TypeMatchupDisplay.jsx';
@@ -20,6 +20,7 @@ import HealModePanel from './HealModePanel.jsx';
 import PokemonSpritePicker from './PokemonSpritePicker.jsx';
 import RollHistory from './RollHistory.jsx';
 import DiscordWebhookConfig from './DiscordWebhookConfig.jsx';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 // Hardcoded battle form changes for Pokémon not covered by the Pokédex megaForms field.
 // Zygarde's forms are now stored in pokedex.min.json megaForms, so no overrides needed here.
@@ -108,12 +109,15 @@ const buildPokemonRollEntry = ({
 
 
 const BattleTab = () => {
-    const { GAME_DATA, pokedex } = useGameData();
-    const { showDetail } = useModal();
+    const onTabKeyDown = useTabListKeyboard();
+    const { GAME_DATA } = useGameData();
+    const { pokedex } = usePokedex();
+    const { showDetail } = useDetailModal();
     const { trainer, setTrainer, party, reserve, calculateMaxHP, restAndRecover } = useTrainerContext();
     const { updatePokemon } = usePokemonContext();
     const { sendToDiscord, inventory, setInventory, npcs, setNpcs } = useData();
-    const { showHelp, setActiveTab } = useUI();
+    const { showHelp } = useHelp();
+    const { setActiveTab } = useUI();
 
     const [mode, setMode] = useState('pokemon');
     const [actorSource, setActorSource] = useState('player'); // 'player' | 'npc' — who the roller acts for
@@ -128,6 +132,7 @@ const BattleTab = () => {
     const [applyStab, setApplyStab] = useState(true);
     const [selectedPokemonId, setSelectedPokemonId] = useState(null);
     const [acOverride, setAcOverride] = useState('');
+    const [lethalChoice, setLethalChoice] = useState(''); // '' | 'chip' | 'crit'
     const [megaEvolved, setMegaEvolved] = useState(false);
     const [currentMegaForm, setCurrentMegaForm] = useState(null);
     const [zMoveUsed, setZMoveUsed] = useState(false);
@@ -299,16 +304,13 @@ const BattleTab = () => {
             : baseStats;
         const afterTera = (!isTerastallized) ? afterMega : { ...afterMega, def: afterMega.def + 3, sdef: afterMega.sdef + 3 };
         // Apply special form (Alpha / Totem / Titan) stat overrides
-        let afterForm = { ...afterTera };
+        const afterForm = { ...afterTera, hp: afterTera.hp * getFormHPMultiplier(pokemon) };
         const sf = pokemon.specialForm;
         if (sf === 'alpha' || sf === 'totem') {
-            afterForm.hp  = afterForm.hp * 2;
             afterForm.atk = afterForm.atk + 5;
             afterForm.satk = afterForm.satk + 5;
             const defStat = pokemon.specialFormDefStat || 'def';
             afterForm[defStat] = Math.max(afterForm[defStat], 15);
-        } else if (sf === 'titan') {
-            afterForm.hp = afterForm.hp * 10;
         }
         // Apply temporary stat boosts and held item bonuses
         const boosts = pokemon.tempStatBoosts || {};
@@ -324,14 +326,19 @@ const BattleTab = () => {
     const gMaxData = useMemo(() => {
         if (!selectedPokemon?.species) return null;
         return GAME_DATA.gigantamaxForms?.[selectedPokemon.species] || null;
-    }, [selectedPokemon]);
+    }, [selectedPokemon, GAME_DATA.gigantamaxForms, GAME_DATA.uniqueZMoves]);
 
     const canGigantamax = !!gMaxData;
 
     const hasZMoves = useMemo(() => {
         if (!selectedPokemon) return false;
         return selectedPokemon.moves?.some(m => Z_MOVE_TABLE[m.type]) || !!(GAME_DATA.uniqueZMoves?.[selectedPokemon.species]);
-    }, [selectedPokemon]);
+    }, [selectedPokemon, GAME_DATA.gigantamaxForms, GAME_DATA.uniqueZMoves]);
+
+    const monsterDie = getMonsterDie(selectedPokemon, pokedex);
+
+    // Lethal is chosen per move
+    useEffect(() => { setLethalChoice(''); }, [selectedMove, selectedPokemonId]);
 
     // Transform the move list based on the active battle mode.
     const displayedMoves = useMemo(() => {
@@ -342,7 +349,7 @@ const BattleTab = () => {
             const seen = new Set();
             const maxMoves = selectedPokemon.moves.reduce((acc, m) => {
                 let maxMove;
-                if (m.category === 'Status') {
+                if (isNonDamaging(m)) {
                     maxMove = { name: 'Max Guard', type: 'Normal', category: 'Status', damage: null, frequency: '3/day', range: 'Self', isMaxMove: true, isMaxGuard: true, effect: 'Prevent the next 30 damage you would receive until your next action.' };
                 } else {
                     const entry = MAX_MOVE_TABLE[m.type];
@@ -370,7 +377,7 @@ const BattleTab = () => {
                 seen.add(uniqueZ.name);
             }
             selectedPokemon.moves.forEach(m => {
-                if (m.category === 'Status') return;
+                if (isNonDamaging(m)) return;
                 const zMove = Z_MOVE_TABLE[m.type];
                 if (zMove && !seen.has(zMove.name)) {
                     seen.add(zMove.name);
@@ -547,6 +554,12 @@ const BattleTab = () => {
     const rollPokemonMove = () => {
         if (!selectedPokemon || !selectedMove) return;
 
+        // Damage like "3dMD" can't be rolled without knowing the Pokémon's die; don't guess one
+        if (usesMonsterDie(selectedMove.damage) && !monsterDie) {
+            toast.warning(`Set ${selectedPokemon.name || selectedPokemon.species}'s Monster Die on its Info tab to roll ${selectedMove.name}.`);
+            return;
+        }
+
         // Z-Move — 8d12 (or species-specific damage), 1/day. Frequency is tracked but not
         // enforced here — a table can decide for itself whether to allow a second use.
         if (selectedMove.isZMove) {
@@ -610,7 +623,9 @@ const BattleTab = () => {
 
         // Target stat value (DEF/SDEF/SPD) entered via override field; null = GM call (always hit)
         const moveAC = acOverride !== '' ? (parseInt(acOverride) || null) : null;
-        const critThreshold = parseCritThreshold(selectedMove.effect || selectedMove.description);
+        // PTA3.5 Lethal: chosen before rolling, either a wider crit range or chip damage on a miss
+        const lethal = isLethalMove(selectedMove) ? lethalChoice : '';
+        const critThreshold = Math.min(parseCritThreshold(selectedMove.effect || selectedMove.description), lethal === 'crit' ? 19 : 20);
         const accRoll = Math.floor(Math.random() * 20) + 1;
         const modifiedAccRoll = accRoll + accModifier;
         const isCrit = accRoll >= critThreshold;
@@ -629,7 +644,7 @@ const BattleTab = () => {
             typeColor, ...ctx,
         };
 
-        const diceData = parseDice(selectedMove.damage);
+        const diceData = parseDice(resolveMonsterDie(selectedMove.damage, monsterDie));
 
         // Collect non-zero combat stages relevant to this roll
         const statLabel = isPhysical ? 'ATK' : 'SATK';
@@ -637,6 +652,12 @@ const BattleTab = () => {
             combatStages.acc ? { label: 'ACC', stage: combatStages.acc, bonus: combatStages.acc, isFlat: true } : null,
             diceData.count > 0 && combatStages[statKey] ? { label: statLabel, stage: combatStages[statKey], diceDelta: stageDiceDelta, isDice: true } : null,
         ].filter(Boolean);
+
+        // A Style is simply used: there is no target to hit
+        if (category === 'Style') {
+            addToHistory(buildPokemonRollEntry({ ...commonFields, accRoll: 20, accModifier: 0, modifiedAccRoll: 20, moveAC: null, acWasOverridden: false, isHit: true, isCrit: false, isStatus: true }));
+            return;
+        }
 
         if (diceData.count === 0 && diceData.flat === 0) {
             addToHistory(buildPokemonRollEntry({ ...commonFields, isStatus: true, relevantStages }));
@@ -672,8 +693,12 @@ const BattleTab = () => {
             }
         }
 
+        // Chip ignores stages, weakness/resistance and every bonus: one plain die of the move's size
+        const chipDamage = !isHit && lethal === 'chip' && diceData.sides ? rollDice(1, diceData.sides)[0] : 0;
+
         addToHistory(buildPokemonRollEntry({
             ...commonFields,
+            ...(chipDamage ? { chipDamage, chipDie: `1d${diceData.sides}` } : {}),
             dice: isHit ? (diceData.flat > 0 ? `${diceData.flat} (fixed)` : (diceCount > 0 ? `${diceCount}d${diceData.sides}` : '0 dice (stages removed all power)')) : null,
             diceBonus: diceData.bonus,
             rolls, diceTotal, statBonus: diceData.flat > 0 ? 0 : statMod, stabBonus, total, relevantStages
@@ -707,7 +732,7 @@ const BattleTab = () => {
     const rollPokemonSkill = () => {
         if (!selectedPokemon || !selectedPokemonSkill) return;
         const statKey = getPokemonCapabilityStat(selectedPokemonSkill);
-        const baseStat = (selectedPokemon.baseStats || selectedPokemon.stats)?.[statKey] || 0;
+        const baseStat = getStatsWithMega(selectedPokemon)[statKey] || 0;
         const modifier = calcModifier(baseStat);
         const rolls = rollDice(1, 20);
         const total = rolls[0] + modifier;
@@ -733,7 +758,7 @@ const BattleTab = () => {
     const getWeaponInfo = (weaponName) => {
         const item = GAME_DATA?.items?.[weaponName];
         if (!item?.effect) return { moveName: 'Weapon Attack', moveType: 'Normal' };
-        const nameMatch = item.effect.match(/^([^—\-]+)/);
+        const nameMatch = item.effect.match(/^([^—-]+)/);
         const typeMatch = item.effect.match(/Melee (\w+)/);
         return {
             moveName: nameMatch ? nameMatch[1].trim() : weaponName,
@@ -804,7 +829,7 @@ const BattleTab = () => {
         const invItem = inventory.find(i => i.name.toLowerCase() === itemName.toLowerCase());
         if (!invItem) return;
         const formula = parseHealFormula(invItem.effect || '');
-        const maxHP = calculatePokemonHP(target);
+        const maxHP = getStatsWithMega(target).hp;
         let amount = 0, rolls = [], bonus = 0, desc = '';
         if (formula.type === 'dice') {
             const d = parseDice(formula.formula);
@@ -824,7 +849,7 @@ const BattleTab = () => {
         } else {
             toast.info(`Used ${itemName} (status effect only).`);
         }
-        const hpBefore = maxHP - (target.currentDamage || 0);
+        const hpBefore = Math.max(0, maxHP - (target.currentDamage || 0));
         const hpAfter = Math.min(maxHP, hpBefore + amount);
         if (amount > 0) {
             updatePokemon(target.id, { currentDamage: Math.max(0, (target.currentDamage || 0) - amount) });
@@ -849,11 +874,11 @@ const BattleTab = () => {
             </p>
 
             {/* Mode Selector */}
-            <div className="tabs" style={{ marginBottom: '15px' }}>
-                <button className={`tab ${mode === 'pokemon'  ? 'active' : ''}`} onClick={() => setMode('pokemon')}>Pokemon</button>
-                <button className={`tab ${mode === 'trainer'  ? 'active' : ''}`} onClick={() => setMode('trainer')}>Trainer</button>
-                <button className={`tab ${mode === 'custom'   ? 'active' : ''}`} onClick={() => setMode('custom')}>Custom Dice</button>
-                <button className={`tab ${mode === 'heal'     ? 'active' : ''}`} onClick={() => setMode('heal')}>🩹 Heal</button>
+            <div className="tabs" role="tablist" aria-label="Roll type" onKeyDown={onTabKeyDown} style={{ marginBottom: '15px' }}>
+                <button className={`tab ${mode === 'pokemon'  ? 'active' : ''}`} role="tab" aria-selected={mode === 'pokemon'} tabIndex={mode === 'pokemon' ? 0 : -1} onClick={() => setMode('pokemon')}>Pokemon</button>
+                <button className={`tab ${mode === 'trainer'  ? 'active' : ''}`} role="tab" aria-selected={mode === 'trainer'} tabIndex={mode === 'trainer' ? 0 : -1} onClick={() => setMode('trainer')}>Trainer</button>
+                <button className={`tab ${mode === 'custom'   ? 'active' : ''}`} role="tab" aria-selected={mode === 'custom'} tabIndex={mode === 'custom' ? 0 : -1} onClick={() => setMode('custom')}>Custom Dice</button>
+                <button className={`tab ${mode === 'heal'     ? 'active' : ''}`} role="tab" aria-selected={mode === 'heal'} tabIndex={mode === 'heal' ? 0 : -1} onClick={() => setMode('heal')}>🩹 Heal</button>
             </div>
 
             {/* Actor Source — who the roller acts for. Heal mode always uses the player's own
@@ -868,7 +893,7 @@ const BattleTab = () => {
                             style={{
                                 flex: '0 0 auto', padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
                                 fontSize: '12px', fontWeight: 'bold',
-                                background: actorSource === 'player' ? '#667eea' : 'var(--input-bg)',
+                                background: actorSource === 'player' ? '#5a67d8' : 'var(--input-bg)',
                                 color: actorSource === 'player' ? 'white' : 'var(--text-secondary)',
                             }}
                         >
@@ -879,7 +904,7 @@ const BattleTab = () => {
                             style={{
                                 flex: '0 0 auto', padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
                                 fontSize: '12px', fontWeight: 'bold',
-                                background: actorSource === 'npc' ? '#667eea' : 'var(--input-bg)',
+                                background: actorSource === 'npc' ? '#5a67d8' : 'var(--input-bg)',
                                 color: actorSource === 'npc' ? 'white' : 'var(--text-secondary)',
                             }}
                         >
@@ -961,7 +986,7 @@ const BattleTab = () => {
                                         style={{
                                             flex: 1, padding: '5px 12px', borderRadius: '6px', border: 'none',
                                             cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                            background: pokemonSubmode === id ? '#667eea' : 'var(--bg-secondary)',
+                                            background: pokemonSubmode === id ? '#5a67d8' : 'var(--bg-secondary)',
                                             color: pokemonSubmode === id ? 'white' : 'var(--text-secondary)',
                                         }}
                                     >
@@ -1016,7 +1041,7 @@ const BattleTab = () => {
                                             )}
                                         </div>
                                         {showDetail && itemData && (
-                                            <span style={{ fontSize: '13px', color: '#667eea', flexShrink: 0 }}>Details →</span>
+                                            <span style={{ fontSize: '13px', color: 'var(--purple-text)', flexShrink: 0 }}>Details →</span>
                                         )}
                                     </div>
                                 );
@@ -1050,6 +1075,7 @@ const BattleTab = () => {
                                 return (
                                     <HPTracker
                                         label={isDynamaxed ? 'HP (Dynamax)' : 'HP'}
+                                        subject={`${selectedPokemon.id}|${isDynamaxed}`}
                                         currentHP={hp.current}
                                         maxHP={hp.max}
                                         onDamage={handleDamage}
@@ -1099,6 +1125,7 @@ const BattleTab = () => {
                                 getStatsWithMega={getStatsWithMega}
                                 updateCombatStage={updateCombatStage}
                                 resetCombatStages={resetCombatStages}
+                                restoreCombatStages={setCombatStages}
                                 onHelp={() => showHelp('combat-stages')}
                             />
 
@@ -1119,7 +1146,7 @@ const BattleTab = () => {
                                     >
                                         (+{calculateSTAB()} for matching type)
                                     </span>
-                                    {selectedMove && selectedPokemon?.accuracyMods && (() => {
+                                    {selectedMove && selectedMove.category !== 'Style' && selectedPokemon?.accuracyMods && (() => {
                                         const k = selectedMove.category === 'Physical' ? 'atk' : selectedMove.category === 'Status' ? 'eff' : 'satk';
                                         const bonus = selectedPokemon.accuracyMods[k];
                                         return bonus != null ? (
@@ -1132,10 +1159,10 @@ const BattleTab = () => {
                                         ) : null;
                                     })()}
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }} title="Enter the target's relevant stat value (DEF/SDEF/SPD). Leave blank and GM decides hit/miss.">
-                                        <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea' }}>
+                                        <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)' }}>
                                             {selectedMove?.category === 'Physical' ? 'vs DEF:' : selectedMove?.category === 'Status' ? 'vs SPD:' : 'vs SDEF:'}
                                         </label>
-                                        <input
+                                        <input aria-label={`Target's ${selectedMove?.category === 'Physical' ? 'DEF' : selectedMove?.category === 'Status' ? 'SPD' : 'SDEF'}`}
                                             type="number"
                                             min="1"
                                             max="10"
@@ -1151,7 +1178,21 @@ const BattleTab = () => {
                                 </div>
                             )}
 
+                            {isLethalMove(selectedMove) && (
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '13px' }}
+                                    title="Choose before rolling. Each Lethal move benefits once per combat.">
+                                    <strong>Lethal:</strong>
+                                    <select aria-label="Lethal benefit" value={lethalChoice} onChange={(e) => setLethalChoice(e.target.value)}
+                                        style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)' }}>
+                                        <option value="">Not used</option>
+                                        <option value="crit">Crit on 19–20</option>
+                                        <option value="chip">Chip damage on a miss</option>
+                                    </select>
+                                </label>
+                            )}
+
                             <MoveSelector
+                                monsterDie={monsterDie}
                                 selectedPokemon={selectedPokemon}
                                 moves={displayedMoves}
                                 selectedMove={selectedMove}
@@ -1191,7 +1232,7 @@ const BattleTab = () => {
                                     : m.isZMove ? 'linear-gradient(135deg, #c62828, #e53935)'
                                     : m.isTeraMove ? `linear-gradient(135deg, ${getTypeColor(selectedPokemon?.teraType || 'Normal')}, ${getTypeColor(selectedPokemon?.teraType || 'Normal')}cc)`
                                     : isDynamaxed ? 'linear-gradient(135deg, #4a0080, #9b27af)'
-                                    : 'linear-gradient(135deg, #667eea, #764ba2)';
+                                    : 'var(--gradient-purple)';
                                 const fg = !selectedPokemon || !m ? '#555'
                                     : m.isGMaxMove ? '#1a1a00'
                                     : 'white';
@@ -1202,6 +1243,7 @@ const BattleTab = () => {
                                     : m.isZMove ? `Roll Z-Move! (${m.damage})${zMoveUsed ? ' — already used' : ''}`
                                     : m.isTeraBlast ? `Roll Tera Blast! (3d12) — ${teraBlastUsesLeft}/3 left`
                                     : m.isTeraCrown ? `Roll ${m.name}! (${m.damage})`
+                                    : m.category === 'Style' ? 'Log Style'
                                     : 'Roll Attack!';
                                 return (
                                     <button
@@ -1230,7 +1272,7 @@ const BattleTab = () => {
                                         }
                                         return null;
                                     })()}
-                                    <select
+                                    <select aria-label="Pokémon skill"
                                         value={selectedPokemonSkill}
                                         onChange={e => setSelectedPokemonSkill(e.target.value)}
                                         style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-medium)', marginBottom: '8px' }}
@@ -1273,7 +1315,7 @@ const BattleTab = () => {
                             <div className="trainer-stats-display" style={{ marginBottom: '12px' }}>
                                 <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '8px' }}>
                                     {actor.name}{actor.level != null && <> — Level {actor.level}</>}
-                                    {actor.isNpc && <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '8px', background: '#e6510022', color: '#e65100', fontSize: '10px', fontWeight: 'bold', verticalAlign: 'middle' }}>NPC</span>}
+                                    {actor.isNpc && <span style={{ marginLeft: '8px', padding: '2px 8px', borderRadius: '8px', background: '#e6510022', color: 'var(--tone-orange-text)', fontSize: '10px', fontWeight: 'bold', verticalAlign: 'middle' }}>NPC</span>}
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
                                     {[
@@ -1299,6 +1341,7 @@ const BattleTab = () => {
                             {/* Actor HP Tracker */}
                             <HPTracker
                                 label={actor.isNpc ? `${actor.name} HP` : 'Trainer HP'}
+                                subject={actor.id}
                                 currentHP={actorCurrentHP}
                                 maxHP={actorMaxHP}
                                 onDamage={handleActorDamage}
@@ -1318,7 +1361,7 @@ const BattleTab = () => {
                                         onClick={() => setTrainerSubmode(id)}
                                         style={{
                                             padding: '5px 12px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                            background: trainerSubmode === id ? '#667eea' : 'var(--bg-secondary)',
+                                            background: trainerSubmode === id ? '#5a67d8' : 'var(--bg-secondary)',
                                             color: trainerSubmode === id ? 'white' : 'var(--text-secondary)',
                                         }}
                                     >
@@ -1331,7 +1374,7 @@ const BattleTab = () => {
                             {trainerSubmode === 'skill' && (
                                 <>
                                     <label style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '4px', display: 'block' }}>Select Skill</label>
-                                    <select
+                                    <select aria-label="Select Skill"
                                         value={selectedSkill}
                                         onChange={(e) => setSelectedSkill(e.target.value)}
                                         style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-medium)', marginBottom: '8px' }}
@@ -1376,7 +1419,7 @@ const BattleTab = () => {
                                     <button
                                         onClick={rollTrainerSkill}
                                         disabled={!selectedSkill}
-                                        style={{ width: '100%', padding: '15px', background: selectedSkill ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#ccc', color: selectedSkill ? 'white' : '#555', border: 'none', borderRadius: '8px', cursor: selectedSkill ? 'pointer' : 'not-allowed', fontSize: '16px', fontWeight: 'bold' }}
+                                        style={{ width: '100%', padding: '15px', background: selectedSkill ? 'var(--gradient-purple)' : '#ccc', color: selectedSkill ? 'white' : '#555', border: 'none', borderRadius: '8px', cursor: selectedSkill ? 'pointer' : 'not-allowed', fontSize: '16px', fontWeight: 'bold' }}
                                     >
                                         Roll Skill Check!
                                     </button>
@@ -1398,8 +1441,8 @@ const BattleTab = () => {
                                         </div>
 
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea', whiteSpace: 'nowrap' }}>vs DEF:</label>
-                                            <input
+                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)', whiteSpace: 'nowrap' }}>vs DEF:</label>
+                                            <input aria-label="vs DEF"
                                                 type="number" min="1" max="20"
                                                 value={trainerAcOverride}
                                                 onChange={(e) => setTrainerAcOverride(e.target.value)}
@@ -1440,7 +1483,7 @@ const BattleTab = () => {
                                         {equippedWeapons.length === 0 ? (
                                             <div style={{ padding: '12px', borderRadius: '6px', background: 'var(--bg-secondary)', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>
                                                 No weapons equipped. Requires the <strong>Weapons Master</strong> feature (Martial Artist Lv 6).{' '}
-                                                <button onClick={() => setActiveTab('inventory')} style={{ background: 'none', border: 'none', color: 'var(--color-purple, #667eea)', cursor: 'pointer', padding: 0, fontSize: '13px', textDecoration: 'underline' }}>Go to Inventory →</button>
+                                                <button onClick={() => setActiveTab('inventory')} style={{ background: 'none', border: 'none', color: 'var(--purple-text)', cursor: 'pointer', padding: 0, fontSize: '13px', textDecoration: 'underline' }}>Go to Inventory →</button>
                                             </div>
                                         ) : (
                                             <div className="detail-tile-grid" style={{ marginBottom: '8px' }}>
@@ -1460,8 +1503,8 @@ const BattleTab = () => {
                                         )}
 
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#667eea', whiteSpace: 'nowrap' }}>vs DEF:</label>
-                                            <input
+                                            <label style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--purple-text)', whiteSpace: 'nowrap' }}>vs DEF:</label>
+                                            <input aria-label="vs DEF"
                                                 type="number" min="1" max="20"
                                                 value={trainerAcOverride}
                                                 onChange={(e) => setTrainerAcOverride(e.target.value)}
@@ -1511,7 +1554,7 @@ const BattleTab = () => {
                                         const allPkmn = [...party, ...(reserve || [])].map(p => ({ pokemon: p, maxHp: calculatePokemonHP(p) }));
                                         restAndRecover(updatePokemon, allPkmn);
                                     }}
-                                    style={{ width: '100%', padding: '10px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
+                                    style={{ width: '100%', padding: '10px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
                                 >
                                     🌙 Rest
                                 </button>

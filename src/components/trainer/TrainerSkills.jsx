@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../contexts/index.js';
+import { useDetailModal, useHelp, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { calcModifier } from '../../utils/dataUtils.js';
 
@@ -44,8 +44,8 @@ const getSkillCheckBonus = (statValue, talents) => calcModifier(statValue) + (TA
 const TrainerSkills = () => {
     const { trainer, setTrainer } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
-    const { showDetail } = useModal();
+    const { showHelp } = useHelp();
+    const { showDetail } = useDetailModal();
     const currentSkills = trainer.skills || {};
 
     const handleCycleTalents = (skillName) => {
@@ -174,7 +174,7 @@ const TrainerSkills = () => {
                                                         background: isTrained
                                                             ? talents === 2
                                                                 ? 'linear-gradient(135deg, #ff6b6b, #ee5a24)'
-                                                                : 'linear-gradient(135deg, #667eea, #764ba2)'
+                                                                : 'var(--gradient-purple)'
                                                             : undefined,
                                                         color: isTrained ? 'white' : undefined
                                                     }}
@@ -227,7 +227,7 @@ const TrainerSkills = () => {
                                                     )}
 
                                                     {!isTrained && inClassPool && (
-                                                        <span style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '8px', background: '#667eea22', color: '#667eea', border: '1px solid #667eea44' }} title="In your class skill pool — can be taken when adding a class">
+                                                        <span style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '8px', background: '#667eea22', color: 'var(--purple-text)', border: '1px solid #667eea44' }} title="In your class skill pool — can be taken when adding a class">
                                                             pool
                                                         </span>
                                                     )}
@@ -265,7 +265,7 @@ const TrainerSkills = () => {
                                     padding: '3px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: 'bold',
                                     background: talents === 2
                                         ? 'linear-gradient(135deg, #ff6b6b, #ee5a24)'
-                                        : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                        : 'var(--gradient-purple)',
                                     color: 'white', cursor: 'pointer'
                                 }}
                             >

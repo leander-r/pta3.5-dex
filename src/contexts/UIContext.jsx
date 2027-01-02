@@ -1,11 +1,10 @@
 // ============================================================
 // UI Context
 // ============================================================
-// Core app shell state: navigation, theme, save indicator,
+// Core app shell state: navigation, save indicator,
 // level-up notifications, and Pokemon edit view.
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.js';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 
 const UIContext = createContext(null);
 
@@ -20,22 +19,6 @@ export const useUI = () => {
 export const UIProvider = ({ children }) => {
     // Navigation & UI State
     const [activeTab, setActiveTab] = useState('trainer');
-    const [referenceTab, setReferenceTab] = useState('types');
-
-    // Theme State - respects saved preference, falls back to system preference
-    const [theme, setTheme] = useState(() => {
-        const saved = safeLocalStorageGet('pta-theme', null);
-        const initial = saved || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', initial);
-        return initial;
-    });
-
-    // Compact/dense UI mode
-    const [compactMode, setCompactMode] = useState(() => safeLocalStorageGet('pta-compact-mode', false));
-    useEffect(() => {
-        document.documentElement.setAttribute('data-compact', compactMode ? 'true' : 'false');
-        safeLocalStorageSet('pta-compact-mode', compactMode);
-    }, [compactMode]);
 
     // Save Indicator State
     const [showSaveIndicator, setShowSaveIndicator] = useState(false);
@@ -46,28 +29,15 @@ export const UIProvider = ({ children }) => {
     const [levelUpNotification, setLevelUpNotification] = useState(null);
 
     // Pokemon Edit State
-    const [selectedPokemon, setSelectedPokemon] = useState(null);
     const [editingPokemon, setEditingPokemon] = useState(null);
     const [pokemonView, setPokemonView] = useState('party');
 
-    // Help Modal State
-    const [helpTopic, setHelpTopic] = useState(null);
-    const showHelp  = useCallback((topic) => setHelpTopic(topic), []);
-    const closeHelp = useCallback(() => setHelpTopic(null), []);
-
-    // Getting Started / Help Hub modal state (mobile-reachable entry points, see Header)
-    const [showGettingStarted, setShowGettingStarted] = useState(false);
-    const [showHelpHub, setShowHelpHub] = useState(false);
-    const openGettingStarted  = useCallback(() => setShowGettingStarted(true), []);
-    const closeGettingStarted = useCallback(() => setShowGettingStarted(false), []);
-    const openHelpHub  = useCallback(() => setShowHelpHub(true), []);
-    const closeHelpHub = useCallback(() => setShowHelpHub(false), []);
-
-    // Save theme to localStorage and apply to document
-    useEffect(() => {
-        document.documentElement.setAttribute('data-theme', theme);
-        safeLocalStorageSet('pta-theme', theme);
-    }, [theme]);
+    // One-time request to show an entry in Quick Reference; ReferenceTab clears it once shown
+    const [referenceTarget, setReferenceTarget] = useState(null);
+    const openReference = useCallback((section, name) => {
+        setReferenceTarget({ section, name });
+        setActiveTab('reference');
+    }, []);
 
     // Show save indicator
     const triggerSaveIndicator = useCallback((isAuto = false) => {
@@ -83,20 +53,13 @@ export const UIProvider = ({ children }) => {
         setTimeout(() => setLevelUpNotification(null), 5000);
     }, []);
 
-    const value = {
+    const value = useMemo(() => ({
         // Navigation
         activeTab,
         setActiveTab,
-        referenceTab,
-        setReferenceTab,
-
-        // Theme
-        theme,
-        setTheme,
-
-        // Compact Mode
-        compactMode,
-        setCompactMode,
+        referenceTarget,
+        setReferenceTarget,
+        openReference,
 
         // Save Indicator
         showSaveIndicator,
@@ -106,30 +69,18 @@ export const UIProvider = ({ children }) => {
 
         // Level Up Notification
         levelUpNotification,
-        setLevelUpNotification,
         showLevelUpNotification,
 
         // Pokemon View State
-        selectedPokemon,
-        setSelectedPokemon,
         editingPokemon,
         setEditingPokemon,
         pokemonView,
-        setPokemonView,
-
-        // Help Modal
-        helpTopic,
-        showHelp,
-        closeHelp,
-
-        // Getting Started / Help Hub
-        showGettingStarted,
-        openGettingStarted,
-        closeGettingStarted,
-        showHelpHub,
-        openHelpHub,
-        closeHelpHub
-    };
+        setPokemonView
+    }), [
+        activeTab, setActiveTab, referenceTarget, setReferenceTarget, openReference, showSaveIndicator, isAutoSave, lastSaveTime, triggerSaveIndicator,
+        levelUpNotification, showLevelUpNotification, editingPokemon, setEditingPokemon, pokemonView,
+        setPokemonView
+    ]);
 
     return (
         <UIContext.Provider value={value}>

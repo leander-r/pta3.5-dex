@@ -57,7 +57,7 @@ const CustomFeatureModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #4facfe, #00f2fe)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -68,6 +68,7 @@ const CustomFeatureModal = () => {
                     <h3
                         id="custom-feature-modal-title"
                         style={{
+                            color: 'white',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '12px',
@@ -82,6 +83,7 @@ const CustomFeatureModal = () => {
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -99,14 +101,6 @@ const CustomFeatureModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold'
                         }}
-                        onMouseEnter={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.35)';
-                            e.target.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.target.style.background = 'rgba(255,255,255,0.2)';
-                            e.target.style.transform = 'rotate(0deg)';
-                        }}
                     >
                         ×
                     </button>
@@ -114,7 +108,7 @@ const CustomFeatureModal = () => {
                 <div className="modal-content">
                     <div className="form-group">
                         <label>Feature Name *</label>
-                        <input
+                        <input aria-label="Feature Name"
                             type="text"
                             value={customFeature.name}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, name: e.target.value }))}
@@ -124,7 +118,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Category</label>
-                        <select
+                        <select aria-label="Category"
                             value={customFeature.category}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, category: e.target.value }))}
                         >
@@ -137,7 +131,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Prerequisites</label>
-                        <input
+                        <input aria-label="Prerequisites"
                             type="text"
                             value={customFeature.prerequisites}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, prerequisites: e.target.value }))}
@@ -147,7 +141,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Frequency</label>
-                        <input
+                        <input aria-label="Frequency"
                             type="text"
                             value={customFeature.frequency}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, frequency: e.target.value }))}
@@ -157,7 +151,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Trigger (if any)</label>
-                        <input
+                        <input aria-label="Trigger (if any)"
                             type="text"
                             value={customFeature.trigger}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, trigger: e.target.value }))}
@@ -167,7 +161,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Target (if any)</label>
-                        <input
+                        <input aria-label="Target (if any)"
                             type="text"
                             value={customFeature.target}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, target: e.target.value }))}
@@ -177,7 +171,7 @@ const CustomFeatureModal = () => {
 
                     <div className="form-group">
                         <label>Effect *</label>
-                        <textarea
+                        <textarea aria-label="Effect"
                             value={customFeature.effect}
                             onChange={(e) => setCustomFeature(prev => ({ ...prev, effect: e.target.value }))}
                             placeholder="Describe what this feature does..."

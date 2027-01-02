@@ -50,8 +50,8 @@ const TypeMatchupDisplay = ({ selectedPokemon, megaEvolved, currentMegaForm, act
             </div>
             <Row heading="+2 dice" headingColor="#c62828" items={eff.superWeak} />
             <Row heading="+1 die"  headingColor="#f44336" items={eff.weak} />
-            <Row heading="−1 die"  headingColor="#388e3c" items={eff.resist} />
-            <Row heading="−2 dice" headingColor="#1b5e20" items={eff.superResist} />
+            <Row heading="−1 die"  headingColor="var(--tone-green-text)" items={eff.resist} />
+            <Row heading="−2 dice" headingColor="var(--tone-green-text)" items={eff.superResist} />
             <Row heading="Immune"  headingColor="#555"    items={eff.immune} />
         </div>
     );

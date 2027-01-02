@@ -67,11 +67,20 @@ const GameRulesSection = () => {
             content: (
                 <div>
                     <p style={{ marginBottom: '10px' }}>Shorthand tags on moves for mechanics that are easier to reference once than spell out every time.</p>
-                    <h4>Lethal <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
-                    <p>Scores a Critical Hit on a natural <strong>19 or 20</strong> instead of just 20 — but only once per combat. If you roll a 19 again after already using the upgrade, you can choose not to count it as a crit.</p>
-                    <h4>Latched <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
+                    <h4>Lethal <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
+                    <p>Before rolling, choose one:</p>
+                    <ul style={{ paddingLeft: '20px', margin: '6px 0' }}>
+                        <li><strong>Chip</strong>: on a miss, the attack still deals one of the move's damage dice. Stat ▲/▼, weakness, resistance and bonus damage don't apply.</li>
+                        <li><strong>Crit</strong>: the attack scores a Critical Hit on a natural <strong>19 or 20</strong>.</li>
+                    </ul>
+                    <p>Each Lethal move can benefit <strong>once per combat</strong>, whichever you chose.</p>
+                    <h4>Monster Die <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
+                    <p>Every species has a Monster Die, from d4 to d12. Moves whose power has no die size (shown as <strong>3dMD</strong>) use it: with a d8 Monster Die, 3dMD is 3d8. In your origin, a Monster Die is the highest your starting Pokémon may have.</p>
+                    <h4>Style <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
+                    <p>A move that deals no damage and has no accuracy roll. It takes a move slot, and a Pokémon can only have <strong>one</strong> unless it has the Lucky Charm passive.</p>
+                    <h4>Latched <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>A bite-based effect. Staying adjacent to the Pokémon that Latched you avoids a penalty on your next turn; moving away triggers one (usually an Affliction or extra harm). Ends automatically after the Latched creature acts.</p>
-                    <h4>Stance <span style={{ fontWeight: 'normal', color: '#888' }}>(new in 3.5)</span></h4>
+                    <h4>Stance <span style={{ fontWeight: 'normal', color: 'var(--text-muted)' }}>(new in 3.5)</span></h4>
                     <p>Marks a move as granting a persistent passive-while-active state (e.g. heal each turn, punish melee attackers). Only one Stance can be active at a time — using another move with Stance, or a different Stance effect, replaces it.</p>
                     <h4>Priority</h4>
                     <p>Lets the user act first during the round. If multiple Pokémon use Priority moves the same round, whoever has higher Speed goes first among them.</p>
@@ -171,7 +180,7 @@ const GameRulesSection = () => {
     return (
         <div>
             <h3>Game Rules Quick Reference (PTA3.5)</h3>
-            <p style={{ marginBottom: '15px', fontSize: '13px', color: '#666' }}>
+            <p style={{ marginBottom: '15px', fontSize: '13px', color: 'var(--text-muted)' }}>
                 Essential rules for Pokémon Tabletop Adventures 3.5.
             </p>
 
@@ -186,7 +195,7 @@ const GameRulesSection = () => {
                             style={{
                                 width: '100%',
                                 padding: '12px 15px',
-                                background: expandedSection === section.id ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#f8f9fa',
+                                background: expandedSection === section.id ? 'var(--gradient-purple)' : '#f8f9fa',
                                 color: expandedSection === section.id ? 'white' : '#333',
                                 border: 'none',
                                 textAlign: 'left',

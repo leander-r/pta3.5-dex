@@ -1,6 +1,6 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_CONTENT } from './HelpModal.jsx';
 
 /**
@@ -10,7 +10,7 @@ import { HELP_CONTENT } from './HelpModal.jsx';
  * is not hidden on mobile) makes all topics reachable from anywhere.
  */
 const HelpHubModal = () => {
-    const { showHelpHub, closeHelpHub, showHelp } = useUI();
+    const { showHelpHub, closeHelpHub, showHelp } = useHelp();
     const { modalRef } = useModalKeyboard(showHelpHub, closeHelpHub);
 
     if (!showHelpHub) return null;
@@ -41,12 +41,13 @@ const HelpHubModal = () => {
                 >
                     <h3
                         id="help-hub-modal-title"
-                        style={{ margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: '#1a1a2e', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         ❓ Help Topics
                     </h3>
                     <button
                         onClick={closeHelpHub}
+                        className="modal-close-btn"
                         aria-label="Close"
                         title="Close"
                         style={{
@@ -64,14 +65,6 @@ const HelpHubModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

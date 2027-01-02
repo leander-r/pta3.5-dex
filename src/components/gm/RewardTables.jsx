@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -47,7 +47,7 @@ const POKECREDIT_PAYOUTS = [
 ];
 
 const RewardTables = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [d100Roll, setD100Roll] = useState(null);
     const [d100Result, setD100Result] = useState(null);
 
@@ -91,7 +91,7 @@ const RewardTables = () => {
 
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                     <button onClick={rollD100}
-                        style={{ padding: '10px 24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold' }}>
+                        style={{ padding: '10px 24px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold' }}>
                         🎲 Roll d100
                     </button>
                     {d100Roll !== null && (
@@ -110,7 +110,7 @@ const RewardTables = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                     {POKECREDIT_PAYOUTS.map(cat => (
                         <div key={cat.category}>
-                            <div style={{ fontWeight: 'bold', fontSize: '14px', color: '#667eea', marginBottom: '6px', paddingBottom: '4px', borderBottom: '1px solid var(--border-light)' }}>
+                            <div style={{ fontWeight: 'bold', fontSize: '14px', color: 'var(--purple-text)', marginBottom: '6px', paddingBottom: '4px', borderBottom: '1px solid var(--border-light)' }}>
                                 {cat.category}
                             </div>
                             {cat.rows.map(row => (

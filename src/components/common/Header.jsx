@@ -6,12 +6,12 @@
 //   - "Character/Account" (purple): new/clone trainer, appearance, archive/delete
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useTrainerContext, useData, useUI, useModal } from '../../contexts/index.js';
+import { useConfirmModal, useTheme, useHelp, useUI, useModal, useTrainerContext, useData } from '../../contexts/index.js';
 import { useOnboarding } from '../../hooks/useOnboarding.js';
 import toast from '../../utils/toast.js';
 import { IconSave, IconPerson, IconPokeball, IconKebab } from './NavIcons.jsx';
 
-const MenuItem = ({ id, icon, label, subtitle, onClick, danger, disabled, disabledReason, hoveredItem, setHoveredItem, title }) => {
+const MenuItem = ({ id, icon, label, subtitle, onClick, danger, expanded, disabled, disabledReason, hoveredItem, setHoveredItem, title }) => {
     // When disabled, the reason is always shown as visible subtext — a title
     // tooltip alone doesn't work on touch devices.
     const effectiveSubtitle = disabled && disabledReason ? disabledReason : subtitle;
@@ -25,6 +25,7 @@ const MenuItem = ({ id, icon, label, subtitle, onClick, danger, disabled, disabl
                 onClick();
             }}
             aria-disabled={disabled}
+            aria-expanded={expanded}
             title={title || effectiveSubtitle}
             onMouseEnter={() => setHoveredItem(id)}
             onMouseLeave={() => setHoveredItem(null)}
@@ -60,14 +61,33 @@ const MenuItem = ({ id, icon, label, subtitle, onClick, danger, disabled, disabl
             <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                 <span>{label}</span>
                 {effectiveSubtitle && (
-                    <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65, lineHeight: 1.3, whiteSpace: 'normal' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.8, lineHeight: 1.3, whiteSpace: 'normal' }}>
                         {effectiveSubtitle}
                     </span>
                 )}
             </span>
+            {expanded !== undefined && (
+                <span aria-hidden="true" style={{ marginLeft: 'auto', alignSelf: 'center', transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>›</span>
+            )}
         </button>
     );
 };
+
+/** The choices under an expanded menu item, e.g. file or clipboard */
+const SubMenu = ({ label, items }) => (
+    <div role="group" aria-label={label}>
+        {items.map(({ text, onClick }) => (
+            <button
+                key={text}
+                onClick={onClick}
+                className="header-menu-item"
+                style={{ display: 'block', width: '100%', padding: '12px 18px 12px 50px', border: 'none', textAlign: 'left', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}
+            >
+                {text}
+            </button>
+        ))}
+    </div>
+);
 
 /** Small uppercase micro-header for grouping related menu items, e.g. "Backup & Sharing" */
 const GroupLabel = ({ children }) => (
@@ -77,7 +97,7 @@ const GroupLabel = ({ children }) => (
         fontWeight: 700,
         textTransform: 'uppercase',
         letterSpacing: '0.6px',
-        opacity: 0.5
+        opacity: 0.75
     }}>
         {children}
     </div>
@@ -107,7 +127,7 @@ const HeaderMenuButton = ({ icon: Icon, isOpen, onClick, ariaLabel, isMobile, is
             alignItems: 'center',
             justifyContent: 'center',
             transition: 'all 0.25s ease',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+            boxShadow: 'var(--shadow-sm)',
             WebkitTapHighlightColor: 'transparent',
             touchAction: 'manipulation',
             userSelect: 'none',
@@ -144,9 +164,12 @@ const Header = () => {
         archiveTrainer,
         unarchiveTrainer
     } = useTrainerContext();
-    const { exportSingleTrainer, exportAllData, importData, restoreAutoBackup, loadDemoTrainer } = useData();
-    const { theme, setTheme, compactMode, setCompactMode, setEditingPokemon, openGettingStarted, openHelpHub } = useUI();
-    const { showConfirm, openSaveLoadModal, setShowCardModal, openPrintSheet } = useModal();
+    const { exportSingleTrainer, exportAllData, copySingleTrainer, copyAllData, importData, importDataFromText, restoreAutoBackup, loadDemoTrainer } = useData();
+    const { theme, setTheme, compactMode, setCompactMode } = useTheme();
+    const { setEditingPokemon } = useUI();
+    const { openGettingStarted, openHelpHub } = useHelp();
+    const { showConfirm } = useConfirmModal();
+    const { openSaveLoadModal, setShowCardModal, openPrintSheet } = useModal();
     const { dismissed: onboardingDismissed } = useOnboarding();
 
     // Active (non-archived) and archived trainer lists
@@ -166,6 +189,8 @@ const Header = () => {
     const [openMenu, setOpenMenu] = useState(null);
     const [showArchivedSection, setShowArchivedSection] = useState(false);
     const [hoveredItem, setHoveredItem] = useState(null);
+    const [expandedItem, setExpandedItem] = useState(null); // 'export-one' | 'export-all' | 'import'
+    const importFileRef = useRef(null);
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 480);
     const dataButtonRef = useRef(null);
@@ -231,6 +256,7 @@ const Header = () => {
 
     // Move focus to the first menu item when a dropdown opens (H3)
     useEffect(() => {
+        setExpandedItem(null);
         const dropdownRef = menuRefs[openMenu]?.dropdown;
         if (dropdownRef?.current) {
             const firstBtn = dropdownRef.current.querySelector('button:not([disabled])');
@@ -279,6 +305,21 @@ const Header = () => {
 
     const menuItemProps = { hoveredItem, setHoveredItem };
     const closeMenus = () => setOpenMenu(null);
+    const expandable = (id) => ({ id, expanded: expandedItem === id, onClick: () => setExpandedItem(prev => prev === id ? null : id) });
+    const subMenu = (id, label, items) => expandedItem === id && (
+        <SubMenu label={label} items={items.map(([text, action]) => ({ text, onClick: () => { action(); closeMenus(); } }))} />
+    );
+
+    const pasteData = async () => {
+        let text;
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            toast.error('Could not read the clipboard. Please import from a file instead.');
+            return;
+        }
+        importDataFromText(text);
+    };
 
     // Content of the two menus, factored out so mobile can render them stacked in one
     // combined dropdown (single button, less header chrome) while desktop keeps them
@@ -322,7 +363,7 @@ const Header = () => {
             <div style={{ padding: '8px 0' }}>
                 <GroupLabel>Export</GroupLabel>
                 <MenuItem {...menuItemProps}
-                    id="export-one"
+                    {...expandable('export-one')}
                     icon={
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -330,12 +371,12 @@ const Header = () => {
                             <line x1="12" y1="15" x2="12" y2="3"></line>
                         </svg>
                     }
-                    label="Export Trainer JSON"
-                    subtitle="Back up just this trainer, their Pokémon, and the shared inventory"
-                    onClick={() => { exportSingleTrainer(trainer); closeMenus(); }}
+                    label="Export Trainer"
+                    subtitle="Back up just this trainer and their Pokémon"
                 />
+                {subMenu('export-one', 'Export Trainer', [['As File', () => exportSingleTrainer(trainer)], ['To Clipboard', () => copySingleTrainer(trainer)]])}
                 <MenuItem {...menuItemProps}
-                    id="export-all"
+                    {...expandable('export-all')}
                     icon={
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -344,9 +385,9 @@ const Header = () => {
                         </svg>
                     }
                     label="Export All Data"
-                    subtitle="Back up every trainer you have, in one file"
-                    onClick={() => { exportAllData(); closeMenus(); }}
+                    subtitle="Back up everything: trainers, inventory, custom content and NPCs"
                 />
+                {subMenu('export-all', 'Export All Data', [['As File', exportAllData], ['To Clipboard', copyAllData]])}
                 <MenuItem {...menuItemProps}
                     id="export-cards"
                     icon={
@@ -372,65 +413,19 @@ const Header = () => {
                     subtitle="Print or save a character sheet as PDF"
                     onClick={() => { openPrintSheet(); closeMenus(); }}
                 />
-                <label
-                    onMouseEnter={() => setHoveredItem('import')}
-                    onMouseLeave={() => setHoveredItem(null)}
-                    onTouchStart={() => setHoveredItem('import')}
-                    onTouchEnd={() => setTimeout(() => setHoveredItem(null), 150)}
-                    className={`header-menu-item ${hoveredItem === 'import' ? 'hovered' : ''}`}
-                    style={{
-                        width: '100%',
-                        padding: '10px 18px',
-                        border: 'none',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '12px',
-                        transition: 'all 0.15s ease',
-                        boxSizing: 'border-box',
-                        borderLeft: hoveredItem === 'import' ? '3px solid #f5a623' : '3px solid transparent',
-                        WebkitTapHighlightColor: 'transparent',
-                        touchAction: 'manipulation'
-                    }}
-                >
-                    <span style={{
-                        width: '20px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        marginTop: '2px',
-                        flexShrink: 0,
-                        color: hoveredItem === 'import' ? '#f5a623' : 'inherit'
-                    }}>
+                <MenuItem {...menuItemProps}
+                    {...expandable('import')}
+                    icon={
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                             <polyline points="17 8 12 3 7 8"></polyline>
                             <line x1="12" y1="3" x2="12" y2="15"></line>
                         </svg>
-                    </span>
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                        <span>Import Data</span>
-                        <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65, lineHeight: 1.3 }}>
-                            Load a .json file exported from this app — trainer or full backup
-                        </span>
-                    </span>
-                    <input
-                        type="file"
-                        accept=".json"
-                        onChange={(e) => {
-                            if (e.target.files[0]) {
-                                importData(e.target.files[0]);
-                                closeMenus();
-                            }
-                            // Reset so re-selecting the same filename (e.g. retrying a
-                            // failed import) still fires a change event next time.
-                            e.target.value = '';
-                        }}
-                        style={{ display: 'none' }}
-                    />
-                </label>
+                    }
+                    label="Import Data"
+                    subtitle="Load a trainer or full backup exported from this app"
+                />
+                {subMenu('import', 'Import Data', [['From File', () => importFileRef.current?.click()], ['From Clipboard', pasteData]])}
             </div>
 
             <MenuDivider />
@@ -470,7 +465,7 @@ const Header = () => {
             {/* Header band */}
             <div style={{
                 padding: '14px 18px',
-                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                background: 'var(--gradient-purple)',
                 color: 'white',
                 fontSize: '12px',
                 fontWeight: 700,
@@ -647,7 +642,7 @@ const Header = () => {
                                 gap: '8px',
                                 fontSize: '12px',
                                 fontWeight: 700,
-                                color: '#888',
+                                color: 'var(--text-muted)',
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.5px'
                             }}
@@ -666,7 +661,7 @@ const Header = () => {
                                 padding: '6px 18px',
                                 gap: '8px'
                             }}>
-                                <span style={{ fontSize: '13px', color: '#888', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {t.name || 'Unnamed'} (Lv.{t.level})
                                 </span>
                                 <button
@@ -678,7 +673,7 @@ const Header = () => {
                                         padding: '3px 10px',
                                         fontSize: '11px',
                                         fontWeight: 700,
-                                        background: '#667eea',
+                                        background: '#5a67d8',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '4px',
@@ -744,7 +739,7 @@ const Header = () => {
                     <line x1="2" y1="12" x2="8" y2="12" stroke="white" strokeWidth="2.5"/>
                     <line x1="16" y1="12" x2="22" y2="12" stroke="white" strokeWidth="2.5"/>
                 </svg>
-                {!isMobile && <span>PTA3 Dex</span>}
+                {!isMobile && <span>PTA3.5 Dex</span>}
             </h1>
 
             {/* Right Section */}
@@ -767,7 +762,7 @@ const Header = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: isMobile ? '4px' : '6px',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                        boxShadow: 'var(--shadow-sm)',
                         transition: 'all 0.25s ease',
                         flexShrink: 0
                     }}
@@ -789,7 +784,7 @@ const Header = () => {
                         padding: '2px',
                         display: 'flex',
                         alignItems: 'center',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                        boxShadow: 'var(--shadow-sm)',
                         transition: 'all 0.25s ease',
                         flexShrink: 0,
                         position: 'relative'
@@ -842,7 +837,7 @@ const Header = () => {
                             transform: 'translateX(-50%)',
                             top: 'calc(100% + 8px)',
                             borderRadius: '16px',
-                            boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
+                            boxShadow: 'var(--shadow-lg)',
                             minWidth: isMobile ? 'min(80vw, 240px)' : '240px',
                             maxWidth: isMobile ? 'min(90vw, 300px)' : '320px',
                             zIndex: 1000,
@@ -903,7 +898,7 @@ const Header = () => {
                                                 <span style={{ fontSize: '14px', fontWeight: isActive ? 700 : 600, whiteSpace: 'normal', wordBreak: 'break-word' }}>
                                                     {t.name || 'Unnamed'}
                                                 </span>
-                                                <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.65 }}>
+                                                <span style={{ fontSize: '11px', fontWeight: 500, opacity: 0.8 }}>
                                                     Level {t.level}
                                                 </span>
                                             </span>
@@ -939,7 +934,7 @@ const Header = () => {
                                 right: 0,
                                 top: 'calc(100% + 8px)',
                                 borderRadius: '16px',
-                                boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
+                                boxShadow: 'var(--shadow-lg)',
                                 minWidth: 'min(85vw, 240px)',
                                 maxWidth: 'min(95vw, 300px)',
                                 maxHeight: '75vh',
@@ -974,7 +969,7 @@ const Header = () => {
                                     right: 0,
                                     top: 'calc(100% + 8px)',
                                     borderRadius: '16px',
-                                    boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
+                                    boxShadow: 'var(--shadow-lg)',
                                     minWidth: '240px',
                                     maxWidth: '300px',
                                     zIndex: 1000,
@@ -1006,7 +1001,7 @@ const Header = () => {
                                     right: 0,
                                     top: 'calc(100% + 8px)',
                                     borderRadius: '16px',
-                                    boxShadow: '0 8px 30px rgba(0,0,0,0.18)',
+                                    boxShadow: 'var(--shadow-lg)',
                                     minWidth: '230px',
                                     maxWidth: '280px',
                                     zIndex: 1000,
@@ -1021,6 +1016,18 @@ const Header = () => {
                     </div>
                 )}
             </div>
+            {/* Outside the menu, because the menu closes while the file picker is open */}
+            <input
+                ref={importFileRef}
+                id="import-data-file"
+                type="file"
+                accept=".json"
+                onChange={(e) => {
+                    if (e.target.files[0]) importData(e.target.files[0]);
+                    e.target.value = ''; // so the same file can be chosen again
+                }}
+                style={{ display: 'none' }}
+            />
         </header>
     );
 };

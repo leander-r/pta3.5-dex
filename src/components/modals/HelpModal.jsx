@@ -1,6 +1,6 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 
 export const HELP_CONTENT = {
     'stat-allocation': {
@@ -86,7 +86,7 @@ export const HELP_CONTENT = {
         title: 'Save & Export',
         body: () => (
             <>
-                <p>PTA3 Dex offers two ways to preserve your data:</p>
+                <p>PTA3.5 Dex offers two ways to preserve your data:</p>
                 <h4 style={{ margin: '14px 0 6px', fontSize: '13px', color: 'var(--text-secondary)' }}>Save Slots (browser snapshots)</h4>
                 <p>Three named slots stored in your browser. Fast to create and restore — ideal for <strong>mid-session checkpoints</strong>. Note: these are browser-only and will be lost if you clear site data.</p>
                 <h4 style={{ margin: '14px 0 6px', fontSize: '13px', color: 'var(--text-secondary)' }}>Export JSON (portable file)</h4>
@@ -440,7 +440,7 @@ export const HELP_CONTENT = {
 };
 
 const HelpModal = () => {
-    const { helpTopic, closeHelp } = useUI();
+    const { helpTopic, closeHelp } = useHelp();
     const { modalRef } = useModalKeyboard(!!helpTopic, closeHelp);
 
     if (!helpTopic) return null;
@@ -474,12 +474,13 @@ const HelpModal = () => {
                 >
                     <h3
                         id="help-modal-title"
-                        style={{ margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: '#1a1a2e', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         {content.title}
                     </h3>
                     <button
                         onClick={closeHelp}
+                        className="modal-close-btn"
                         aria-label="Close help"
                         title="Close"
                         style={{
@@ -497,14 +498,6 @@ const HelpModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

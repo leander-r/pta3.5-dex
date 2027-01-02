@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useTrainerContext, useGameData, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
@@ -14,8 +14,8 @@ import toast from '../../utils/toast.js';
 const TrainerClasses = () => {
     const { trainer, setTrainer } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
     // PTA3 class unlock levels: 1 at Lv1, 2 at Lv3, 3 at Lv7, 4 at Lv11
     const maxClasses = trainer.level < 3 ? 1 : trainer.level < 7 ? 2 : trainer.level < 11 ? 3 : 4;
     const currentClasses = trainer.classes || [];
@@ -90,7 +90,9 @@ const TrainerClasses = () => {
     const doRemoveClass = (cls) => {
         const allClassFeatureNames = new Set(
             Object.entries(GAME_DATA.features || {})
-                .filter(([_, data]) => data.category === cls)
+                .filter(([_, data]) => data.category === cls
+                    // A feature 3.5 moved to another class still belongs here if that class isn't taken
+                    || (data.movedFrom === cls && !(trainer.classes || []).includes(data.category)))
                 .map(([name]) => name)
         );
         const classSkillsToRemove = (trainer.classSkills || {})[cls] || [];
@@ -294,14 +296,13 @@ const TrainerClasses = () => {
                         const clsLevel = classLevels[cls] ?? trainer.level;
                         const isPrimary = cls === (trainer.primaryBaseClass || currentClasses[0]);
                         const isSecondary = (trainer.secondaryBaseClasses || []).includes(cls);
-                        const isBase = GAME_DATA.trainerClasses?.[cls]?.type === 'base';
                         const badgeLabel = isPrimary ? 'Primary' : isSecondary ? 'Secondary' : 'Adv';
                         const accentColor = isPrimary ? '#f5a623' : isSecondary ? '#4caf50' : '#667eea';
                         const bg = isPrimary
                             ? 'linear-gradient(135deg, #f5a623, #e8941c)'
                             : isSecondary
                                 ? 'linear-gradient(135deg, #4caf50, #388e3c)'
-                                : 'linear-gradient(135deg, #667eea, #764ba2)';
+                                : 'var(--gradient-purple)';
                         return (
                             <div
                                 key={index}
@@ -340,7 +341,7 @@ const TrainerClasses = () => {
                         <span style={{
                             marginLeft: '8px',
                             padding: '2px 8px',
-                            background: GAME_DATA.trainerClasses?.[pendingClass]?.type === 'base' ? '#667eea' : '#9c27b0',
+                            background: GAME_DATA.trainerClasses?.[pendingClass]?.type === 'base' ? '#5a67d8' : '#9c27b0',
                             color: 'white',
                             borderRadius: '10px',
                             fontSize: '11px'
@@ -356,7 +357,7 @@ const TrainerClasses = () => {
                             1 talent = +2 bonus | 2 talents = +5 bonus
                         </span>
                         {isSecondaryBaseClass(pendingClass) && (
-                            <span style={{ color: '#e65100', fontSize: '11px', display: 'block', marginTop: '4px', fontWeight: '600' }}>
+                            <span style={{ color: 'var(--tone-orange-text)', fontSize: '11px', display: 'block', marginTop: '4px', fontWeight: '600' }}>
                                 ⚠ Secondary base class: 1 talent only, and the Level 15 feature is not available.
                             </span>
                         )}
@@ -424,7 +425,7 @@ const TrainerClasses = () => {
             )}
             {!pendingClass && currentClasses.length < maxClasses && (
                 <div className="input-row input-row-purple">
-                    <select id="classSelectCombined">
+                    <select id="classSelectCombined" aria-label="Class to add">
                         <option value="">Add a class...</option>
                         <optgroup label="━━ Base Classes ━━">
                             {Object.entries(GAME_DATA.trainerClasses || {})
@@ -455,7 +456,7 @@ const TrainerClasses = () => {
                             return (
                                 <span key={i} style={{
                                     padding: '3px 10px', borderRadius: '10px',
-                                    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                    background: 'var(--gradient-purple)',
                                     color: 'white', fontSize: '11px', fontWeight: 'bold'
                                 }}>
                                     {cls}

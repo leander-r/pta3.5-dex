@@ -74,7 +74,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #43a047, #66bb6a)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -84,13 +84,14 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                 >
                     <h3
                         id="custom-item-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         <span style={{ fontSize: '22px' }}>🎒</span>
                         Create Custom Item
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -104,7 +105,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                 <div className="modal-content">
                     <div className="form-group">
                         <label>Item Name *</label>
-                        <input
+                        <input aria-label="Item Name"
                             type="text"
                             value={form.name}
                             onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
@@ -116,7 +117,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                     <div className="grid-responsive-2 gap-sm">
                         <div className="form-group">
                             <label>Type</label>
-                            <select
+                            <select aria-label="Type"
                                 value={form.type}
                                 onChange={(e) => setForm(prev => ({ ...prev, type: e.target.value }))}
                                 style={{ textTransform: 'capitalize' }}
@@ -131,7 +132,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
                         </div>
                         <div className="form-group">
                             <label>Quantity</label>
-                            <input
+                            <input aria-label="Quantity"
                                 type="number"
                                 min="1"
                                 value={form.quantity}
@@ -142,7 +143,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
 
                     <div className="form-group">
                         <label>Price (₽, optional)</label>
-                        <input
+                        <input aria-label="Price (₽, optional)"
                             type="number"
                             min="0"
                             value={form.price}
@@ -153,7 +154,7 @@ const CustomItemModal = ({ show, onClose, onCreate, inventory }) => {
 
                     <div className="form-group">
                         <label>Effect (optional)</label>
-                        <input
+                        <input aria-label="Effect (optional)"
                             type="text"
                             value={form.effect}
                             onChange={(e) => setForm(prev => ({ ...prev, effect: e.target.value }))}

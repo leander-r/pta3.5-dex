@@ -6,10 +6,9 @@
 
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal } from '../../contexts/index.js';
-import { useTrainerContext } from '../../contexts/TrainerContext.jsx';
-import { usePokemonContext } from '../../contexts/PokemonContext.jsx';
+import { useModal, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { generatePrintSheetHTML } from '../../utils/exportUtils.js';
+import toast from '../../utils/toast.js';
 
 const PrintSheetModal = () => {
     const { showPrintSheetModal, closePrintSheet } = useModal();
@@ -23,9 +22,18 @@ const PrintSheetModal = () => {
     const handlePrint = () => {
         const html = generatePrintSheetHTML(trainer, party);
         const win  = window.open('', '_blank');
-        if (!win) return;
+        if (!win) {
+            toast.error('Pop-up blocked. Allow pop-ups for this site, then try again.');
+            return;
+        }
+        // Cut the new tab's link back to the app. The 'noopener' feature can't be used here
+        // because window.open would then return null and there'd be nothing to write into.
+        win.opener = null;
         win.document.write(html);
         win.document.close();
+        win.focus();
+        // Give the new window a moment to lay out before the print dialog captures it
+        setTimeout(() => { if (!win.closed) win.print(); }, 250);
     };
 
     const classesDisplay = trainer.classes?.length > 0 ? trainer.classes.join(' / ') : 'Trainer';
@@ -46,10 +54,11 @@ const PrintSheetModal = () => {
             >
                 {/* Header */}
                 <div className="modal-header" style={{ background: 'linear-gradient(135deg, #f5a623, #e8941c)' }}>
-                    <h2 id="print-sheet-title" style={{ margin: 0, color: 'white', fontSize: '16px', fontWeight: 700 }}>
+                    <h2 id="print-sheet-title" style={{ margin: 0, color: '#1a1a2e', fontSize: '18px', fontWeight: 800 }}>
                         Print Character Sheet
                     </h2>
                     <button
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         onClick={closePrintSheet}
                         style={{

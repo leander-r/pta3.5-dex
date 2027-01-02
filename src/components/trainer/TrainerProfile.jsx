@@ -3,9 +3,12 @@
 // ============================================================
 
 import React from 'react';
-import { useTrainerContext, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useModal, useTrainerContext } from '../../contexts/index.js';
 import { CREATION_STAT_POINTS, HONOR_THRESHOLDS, MAX_TRAINER_LEVEL, HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import { displayAvatar, readAvatarFile } from '../../utils/avatarUtils.js';
+import toast from '../../utils/toast.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 /**
  * TrainerProfile - Trainer profile management
@@ -21,32 +24,19 @@ const TrainerProfile = () => {
         calculateMaxHP,
         awardHonors
     } = useTrainerContext();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
+    const { setShowBulkHonorsModal } = useModal();
 
-    const handleAvatarChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const img = new Image();
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    const maxSize = 150;
-                    let width = img.width, height = img.height;
-                    if (width > height) {
-                        if (width > maxSize) { height *= maxSize / width; width = maxSize; }
-                    } else {
-                        if (height > maxSize) { width *= maxSize / height; height = maxSize; }
-                    }
-                    canvas.width = width;
-                    canvas.height = height;
-                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                    setTrainer(prev => ({ ...prev, avatar: canvas.toDataURL('image/jpeg', 0.8) }));
-                };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
+    const handleAvatarChange = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = ''; // lets the same file be picked again after a failure
+        if (!file) return;
+        try {
+            const avatar = await readAvatarFile(file, 150);
+            setTrainer(prev => ({ ...prev, avatar }));
+        } catch {
+            toast.error('Could not load that image. Try a different file.');
         }
     };
 
@@ -135,14 +125,14 @@ const TrainerProfile = () => {
                         width: '40px',
                         height: '40px',
                         borderRadius: '50%',
-                        background: trainer.avatar ? 'transparent' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: displayAvatar(trainer.avatar) ? 'transparent' : 'var(--gradient-purple)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         overflow: 'hidden',
                         border: '2px solid rgba(102,126,234,0.35)'
                     }}>
-                        {trainer.avatar
+                        {displayAvatar(trainer.avatar)
                             ? <img src={trainer.avatar} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             : <span style={{ fontSize: '20px' }}>👤</span>
                         }
@@ -163,6 +153,7 @@ const TrainerProfile = () => {
                     type="text"
                     value={trainer.name}
                     onChange={(e) => setTrainer(prev => ({ ...prev, name: e.target.value }))}
+                    aria-label="Trainer name"
                     placeholder="Trainer Name..."
                     style={{
                         flex: 1,
@@ -173,7 +164,7 @@ const TrainerProfile = () => {
                         outline: 'none',
                         fontSize: '16px',
                         fontWeight: '800',
-                        color: 'var(--color-purple)',
+                        color: 'var(--purple-text)',
                         padding: '2px 0',
                         fontFamily: 'inherit'
                     }}
@@ -183,7 +174,7 @@ const TrainerProfile = () => {
             {/* Gender + Age */}
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                    {[['male', '♂', '#1976d2'], ['female', '♀', '#c2185b']].map(([val, sym, col]) => (
+                    {[['male', '♂', 'var(--gender-male)'], ['female', '♀', 'var(--gender-female)']].map(([val, sym, col]) => (
                         <label key={val} style={{ display: 'flex', alignItems: 'center', gap: '3px', cursor: 'pointer', fontSize: '15px', color: col }}>
                             <input
                                 type="radio"
@@ -198,7 +189,7 @@ const TrainerProfile = () => {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: '500' }}>Age</span>
-                    <input
+                    <input aria-label="Age"
                         type="number"
                         value={trainer.age || ''}
                         onChange={(e) => setTrainer(prev => ({ ...prev, age: e.target.value }))}
@@ -229,7 +220,7 @@ const TrainerProfile = () => {
                             borderRadius: '8px',
                             fontSize: '11px',
                             fontWeight: '700',
-                            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                            background: 'var(--gradient-purple)',
                             color: 'white'
                         }}>
                             {cls}
@@ -251,14 +242,14 @@ const TrainerProfile = () => {
                     <div style={{ fontWeight: 'bold', marginBottom: '6px', color: 'var(--warning-text, #e65100)' }}>
                         Character Creation — allocate stats, pick a class, then level up!
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: creationPointsRemaining === 0 ? '#2e7d32' : 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', color: creationPointsRemaining === 0 ? 'var(--success-text)' : 'var(--text-secondary)' }}>
                         <span>{creationPointsRemaining === 0 ? '✓' : 'ℹ'}</span>
                         <span>
                             Creation points spent: {CREATION_STAT_POINTS - creationPointsRemaining}/{CREATION_STAT_POINTS}
                             {creationPointsRemaining > 0 && ' (optional — unspent points are lost on level up)'}
                         </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: hasClass ? '#2e7d32' : '#c62828' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: hasClass ? 'var(--success-text)' : 'var(--hp-low-text)' }}>
                         <span>{hasClass ? '✓' : '○'}</span>
                         <span>Pick your first class</span>
                     </div>
@@ -287,7 +278,17 @@ const TrainerProfile = () => {
             </div>
             {/* Honors progress toward next level */}
             {!isLevel0 && !atMaxLevel && (
-                <div style={{ marginTop: '6px', fontSize: '11px', textAlign: 'center', color: honorsMet ? '#4caf50' : 'var(--text-muted)' }}>
+                <div style={{ marginTop: '6px', fontSize: '11px', textAlign: 'center', color: honorsMet ? 'var(--success-text)' : 'var(--text-muted)' }}>
+                    <div
+                        role="progressbar" aria-label={`Honors toward level ${nextLevel}`}
+                        aria-valuemin={0} aria-valuemax={honorsForNext} aria-valuenow={Math.min(currentHonors, honorsForNext)}
+                        style={{ height: '6px', marginBottom: '4px', borderRadius: '3px', background: 'var(--border-medium)', overflow: 'hidden' }}
+                    >
+                        <div style={{
+                            width: `${honorsMet ? 100 : (currentHonors / honorsForNext) * 100}%`, height: '100%', borderRadius: '3px',
+                            background: honorsMet ? '#4caf50' : 'var(--poke-orange)', transition: 'width 0.3s ease'
+                        }} />
+                    </div>
                     {honorsMet
                         ? `✓ Ready to level up! (${currentHonors}/${honorsForNext} honors)`
                         : `${currentHonors}/${honorsForNext} honors for Lv ${nextLevel} — need ${honorsNeeded} more`
@@ -336,14 +337,20 @@ const TrainerProfile = () => {
                             style={{ width: '22px', height: '22px', border: '1.5px solid #f5a62399', borderRadius: '4px', background: '#f5a62322', color: '#f5a623', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, lineHeight: 1 }}
                         >+</button>
                     </div>
+                    <button
+                        onClick={() => setShowBulkHonorsModal(true)}
+                        style={{ marginTop: '4px', padding: '4px 6px', background: 'none', border: 'none', color: 'var(--poke-orange-text)', fontSize: '11px', fontWeight: 'bold', textDecoration: 'underline', cursor: 'pointer' }}
+                    >
+                        Award Honors
+                    </button>
                 </div>
                 <div
                     style={{ textAlign: 'center', padding: '10px 6px', background: 'linear-gradient(180deg, #667eea25 0%, transparent 70%)', borderRadius: '8px', border: '1px solid #667eea55', borderTop: '3px solid #667eea', cursor: 'pointer' }}
                     title="Gym Badges earned (cosmetic tracking). Each badge typically earns 1 Honor — award Honors separately. Click to jump to badge list."
                     onClick={() => document.getElementById('trainer-badges-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
                 >
-                    <div style={{ fontSize: '12px', color: '#667eea', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>🏅 Badges</div>
-                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#667eea', lineHeight: 1.2 }}>{badges.length}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--purple-text)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>🏅 Badges</div>
+                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--purple-text)', lineHeight: 1.2 }}>{badges.length}</div>
                 </div>
             </div>
 
@@ -359,7 +366,7 @@ const TrainerProfile = () => {
             }}>
                 <span style={{ fontWeight: 'bold', color: '#5d4e00', fontSize: '14px' }}>💰</span>
                 <span style={{ fontWeight: 'bold', color: '#5d4e00', fontSize: '16px' }}>₽</span>
-                <input
+                <input aria-label="Money"
                     type="number"
                     min="0"
                     value={trainer.money || 0}
@@ -391,7 +398,7 @@ const TrainerProfile = () => {
             {/* Badges */}
             <div id="trainer-badges-section" style={{ marginTop: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ fontWeight: 'bold', color: 'var(--color-purple, #667eea)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <span style={{ fontWeight: 'bold', color: 'var(--purple-text)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         🏅 Badges ({badges.length})
                     </span>
                     <button
@@ -443,17 +450,7 @@ const TrainerProfile = () => {
                         })}
                     </div>
                 ) : (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '8px',
-                        color: 'var(--text-muted, #999)',
-                        fontSize: '12px',
-                        fontStyle: 'italic',
-                        background: 'var(--bg-light, #f5f5f5)',
-                        borderRadius: '6px'
-                    }}>
-                        No badges earned yet
-                    </div>
+                    <EmptyState compact icon="🏅" title="No badges earned yet" />
                 )}
             </div>
         </div>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { goToTab, openAccountMenu } from './helpers.js';
 
 const MOCK_POKEDEX = [
     { id: 1,  species: 'Bulbasaur', types: ['Grass','Poison'],
@@ -40,25 +41,25 @@ test('trainer tab is active by default @smoke', async ({ page }) => {
 });
 
 test('navigate to Pokémon Team tab @smoke', async ({ page }) => {
-    await page.locator('.nav-button', { hasText: 'Pokémon Team' }).click();
+    await goToTab(page, 'Pokémon Team');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('Pokémon Team');
     await expect(page.locator(ACTIVE_H2)).toBeVisible({ timeout: 10_000 });
 });
 
 test('navigate to Inventory tab @smoke', async ({ page }) => {
-    await page.locator('.nav-button', { hasText: 'Inventory' }).click();
+    await goToTab(page, 'Inventory');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('Inventory');
     await expect(page.locator(ACTIVE_H2)).toBeVisible({ timeout: 10_000 });
 });
 
 test('navigate to Dice Roller tab @smoke', async ({ page }) => {
-    await page.locator('.nav-button', { hasText: 'Dice Roller' }).click();
+    await goToTab(page, 'Dice Roller');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('Dice Roller');
     await expect(page.locator(ACTIVE_H2)).toBeVisible({ timeout: 10_000 });
 });
 
 test('navigate to Campaign Notes tab @smoke', async ({ page }) => {
-    await page.locator('.nav-button', { hasText: 'Campaign Notes' }).click();
+    await goToTab(page, 'Campaign Notes');
     await expect(page.locator('.nav-button[aria-current="page"]')).toContainText('Campaign Notes');
     await expect(page.locator(ACTIVE_H2)).toBeVisible({ timeout: 10_000 });
 });
@@ -68,14 +69,14 @@ test('theme toggle switches between light and dark @smoke', async ({ page }) => 
     const initialTheme = await html.getAttribute('data-theme');
 
     // Theme toggle lives in the Character & Account menu
-    await page.locator('[aria-label="Open Character & Account menu"]').click();
+    await openAccountMenu(page);
     await page.locator('.header-menu-item', { hasText: /mode/i }).click();
 
     const newTheme = await html.getAttribute('data-theme');
     expect(newTheme).not.toBe(initialTheme);
 
     // Toggle back
-    await page.locator('[aria-label="Open Character & Account menu"]').click();
+    await openAccountMenu(page);
     await page.locator('.header-menu-item', { hasText: /mode/i }).click();
     await expect(html).toHaveAttribute('data-theme', initialTheme);
 });

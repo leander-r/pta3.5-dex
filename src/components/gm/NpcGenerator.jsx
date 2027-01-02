@@ -3,10 +3,12 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useGameData, useUI, useData } from '../../contexts/index.js';
+import { useHelp, useGameData, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
+import { copyToClipboard } from '../../utils/exportUtils.js';
 
 const NPC_STATS = {
     junior: {
@@ -62,7 +64,7 @@ const NpcGenerator = () => {
     // set on purpose (e.g. a hand-tuned boss).
     const [levelTouched, setLevelTouched] = useState(false);
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const { setNpcs } = useData();
 
     const classes = Object.keys(NPC_STATS[tier]);
@@ -80,17 +82,13 @@ const NpcGenerator = () => {
 
     const milestonesAtLevel = HP_MILESTONE_LEVELS.filter(l => l <= level).length;
 
-    const copyToClipboard = () => {
+    const copyStatBlock = () => {
         const lines = [
             `NPC Trainer — ${selectedClass} (${tier.charAt(0).toUpperCase() + tier.slice(1)})`,
             milestonesAtLevel > 0 ? `HP: 20 + ${milestonesAtLevel}d4 (roll in NPC Roster)` : `HP: 20`,
             ...STAT_KEYS.map(k => `${STAT_LABELS[k]}: ${stats[k]} (+${Math.floor(stats[k] / 2)})`),
         ];
-        navigator.clipboard?.writeText(lines.join('\n')).then(() => {
-            toast.success('Stat block copied to clipboard');
-        }).catch(() => {
-            toast.error('Could not copy to clipboard');
-        });
+        copyToClipboard(lines.join('\n'), 'Stat block copied to clipboard');
     };
 
     const saveAsNpc = () => {
@@ -162,7 +160,7 @@ const NpcGenerator = () => {
                                 onClick={() => setTrainerClass(cls)}
                                 style={{
                                     padding: '5px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold',
-                                    background: selectedClass === cls ? '#667eea' : 'var(--input-bg)',
+                                    background: selectedClass === cls ? '#5a67d8' : 'var(--input-bg)',
                                     color: selectedClass === cls ? 'white' : 'var(--text-muted)',
                                     border: selectedClass === cls ? '2px solid #667eea' : '1px solid var(--border-medium)'
                                 }}
@@ -185,7 +183,7 @@ const NpcGenerator = () => {
                         type="number" min={0} max={15}
                         aria-label="NPC Level"
                         value={level}
-                        onChange={(e) => { setLevelTouched(true); setLevel(Math.max(0, Math.min(15, parseInt(e.target.value) || 0))); }}
+                        onChange={(e) => { setLevelTouched(true); setLevel(clampInput(e.target.value, 0, 15, 'NPC level')); }}
                         style={{ width: '70px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '13px', fontWeight: 'bold' }}
                     />
                 </div>
@@ -201,14 +199,14 @@ const NpcGenerator = () => {
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <button
-                                onClick={copyToClipboard}
+                                onClick={copyStatBlock}
                                 style={{ padding: '6px 14px', background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-medium)', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                             >
                                 📋 Copy
                             </button>
                             <button
                                 onClick={saveAsNpc}
-                                style={{ padding: '6px 14px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                style={{ padding: '6px 14px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                             >
                                 💾 Save as NPC
                             </button>
@@ -256,7 +254,7 @@ const NpcGenerator = () => {
                                             {f.frequency && ` · ${f.frequency}`}
                                         </span>
                                     </div>
-                                    <div style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>{f.effect}</div>
+                                    <div style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>{f.effect}</div>
                                 </div>
                             ))}
                         </div>

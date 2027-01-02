@@ -5,35 +5,40 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PokemonCard from './PokemonCard.jsx';
-import { MAX_PARTY_SIZE } from '../../data/constants.js';
-import { importSinglePokemon } from '../../utils/exportUtils.js';
+import { MAX_PARTY_SIZE, CUSTOM_SPECIES_FILE_TYPE } from '../../data/constants.js';
+import { importSinglePokemon, isOwnPokemonExport } from '../../utils/exportUtils.js';
+import { sanitizeImportedCustomSpecies } from '../../utils/importSanitizers.js';
 import { POKEMON_TYPES, getCombinedTypeEffectiveness } from '../../data/typeChart.js';
+import { calculatePokemonHP, needsRules35Update } from '../../utils/dataUtils.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
 import toast from '../../utils/toast.js';
-import { useGameData, useUI, useModal, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
+import { useUI, useModal, useConfirmModal, usePokedex, useTrainerContext, usePokemonContext } from '../../contexts/index.js';
 import { MAX_POKEMON_IMPORT_BYTES } from '../../data/constants.js';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
 
 /**
  * PokemonTab - Main Pokemon management container
  * Uses contexts directly for all state
  */
 const PokemonTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     // Get state from contexts
-    const { pokedex, pokedexLoading, GAME_DATA, customSpecies, setCustomSpecies } = useGameData();
+    const { pokedex, customSpecies, setCustomSpecies } = usePokedex();
     const { pokemonView, setPokemonView, editingPokemon: editingPokemonId, setEditingPokemon: setEditingPokemonId } = useUI();
-    const { showDetail, setShowCustomSpeciesModal, setEditingCustomSpeciesId, openComparison } = useModal();
+    const { openComparison } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { trainer, setTrainer, party, reserve, setParty, setReserve, moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon } = useTrainerContext();
-    const { addPokemon, updatePokemon, restorePokemon, deletePokemon, importPokemon, getEvolutionOptions, evolvePokemon, devolvePokemon } = usePokemonContext();
+    const { addPokemon, updateToRules, updatePokemon, restorePokemon, deletePokemon, importPokemon, evolvePokemon, devolvePokemon } = usePokemonContext();
     const [filter, setFilter] = useState(() => ({
         search: '',
-        type: safeLocalStorageGet('pta-pokemon-filter-type', '')
+        type: safeLocalStorageGet('pta35-pokemon-filter-type', '')
     }));
-    const [sortDir, setSortDir] = useState(() => safeLocalStorageGet('pta-pokemon-sort-dir', 'asc'));
-    const [lastSortBy, setLastSortBy] = useState(() => safeLocalStorageGet('pta-pokemon-sort-by', ''));
-    const [showImportOptions, setShowImportOptions] = useState(false);
+    const [sortDir, setSortDir] = useState(() => safeLocalStorageGet('pta35-pokemon-sort-dir', 'asc'));
+    const [lastSortBy, setLastSortBy] = useState(() => safeLocalStorageGet('pta35-pokemon-sort-by', ''));
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
     const fileInputRef = useRef(null);
-    const importDropdownRef = useRef(null);
+    const moreMenuRef = useRef(null);
 
     // Drag-and-drop state
     const [dragId, setDragId] = useState(null);
@@ -62,7 +67,6 @@ const PokemonTab = () => {
 
     const handleLoadPreset = (preset) => {
         const all = [...party, ...reserve];
-        const ids = new Set(preset.pokemonIds);
         const newParty = preset.pokemonIds.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, MAX_PARTY_SIZE);
         const newReserve = all.filter(p => !newParty.find(np => np.id === p.id));
         setParty(newParty);
@@ -94,17 +98,19 @@ const PokemonTab = () => {
         return { weakCount, resistCount, immuneCount, offenseTypes };
     }, [party]);
 
+    const outdatedCount = useMemo(() => [...party, ...reserve].filter(p => needsRules35Update(p, pokedex)).length, [party, reserve, pokedex]);
+
     // Custom species export/import handlers
     const customSpeciesFileRef = useRef(null);
 
     const handleExportCustomSpecies = () => {
         if (!customSpecies.length) { toast.warning('No custom species to export.'); return; }
-        const data = JSON.stringify({ type: 'pta-custom-species', version: '1.0', customSpecies }, null, 2);
+        const data = JSON.stringify({ type: CUSTOM_SPECIES_FILE_TYPE, version: '1.0', customSpecies }, null, 2);
         const blob = new Blob([data], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `pta-custom-species-${new Date().toISOString().slice(0,10)}.json`;
+        a.download = `pta35-custom-species-${new Date().toISOString().slice(0,10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
         toast.success(`Exported ${customSpecies.length} custom species.`);
@@ -119,15 +125,22 @@ const PokemonTab = () => {
         reader.onload = (ev) => {
             try {
                 const parsed = JSON.parse(ev.target.result);
-                if (parsed.type !== 'pta-custom-species' || !Array.isArray(parsed.customSpecies)) {
+                if (![CUSTOM_SPECIES_FILE_TYPE, 'pta-custom-species'].includes(parsed.type) || !Array.isArray(parsed.customSpecies)) {
                     toast.error('Invalid custom species file.'); return;
                 }
-                const incoming = parsed.customSpecies.filter(s => s && typeof s.species === 'string');
-                setCustomSpecies(prev => {
+                const incoming = sanitizeImportedCustomSpecies(parsed.customSpecies);
+                const add = () => setCustomSpecies(prev => {
                     const existing = new Set(prev.map(s => s.species?.toLowerCase()));
                     const fresh = incoming.filter(s => !existing.has(s.species?.toLowerCase()));
                     toast.success(`Imported ${fresh.length} new species (${incoming.length - fresh.length} duplicates skipped).`);
                     return [...prev, ...fresh];
+                });
+                if (parsed.type === CUSTOM_SPECIES_FILE_TYPE) { add(); return; }
+                showConfirm({
+                    title: 'Is This File From This App?',
+                    message: 'It may be an old export of yours, or it may come from PTA Dex or PTA3 Dex, whose species use different rules. Import it anyway?',
+                    confirmLabel: 'Import',
+                    onConfirm: add
                 });
             } catch { toast.error('Could not parse file — is it valid JSON?'); }
         };
@@ -142,6 +155,42 @@ const PokemonTab = () => {
         setDragOverId(null);
     }, [dragId, reorderPokemon, pokemonView]);
     const handleDragEnd = useCallback(() => { setDragId(null); setDragOverId(null); }, []);
+
+    // Each card gets its own callbacks that never change, so memo(PokemonCard) can skip
+    // cards whose Pokémon didn't change. They read the current actions through a ref,
+    // because the actions themselves are recreated whenever any Pokémon is edited.
+    const latestRef = useRef(null);
+    latestRef.current = { updatePokemon, restorePokemon, deletePokemon, moveToParty, moveToReserve, movePokemonUp, movePokemonDown, evolvePokemon, devolvePokemon, inParty: pokemonView === 'party' };
+    const cardCallbacksRef = useRef(new Map());
+    const getCardCallbacks = (id) => {
+        let callbacks = cardCallbacksRef.current.get(id);
+        if (!callbacks) {
+            const call = (action, ...args) => latestRef.current[action](id, ...args);
+            callbacks = {
+                setEditing: (editing) => setEditingPokemonId(editing ? id : null),
+                updatePokemon: (updates) => call('updatePokemon', updates),
+                restorePokemon: (snapshot) => call('restorePokemon', snapshot),
+                deletePokemon: () => call('deletePokemon'),
+                onMoveToParty: () => call('moveToParty'),
+                onMoveToReserve: () => call('moveToReserve'),
+                onMoveUp: () => call('movePokemonUp', latestRef.current.inParty),
+                onMoveDown: () => call('movePokemonDown', latestRef.current.inParty)
+            };
+            cardCallbacksRef.current.set(id, callbacks);
+        }
+        return callbacks;
+    };
+    // evolve/devolve already take the id from the card, so one pair serves every card
+    const evolveCard = useCallback((...args) => latestRef.current.evolvePokemon(...args), []);
+    const devolveCard = useCallback((...args) => latestRef.current.devolvePokemon(...args), []);
+
+    // Forget callbacks of Pokémon that are gone
+    useEffect(() => {
+        const ids = new Set([...party, ...reserve].map(p => p.id));
+        for (const id of cardCallbacksRef.current.keys()) {
+            if (!ids.has(id)) cardCallbacksRef.current.delete(id);
+        }
+    }, [party, reserve]);
 
     const toggleCompareSelect = useCallback((id) => {
         setCompareSelected(prev => {
@@ -162,25 +211,51 @@ const PokemonTab = () => {
     }, [pokemonView]);
 
     // Persist filter and sort preferences across sessions
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-filter-type', filter.type); }, [filter.type]);
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-sort-dir', sortDir); }, [sortDir]);
-    useEffect(() => { safeLocalStorageSet('pta-pokemon-sort-by', lastSortBy); }, [lastSortBy]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-filter-type', filter.type); }, [filter.type]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-sort-dir', sortDir); }, [sortDir]);
+    useEffect(() => { safeLocalStorageSet('pta35-pokemon-sort-by', lastSortBy); }, [lastSortBy]);
 
-    // Close import dropdown when clicking outside
+    // Close the More menu when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (importDropdownRef.current && !importDropdownRef.current.contains(event.target)) {
-                setShowImportOptions(false);
+            if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+                setShowMoreMenu(false);
             }
         };
 
-        if (showImportOptions) {
+        if (showMoreMenu) {
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, [showImportOptions]);
+    }, [showMoreMenu]);
+
+    // The file or clipboard comes from outside the app, so show what's in it before adding it
+    const confirmImportPokemon = (pokemon, isOwn) => {
+        const toParty = pokemonView === 'party' && party.length < MAX_PARTY_SIZE;
+        const destination = toParty ? 'Party' : 'Reserve';
+        const name = pokemon.name || pokemon.species || 'Pokémon';
+        showConfirm({
+            title: 'Import this Pokémon?',
+            message: [
+                `Name: ${name}`,
+                `Species: ${pokemon.species || 'Unknown'}`,
+                `Type: ${(pokemon.types || []).join(' / ') || 'Unknown'}`,
+                `Nature: ${pokemon.nature || 'Unknown'}`,
+                `Max HP: ${calculatePokemonHP(pokemon)}`,
+                `Moves: ${(pokemon.moves || []).map(m => m.name).join(', ') || 'None'}`,
+                '',
+                pokemonView === 'party' && !toParty ? 'Your party is full, so it will be added to your Reserve.' : `It will be added to your ${destination}.`,
+                ...(isOwn ? [] : ['', 'This export does not say it was made by PTA3.5 Dex. If it comes from PTA Dex or PTA3 Dex, its stats and moves use different rules.'])
+            ].join('\n'),
+            confirmLabel: 'Add Pokémon',
+            onConfirm: () => {
+                importPokemon(pokemon, pokemonView === 'party');
+                toast.success(`${name} was added to your ${destination}!`);
+            }
+        });
+    };
 
     // Handle file import
     const handleFileImport = (event) => {
@@ -191,7 +266,7 @@ const PokemonTab = () => {
         if (file.size > MAX_POKEMON_IMPORT_BYTES) {
             toast.error('File too large. Maximum file size is 100KB.');
             event.target.value = '';
-            setShowImportOptions(false);
+            setShowMoreMenu(false);
             return;
         }
 
@@ -199,7 +274,7 @@ const PokemonTab = () => {
         if (!file.name.endsWith('.json') && file.type !== 'application/json') {
             toast.error('Invalid file type. Please select a JSON file.');
             event.target.value = '';
-            setShowImportOptions(false);
+            setShowMoreMenu(false);
             return;
         }
 
@@ -208,8 +283,7 @@ const PokemonTab = () => {
             try {
                 const pokemon = importSinglePokemon(e.target.result);
                 if (pokemon) {
-                    importPokemon(pokemon, pokemonView === 'party');
-                    toast.success(`${pokemon.name || pokemon.species} was added to your ${pokemonView}!`);
+                    confirmImportPokemon(pokemon, isOwnPokemonExport(e.target.result));
                 }
             } catch (err) {
                 toast.error('Error reading file: ' + err.message);
@@ -217,7 +291,7 @@ const PokemonTab = () => {
         };
         reader.readAsText(file);
         event.target.value = ''; // Reset input
-        setShowImportOptions(false);
+        setShowMoreMenu(false);
     };
 
     // Handle clipboard import
@@ -226,15 +300,14 @@ const PokemonTab = () => {
             const text = await navigator.clipboard.readText();
             const pokemon = importSinglePokemon(text);
             if (pokemon) {
-                importPokemon(pokemon, pokemonView === 'party');
-                toast.success(`${pokemon.name || pokemon.species} was added to your ${pokemonView}!`);
+                confirmImportPokemon(pokemon, isOwnPokemonExport(text));
             } else {
                 toast.error('Invalid Pokemon data in clipboard. Make sure you copied a valid PTA Pokemon export.');
             }
         } catch (err) {
             toast.error('Could not read from clipboard. Please use the file import option instead.');
         }
-        setShowImportOptions(false);
+        setShowMoreMenu(false);
     };
 
     // Current pokemon list based on view
@@ -283,125 +356,31 @@ const PokemonTab = () => {
                 Party Pokémon travel with you (max {MAX_PARTY_SIZE}). Reserve stores additional Pokémon for later.
             </p>
 
-            {/* View Toggle */}
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <div className="tabs" style={{ flex: 1 }}>
+            {/* View Toggle — positioned so the More menu lines up with the whole row; on mobile
+                its button wraps to the left edge and the menu would run off the screen */}
+            <div style={{ position: 'relative', display: 'flex', gap: '10px', marginBottom: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="tabs" role="tablist" aria-label="Party or reserve" onKeyDown={onTabKeyDown} style={{ flex: 1 }}>
                     <button
-                        className={`tab ${pokemonView === 'party' ? 'active' : ''}`}
+                        className={`tab ${pokemonView === 'party' ? 'active' : ''}`} role="tab" aria-selected={pokemonView === 'party'} tabIndex={pokemonView === 'party' ? 0 : -1}
                         onClick={() => setPokemonView('party')}
                     >
                         Party ({party.length}/{MAX_PARTY_SIZE})
                     </button>
                     <button
-                        className={`tab ${pokemonView === 'reserve' ? 'active' : ''}`}
+                        className={`tab ${pokemonView === 'reserve' ? 'active' : ''}`} role="tab" aria-selected={pokemonView === 'reserve'} tabIndex={pokemonView === 'reserve' ? 0 : -1}
                         onClick={() => setPokemonView('reserve')}
                     >
                         Reserve ({reserve.length})
                     </button>
                 </div>
 
-                {/* Import Pokemon Button */}
-                <div ref={importDropdownRef} style={{ position: 'relative' }}>
-                    <button
-                        onClick={() => setShowImportOptions(!showImportOptions)}
-                        className="pokemon-action-btn import"
-                        title="Import a Pokemon from another trainer (trade/gift)"
-                    >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="17 8 12 3 7 8"></polyline>
-                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                        </svg>
-                        Import
-                    </button>
-
-                    {/* Import Options Dropdown */}
-                    {showImportOptions && (
-                        <div className="pokemon-import-dropdown" style={{
-                            position: 'absolute',
-                            top: '100%',
-                            right: 0,
-                            marginTop: '4px',
-                            borderRadius: '8px',
-                            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
-                            minWidth: '200px',
-                            zIndex: 100,
-                            overflow: 'hidden'
-                        }}>
-                            <div style={{
-                                padding: '10px 14px',
-                                background: 'linear-gradient(135deg, #4caf50, #43a047)',
-                                color: 'white',
-                                fontSize: '12px',
-                                fontWeight: 700
-                            }}>
-                                Import Pokemon
-                            </div>
-                            <button
-                                onClick={() => fileInputRef.current?.click()}
-                                className="pokemon-import-option"
-                                style={{
-                                    width: '100%',
-                                    padding: '12px 14px',
-                                    border: 'none',
-                                    background: 'transparent',
-                                    cursor: 'pointer',
-                                    textAlign: 'left',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '10px',
-                                    fontSize: '14px',
-                                    transition: 'background 0.15s'
-                                }}
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#667eea" strokeWidth="2">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <polyline points="14 2 14 8 20 8"></polyline>
-                                </svg>
-                                From File (.json)
-                            </button>
-                            <button
-                                onClick={handleClipboardImport}
-                                className="pokemon-import-option"
-                                style={{
-                                    width: '100%',
-                                    padding: '12px 14px',
-                                    border: 'none',
-                                    background: 'transparent',
-                                    cursor: 'pointer',
-                                    textAlign: 'left',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '10px',
-                                    fontSize: '14px',
-                                    transition: 'background 0.15s'
-                                }}
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9c27b0" strokeWidth="2">
-                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                                </svg>
-                                From Clipboard
-                            </button>
-                            <div className="pokemon-import-footer" style={{
-                                padding: '8px 14px',
-                                fontSize: '11px',
-                                borderTop: '1px solid var(--border-light, #e8e3f3)'
-                            }}>
-                                Receive Pokemon from trades or gifts
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Hidden file input */}
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".json"
-                        onChange={handleFileImport}
-                        style={{ display: 'none' }}
-                    />
-                </div>
+                <button
+                    onClick={handleAddPokemon}
+                    className="btn btn-purple"
+                    style={{ padding: '10px 20px' }}
+                >
+                    + Add Pokémon
+                </button>
 
                 <button
                     onClick={() => {
@@ -429,16 +408,47 @@ const PokemonTab = () => {
                     </button>
                 )}
 
-                <button
-                    onClick={handleAddPokemon}
-                    className="btn btn-purple"
-                    style={{ padding: '10px 20px' }}
-                >
-                    + Add Pokémon
-                </button>
+                {/* Less frequent actions */}
+                <div ref={moreMenuRef} onKeyDown={(e) => { if (e.key === 'Escape') setShowMoreMenu(false); }}>
+                    <button
+                        onClick={() => setShowMoreMenu(v => !v)}
+                        className="btn btn-secondary"
+                        style={{ padding: '10px 16px' }}
+                        aria-expanded={showMoreMenu}
+                        title="Import, presets and custom species"
+                    >
+                        ⋯ More
+                    </button>
+                    {showMoreMenu && (
+                        <div className="pokemon-import-dropdown" style={{
+                            position: 'absolute', top: '100%', right: 0, marginTop: '4px', borderRadius: '8px',
+                            boxShadow: 'var(--shadow-md)', minWidth: '240px', zIndex: 100, overflow: 'hidden'
+                        }}>
+                            {[
+                                outdatedCount > 0 && { label: `⬆️ Update ${outdatedCount} Pokémon to PTA3.5`, onClick: () => updateToRules() },
+                                { label: '📄 Import Pokémon from File', onClick: () => fileInputRef.current?.click() },
+                                { label: '📋 Import Pokémon from Clipboard', onClick: handleClipboardImport },
+                                pokemonView === 'party' && { label: `⭐ Party Presets${partyPresets.length ? ` (${partyPresets.length})` : ''}`, onClick: () => setActivePanel(p => p === 'presets' ? null : 'presets') },
+                                { label: '↓ Import Custom Species', onClick: () => customSpeciesFileRef.current?.click() },
+                                customSpecies.length > 0 && { label: `↑ Export Custom Species (${customSpecies.length})`, onClick: handleExportCustomSpecies }
+                            ].filter(Boolean).map(({ label, onClick }) => (
+                                <button
+                                    key={label}
+                                    onClick={() => { onClick(); setShowMoreMenu(false); }}
+                                    className="pokemon-import-option"
+                                    style={{ display: 'block', width: '100%', padding: '12px 14px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontSize: '14px', transition: 'background 0.15s' }}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <input ref={fileInputRef} id="import-pokemon-file" type="file" accept=".json" onChange={handleFileImport} style={{ display: 'none' }} />
+                    <input ref={customSpeciesFileRef} type="file" accept=".json" onChange={handleImportCustomSpecies} style={{ display: 'none' }} />
+                </div>
             </div>
 
-            {/* Tools toolbar — Search / Coverage / Presets */}
+            {/* Tools toolbar — Search / Coverage */}
             <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
                 <button
                     onClick={() => setActivePanel(p => p === 'search' ? null : 'search')}
@@ -446,7 +456,7 @@ const PokemonTab = () => {
                     style={{
                         padding: '6px 13px', borderRadius: '20px', cursor: 'pointer',
                         border: `1.5px solid ${activePanel === 'search' ? '#667eea' : 'var(--border-medium)'}`,
-                        background: activePanel === 'search' ? '#667eea' : 'var(--input-bg)',
+                        background: activePanel === 'search' ? '#5a67d8' : 'var(--input-bg)',
                         color: activePanel === 'search' ? 'white' : 'var(--text-primary)',
                         fontSize: '12px', fontWeight: 'bold',
                         display: 'flex', alignItems: 'center', gap: '5px'
@@ -476,28 +486,6 @@ const PokemonTab = () => {
                         📊 Coverage
                     </button>
                 )}
-
-                {pokemonView === 'party' && (
-                    <button
-                        onClick={() => setActivePanel(p => p === 'presets' ? null : 'presets')}
-                        aria-pressed={activePanel === 'presets'}
-                        style={{
-                            padding: '6px 13px', borderRadius: '20px', cursor: 'pointer',
-                            border: `1.5px solid ${activePanel === 'presets' ? '#ff9800' : 'var(--border-medium)'}`,
-                            background: activePanel === 'presets' ? '#ff9800' : 'var(--input-bg)',
-                            color: activePanel === 'presets' ? 'white' : 'var(--text-primary)',
-                            fontSize: '12px', fontWeight: 'bold',
-                            display: 'flex', alignItems: 'center', gap: '5px'
-                        }}
-                    >
-                        ⭐ Presets
-                        {partyPresets.length > 0 && (
-                            <span style={{ background: activePanel === 'presets' ? 'rgba(255,255,255,0.3)' : 'var(--border-medium)', borderRadius: '8px', padding: '0 5px', fontSize: '10px' }}>
-                                {partyPresets.length}
-                            </span>
-                        )}
-                    </button>
-                )}
             </div>
 
             {/* Search panel */}
@@ -521,7 +509,7 @@ const PokemonTab = () => {
                         />
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                        <select
+                        <select aria-label="Filter by type"
                             value={filter.type}
                             onChange={(e) => setFilter(prev => ({ ...prev, type: e.target.value }))}
                             style={{
@@ -536,7 +524,7 @@ const PokemonTab = () => {
                                 <option key={type} value={type}>{type}</option>
                             ))}
                         </select>
-                        <select
+                        <select aria-label="Sort Pokémon"
                             value=""
                             onChange={(e) => handleSort(e.target.value)}
                             style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -675,7 +663,7 @@ const PokemonTab = () => {
                         />
                         <button
                             onClick={handleSavePreset}
-                            style={{ padding: '8px 14px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+                            style={{ padding: '8px 14px', background: '#5a67d8', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap' }}
                         >
                             Save Party
                         </button>
@@ -719,39 +707,6 @@ const PokemonTab = () => {
                             })}
                         </div>
                     )}
-                </div>
-            )}
-
-            {/* Custom Species — Export / Import */}
-            {customSpecies.length > 0 && (
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {customSpecies.length} custom species
-                    </span>
-                    <button
-                        onClick={handleExportCustomSpecies}
-                        style={{ padding: '6px 12px', background: '#667eea', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
-                    >
-                        ↑ Export Custom Species
-                    </button>
-                    <button
-                        onClick={() => customSpeciesFileRef.current?.click()}
-                        style={{ padding: '6px 12px', background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-medium)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                        ↓ Import Custom Species
-                    </button>
-                    <input ref={customSpeciesFileRef} type="file" accept=".json" onChange={handleImportCustomSpecies} style={{ display: 'none' }} />
-                </div>
-            )}
-            {customSpecies.length === 0 && (
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '15px', alignItems: 'center' }}>
-                    <button
-                        onClick={() => customSpeciesFileRef.current?.click()}
-                        style={{ padding: '6px 12px', background: 'var(--input-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-medium)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
-                    >
-                        ↓ Import Custom Species
-                    </button>
-                    <input ref={customSpeciesFileRef} type="file" accept=".json" onChange={handleImportCustomSpecies} style={{ display: 'none' }} />
                 </div>
             )}
 
@@ -808,20 +763,13 @@ const PokemonTab = () => {
                                 key={pokemon.id}
                                 pokemon={pokemon}
                                 isEditing={editingPokemonId === pokemon.id}
-                                setEditing={(editing) => setEditingPokemonId(editing ? pokemon.id : null)}
-                                updatePokemon={(updates) => updatePokemon(pokemon.id, updates)}
-                                restorePokemon={(snapshot) => restorePokemon(pokemon.id, snapshot)}
-                                deletePokemon={() => deletePokemon(pokemon.id)}
+                                {...getCardCallbacks(pokemon.id)}
                                 isInParty={pokemonView === 'party'}
                                 canMoveToParty={pokemonView === 'reserve' && party.length < MAX_PARTY_SIZE}
-                                onMoveToParty={() => moveToParty(pokemon.id)}
-                                onMoveToReserve={() => moveToReserve(pokemon.id)}
-                                onMoveUp={() => movePokemonUp(pokemon.id, pokemonView === 'party')}
-                                onMoveDown={() => movePokemonDown(pokemon.id, pokemonView === 'party')}
                                 canMoveUp={actualIndex > 0}
                                 canMoveDown={actualIndex < currentList.length - 1}
-                                evolvePokemon={evolvePokemon}
-                                devolvePokemon={devolvePokemon}
+                                evolvePokemon={evolveCard}
+                                devolvePokemon={devolveCard}
                                 isDragging={dragId === pokemon.id}
                                 isDragOver={dragOverId === pokemon.id}
                                 onDragStart={handleDragStart}

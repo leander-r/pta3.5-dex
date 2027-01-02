@@ -7,7 +7,7 @@ const CustomDicePanel = ({ customDice, setCustomDice, onRoll }) => (
         <label style={{ fontSize: '12px', fontWeight: 'bold', marginBottom: '4px', display: 'block' }}>
             Dice Notation (e.g., 2d6+5, 1d20)
         </label>
-        <input
+        <input aria-label="Dice Notation (e.g., 2d6+5, 1d20)"
             type="text"
             value={customDice}
             onChange={(e) => setCustomDice(e.target.value)}
@@ -32,7 +32,7 @@ const CustomDicePanel = ({ customDice, setCustomDice, onRoll }) => (
             disabled={!customDice}
             style={{
                 width: '100%', padding: '15px',
-                background: customDice ? 'linear-gradient(135deg, #667eea, #764ba2)' : '#ccc',
+                background: customDice ? 'var(--gradient-purple)' : '#ccc',
                 color: 'white', border: 'none', borderRadius: '8px',
                 cursor: customDice ? 'pointer' : 'not-allowed',
                 fontSize: '16px', fontWeight: 'bold'

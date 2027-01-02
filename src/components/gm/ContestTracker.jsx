@@ -3,14 +3,14 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 
 const CONTEST_TYPES = ['Cool', 'Beauty', 'Cute', 'Clever', 'Tough'];
 
 const NPC_RESULTS = [
-    { range: [1, 5],   label: 'Novice',             color: '#4caf50', desc: 'Confident but no contest strategy; may lack type-matching moves.' },
+    { range: [1, 5],   label: 'Novice',             color: 'var(--hp-high-text)', desc: 'Confident but no contest strategy; may lack type-matching moves.' },
     { range: [6, 15],  label: 'Prepared',            color: '#2196f3', desc: 'Knows 2 Star Point categories; plans to earn at least 1.' },
     { range: [16, 20], label: 'Expert Coordinator',  color: '#9c27b0', desc: 'Knows 4 categories; plans to earn 2+ Star Points.' },
 ];
@@ -19,14 +19,14 @@ const NPC_RESULTS = [
 // *additional* judges (beyond the main host judge) show up when players join a
 // contest suddenly.
 const JUDGE_PANEL_RESULTS = [
-    { range: [1, 5],   label: 'Two Basic Judges',       color: '#4caf50', desc: 'Two additional judges who judge based on Contest types and basic categories.' },
+    { range: [1, 5],   label: 'Two Basic Judges',       color: 'var(--hp-high-text)', desc: 'Two additional judges who judge based on Contest types and basic categories.' },
     { range: [6, 15],  label: 'One Basic, One Advanced', color: '#2196f3', desc: 'Two additional judges — one judges basic categories, one judges advanced categories.' },
     { range: [16, 19], label: 'Mixed Advanced Panel',    color: '#ff9800', desc: 'Two additional judges who judge on a combination of basic and advanced categories.' },
     { range: [20, 20], label: 'Full Advanced Panel',     color: '#9c27b0', desc: 'Two or three additional judges who judge on advanced categories, or categories they decide privately right when the contest starts.' },
 ];
 
 const ContestTracker = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [contestType, setContestType]         = useState('Cool');
     const [contestants, setContestants]         = useState(['', '', '', '']);
     const [judgeCategories, setJudgeCategories] = useState(['', '', '']);
@@ -137,7 +137,7 @@ const ContestTracker = () => {
                                 onClick={() => setContestType(t)}
                                 style={{
                                     padding: '6px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold',
-                                    background: contestType === t ? '#667eea' : 'var(--input-bg)',
+                                    background: contestType === t ? '#5a67d8' : 'var(--input-bg)',
                                     color: contestType === t ? 'white' : 'var(--text-muted)',
                                     border: contestType === t ? '2px solid #667eea' : '1px solid var(--border-medium)'
                                 }}
@@ -156,7 +156,7 @@ const ContestTracker = () => {
                         {contestants.length < 5 ? (
                             <button onClick={addContestant} style={{ padding: '3px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}>+ 5th Contestant</button>
                         ) : (
-                            <button onClick={removeContestant} style={{ padding: '3px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: '#f44336', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}>− Remove 5th</button>
+                            <button onClick={removeContestant} style={{ padding: '3px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--hp-low-text)', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}>− Remove 5th</button>
                         )}
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -288,7 +288,7 @@ const ContestTracker = () => {
                 </p>
                 <button
                     onClick={rollNpc}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
                 >
                     🎲 Roll d20
                 </button>
@@ -311,7 +311,7 @@ const ContestTracker = () => {
                 </p>
                 <button
                     onClick={rollJudgePanel}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', marginBottom: '12px' }}
                 >
                     🎲 Roll d20
                 </button>
@@ -330,7 +330,7 @@ const ContestTracker = () => {
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button
                     onClick={reset}
-                    style={{ padding: '8px 20px', background: '#f44336', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
+                    style={{ padding: '8px 20px', background: '#c62828', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
                 >
                     🔄 Reset Contest
                 </button>

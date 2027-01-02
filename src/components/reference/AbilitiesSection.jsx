@@ -2,22 +2,21 @@
 // Abilities Section Component
 // ============================================================
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { useModal, useFilter } from '../../contexts/index.js';
+import { useDetailModal, useFilter } from '../../contexts/index.js';
+import usePagination from '../../hooks/usePagination.js';
+import Pager from '../common/Pager.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
-const PAGE_SIZE = 60;
 
 /**
  * AbilitiesSection - Display and search abilities database
  * Uses ModalContext for showDetail, FilterContext for filter state
  */
 const AbilitiesSection = () => {
-    const { showDetail } = useModal();
+    const { showDetail } = useDetailModal();
     const { abilitiesFilter: filter, setAbilitiesFilter: setFilter } = useFilter();
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-    useEffect(() => { setVisibleCount(PAGE_SIZE); }, [filter]);
 
     const filteredAbilities = useMemo(() => {
         return Object.entries(GAME_DATA.abilities || {})
@@ -33,6 +32,7 @@ const AbilitiesSection = () => {
             });
     }, [filter]);
 
+    const { pageItems, listRef, pager } = usePagination(filteredAbilities, filter);
     const totalAbilities = Object.keys(GAME_DATA.abilities || {}).length;
 
     const quickTerms = ['weather', 'contact', 'stat', 'damage', 'STAB', 'immunity', 'heal', 'status'];
@@ -107,14 +107,12 @@ const AbilitiesSection = () => {
             </div>
 
             {/* Abilities Grid */}
-            <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
+            <div ref={listRef} role="region" aria-label="Abilities" tabIndex={0} style={{ maxHeight: '500px', overflowY: 'auto' }}>
                 {filteredAbilities.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--abilities-empty-text)' }}>
-                        No abilities found matching your search.
-                    </div>
+                    <EmptyState icon="🔍" title="No abilities found">Try a different search.</EmptyState>
                 ) : (
                     <div className="detail-tile-grid">
-                        {filteredAbilities.slice(0, visibleCount).map(([name, desc]) => (
+                        {pageItems.map(([name, desc]) => (
                             <div
                                 key={name}
                                 className="detail-tile"
@@ -133,19 +131,7 @@ const AbilitiesSection = () => {
                 )}
             </div>
 
-            {visibleCount < filteredAbilities.length && (
-                <button
-                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                    style={{
-                        width: '100%', marginTop: '10px', padding: '10px',
-                        borderRadius: '8px', border: '1px solid var(--border-medium)',
-                        background: 'var(--input-bg)', color: 'var(--text-primary)',
-                        fontSize: '13px', fontWeight: 'bold', cursor: 'pointer'
-                    }}
-                >
-                    Show {Math.min(PAGE_SIZE, filteredAbilities.length - visibleCount)} more ({filteredAbilities.length - visibleCount} remaining)
-                </button>
-            )}
+            <Pager {...pager} />
         </div>
     );
 };

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { applySpeedCombatStage, getStageDiceDelta } from '../../utils/dataUtils.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import UndoButton from '../common/UndoButton.jsx';
+import useUndo from '../../hooks/useUndo.js';
 
 const STATS = [
     { key: 'atk',  label: 'ATK',  color: '#f44336', mode: 'dice', desc: 'Attack — each stage adds/removes 1 damage die on your Physical moves.' },
@@ -12,8 +14,13 @@ const STATS = [
     { key: 'eva',  label: 'EVA',  color: '#607d8b', mode: 'flat', desc: 'Evasion — no base stat. Each stage directly subtracts ±1 from opponent attack rolls against you. Shown as a flat modifier.' },
 ];
 
-const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, updateCombatStage, resetCombatStages, onHelp }) => {
-    const [show, setShow] = useState(false);
+const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, updateCombatStage, resetCombatStages, restoreCombatStages, onHelp }) => {
+    const anyStage = Object.values(combatStages).some(Boolean);
+    const [show, setShow] = useState(anyStage);
+    const undo = useUndo(JSON.stringify(combatStages), selectedPokemon?.id);
+
+    // Open by itself once a stage is active; closing it by hand still works
+    useEffect(() => { if (anyStage) setShow(true); }, [anyStage]);
 
     if (!selectedPokemon) return null;
 
@@ -47,6 +54,12 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                         >?</button>
                     )}
                     <span className="text-muted" style={{ fontSize: '12px', marginLeft: '2px' }}>Buffs & debuffs from moves</span>
+                    {undo.canUndo && (
+                        <UndoButton
+                            onClick={() => { restoreCombatStages(JSON.parse(undo.before)); undo.clear(); }}
+                            label="Undo last combat stage change"
+                        />
+                    )}
                 </div>
                 <svg
                     width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -62,7 +75,7 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                     <div className="text-muted" style={{ fontSize: '12px', marginBottom: '8px', textAlign: 'center' }}>
                         ATK/DEF/SATK/SDEF: ±1 stage = ±1 damage die | SPD: ±1 stage = ±5 to stat | Same sign doesn't stack, opposite signs cancel
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(104px, 1fr))', gap: '8px' }}>
                         {STATS.map(stat => {
                             const baseStat = actualStats[stat.key] || 0;
                             const stages = combatStages[stat.key] || 0;
@@ -84,7 +97,7 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginTop: '4px' }}>
                                         <button
-                                            onClick={() => updateCombatStage(stat.key, -1)}
+                                            onClick={() => { undo.track(); updateCombatStage(stat.key, -1); }}
                                             className="combat-stage-btn"
                                             style={{ width: '32px', height: '32px', border: 'none', borderRadius: '4px', background: '#ffcdd2', cursor: 'pointer', fontSize: '14px' }}
                                             aria-label={`Decrease ${stat.label}`}
@@ -93,18 +106,30 @@ const CombatStagesPanel = ({ selectedPokemon, combatStages, getStatsWithMega, up
                                             {stages > 0 ? '+' : ''}{stages}
                                         </span>
                                         <button
-                                            onClick={() => updateCombatStage(stat.key, 1)}
+                                            onClick={() => { undo.track(); updateCombatStage(stat.key, 1); }}
                                             className="combat-stage-btn"
                                             style={{ width: '32px', height: '32px', border: 'none', borderRadius: '4px', background: '#c8e6c9', cursor: 'pointer', fontSize: '14px' }}
                                             aria-label={`Increase ${stat.label}`}
                                         >+</button>
+                                    </div>
+                                    {/* −6 to +6, filled from the middle; the number above says the same */}
+                                    <div aria-hidden="true" data-testid={`stage-meter-${stat.key}`} style={{ display: 'flex', gap: '1px', justifyContent: 'center', marginTop: '6px' }}>
+                                        {Array.from({ length: 13 }, (_, i) => i - 6).map(tick => {
+                                            const lit = tick !== 0 && Math.sign(tick) === Math.sign(stages) && Math.abs(tick) <= Math.abs(stages);
+                                            return (
+                                                <span key={tick} data-lit={lit || undefined} style={{
+                                                    flex: '0 1 5px', height: tick === 0 ? '10px' : '8px', borderRadius: '1px', alignSelf: 'center',
+                                                    background: lit ? (tick > 0 ? '#4caf50' : '#f44336') : tick === 0 ? 'var(--text-muted)' : 'var(--border-medium)'
+                                                }} />
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
                     <button
-                        onClick={resetCombatStages}
+                        onClick={() => { undo.track(); resetCombatStages(); }}
                         style={{ marginTop: '8px', width: '100%', padding: '6px', background: '#9e9e9e', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                     >
                         Reset All Stages

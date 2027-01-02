@@ -2,24 +2,24 @@
 // Moves Section Component
 // ============================================================
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { getTypeColor } from '../../utils/typeUtils.js';
+import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
-import { useModal, useFilter } from '../../contexts/index.js';
+import { useDetailModal, useFilter } from '../../contexts/index.js';
+import usePagination from '../../hooks/usePagination.js';
+import Pager from '../common/Pager.jsx';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
-const PAGE_SIZE = 60;
 
 /**
  * MovesSection - Display and search moves database
  * Uses ModalContext for showDetail, FilterContext for filter state
  */
 const MovesSection = () => {
-    const { showDetail } = useModal();
+    const { showDetail } = useDetailModal();
     const { movesFilter: filter, setMovesFilter: setFilter } = useFilter();
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-    useEffect(() => { setVisibleCount(PAGE_SIZE); }, [filter]);
 
     const filteredMoves = useMemo(() => {
         return Object.entries(GAME_DATA.moves || {})
@@ -36,7 +36,7 @@ const MovesSection = () => {
                 return matchesSearch && matchesType && matchesCategory && matchesFrequency;
             })
             .sort((a, b) => {
-                let cmp = 0;
+                let cmp;
                 switch (filter.sortBy) {
                     case 'type':
                         cmp = a[1].type.localeCompare(b[1].type);
@@ -44,14 +44,16 @@ const MovesSection = () => {
                     case 'category':
                         cmp = a[1].category.localeCompare(b[1].category);
                         break;
-                    case 'damage':
+                    case 'damage': {
                         const getDamageValue = (d) => {
                             if (!d) return 0;
-                            const match = d.match(/(\d+)d(\d+)/);
-                            return match ? parseInt(match[1]) * parseInt(match[2]) : 0;
+                            // A Monster Die has no fixed size; d8 (the middle one) places it among the others
+                            const match = d.match(/(\d+)d(\d+|MD)/);
+                            return match ? parseInt(match[1]) * (parseInt(match[2]) || 8) : 0;
                         };
                         cmp = getDamageValue(b[1].damage) - getDamageValue(a[1].damage);
                         break;
+                    }
                     default:
                         cmp = a[0].localeCompare(b[0]);
                 }
@@ -59,6 +61,7 @@ const MovesSection = () => {
             });
     }, [filter]);
 
+    const { pageItems, listRef, pager } = usePagination(filteredMoves, filter);
     const totalMoves = Object.keys(GAME_DATA.moves || {}).length;
 
     return (
@@ -86,7 +89,7 @@ const MovesSection = () => {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
-                    <select
+                    <select aria-label="Filter by type"
                         value={filter.type}
                         onChange={(e) => setFilter(prev => ({ ...prev, type: e.target.value }))}
                         style={{
@@ -95,7 +98,7 @@ const MovesSection = () => {
                             border: '1px solid var(--border-medium)',
                             fontSize: '13px',
                             background: filter.type ? getTypeColor(filter.type) : 'var(--input-bg)',
-                            color: filter.type ? 'white' : 'var(--text-primary)'
+                            color: filter.type ? getContrastTextColor(getTypeColor(filter.type)) : 'var(--text-primary)'
                         }}
                     >
                         <option value="">All Types</option>
@@ -104,7 +107,7 @@ const MovesSection = () => {
                         ))}
                     </select>
 
-                    <select
+                    <select aria-label="Filter by category"
                         value={filter.category}
                         onChange={(e) => setFilter(prev => ({ ...prev, category: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -113,9 +116,10 @@ const MovesSection = () => {
                         <option value="Physical">Physical (ATK)</option>
                         <option value="Special">Special (SATK)</option>
                         <option value="Status">Status</option>
+                        <option value="Style">Style</option>
                     </select>
 
-                    <select
+                    <select aria-label="Filter by frequency"
                         value={filter.frequency}
                         onChange={(e) => setFilter(prev => ({ ...prev, frequency: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -126,7 +130,7 @@ const MovesSection = () => {
                         <option value="1/day">1/day</option>
                     </select>
 
-                    <select
+                    <select aria-label="Sort moves"
                         value={filter.sortBy}
                         onChange={(e) => setFilter(prev => ({ ...prev, sortBy: e.target.value }))}
                         style={{ padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-medium)', fontSize: '13px', background: 'var(--input-bg)', color: 'var(--text-primary)' }}
@@ -166,7 +170,7 @@ const MovesSection = () => {
                             borderRadius: '4px',
                             border: filter.type === type ? '2px solid var(--moves-type-btn-border)' : '1px solid transparent',
                             background: getTypeColor(type),
-                            color: ['Electric', 'Ice', 'Ground', 'Steel'].includes(type) ? '#333' : 'white',
+                            color: getContrastTextColor(getTypeColor(type)),
                             cursor: 'pointer',
                             fontSize: '10px',
                             fontWeight: 'bold',
@@ -184,14 +188,12 @@ const MovesSection = () => {
             </div>
 
             {/* Moves Grid */}
-            <div style={{ maxHeight: '550px', overflowY: 'auto' }}>
+            <div ref={listRef} role="region" aria-label="Moves" tabIndex={0} style={{ maxHeight: '550px', overflowY: 'auto' }}>
                 {filteredMoves.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--moves-empty-text)' }}>
-                        No moves found matching your filters.
-                    </div>
+                    <EmptyState icon="🔍" title="No moves found">Try a different search or clear the filters.</EmptyState>
                 ) : (
                     <div className="detail-tile-grid">
-                        {filteredMoves.slice(0, visibleCount).map(([move, data]) => (
+                        {pageItems.map(([move, data]) => (
                             <div
                                 key={move}
                                 className="detail-tile"
@@ -205,7 +207,7 @@ const MovesSection = () => {
                                     fontSize: '10px',
                                     fontWeight: 'bold',
                                     background: getTypeColor(data.type),
-                                    color: ['Electric', 'Ice', 'Ground', 'Steel'].includes(data.type) ? '#333' : 'white'
+                                    color: getContrastTextColor(getTypeColor(data.type))
                                 }}>
                                     {data.type}
                                 </span>
@@ -216,7 +218,7 @@ const MovesSection = () => {
                                     background: data.category === 'Physical' ? 'var(--moves-category-physical-bg)' : data.category === 'Special' ? 'var(--moves-category-special-bg)' : 'var(--moves-category-status-bg)',
                                     color: data.category === 'Physical' ? 'var(--moves-category-physical-text)' : data.category === 'Special' ? 'var(--moves-category-special-text)' : 'var(--moves-category-status-text)'
                                 }}>
-                                    {data.category}
+                                    <MoveCategoryIcon category={data.category} size={10} /> {data.category}
                                 </span>
                                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                     {data.damage && <strong style={{ color: 'var(--moves-damage-text)' }}>{data.damage}</strong>}
@@ -229,19 +231,7 @@ const MovesSection = () => {
                 )}
             </div>
 
-            {visibleCount < filteredMoves.length && (
-                <button
-                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                    style={{
-                        width: '100%', marginTop: '10px', padding: '10px',
-                        borderRadius: '8px', border: '1px solid var(--border-medium)',
-                        background: 'var(--input-bg)', color: 'var(--text-primary)',
-                        fontSize: '13px', fontWeight: 'bold', cursor: 'pointer'
-                    }}
-                >
-                    Show {Math.min(PAGE_SIZE, filteredMoves.length - visibleCount)} more ({filteredMoves.length - visibleCount} remaining)
-                </button>
-            )}
+            <Pager {...pager} />
         </div>
     );
 };

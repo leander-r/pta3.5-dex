@@ -3,26 +3,53 @@
 // ============================================================
 // Manages data persistence: save, load, import, export
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.js';
-import { getActualStats, calculatePokemonHP } from '../utils/dataUtils.js';
-import { getPokemonBadges } from '../utils/exportUtils.js';
-import { migrateSaveData, cleanupLegacyFeatures, fixStatPointAccounting, capImportedPayloadSizes } from '../utils/dataMigration.js';
+import { getActualStats, calculatePokemonHP, resolveMonsterDie } from '../utils/dataUtils.js';
+import { copyToClipboard, getPokemonBadges, shareOrDownloadJson } from '../utils/exportUtils.js';
+import { prepareSave, capImportedPayloadSizes } from '../utils/dataMigration.js';
+import { sanitizeImportedSave } from '../utils/importSanitizers.js';
+import { mergeInventory, mergeByName, withUniqueIds, hasProgress, summarizeTrainers, formatExportedAt } from '../utils/importMerge.js';
+import { readBackupHistory, pushBackup, dropOldestBackup } from '../utils/autoBackup.js';
 import { gameDataLoadPromise } from '../data/gameDataLoader.js';
 import { buildEmbed } from '../utils/discordEmbeds.js';
 import toast from '../utils/toast.js';
+import { useConfirmModal } from './ConfirmModalContext.jsx';
+import { usePokedex } from './PokedexContext.jsx';
 import { useUI } from './UIContext.jsx';
-import { useModal } from './ModalContext.jsx';
 import { useTrainerContext } from './TrainerContext.jsx';
 import { useGameData } from './GameDataContext.jsx';
 import {
+    CURRENT_SAVE_VERSION,
     MAX_TRAINER_IMPORT_BYTES,
     MS_PER_DAY,
     BACKUP_REMINDER_DAYS,
     AUTOSAVE_DEBOUNCE_MS,
-    AUTOSAVE_INTERVAL_MS
+    AUTOSAVE_INTERVAL_MS,
+    APP_ID,
+    LEGACY_APP_ID,
+    isOwnAppId
 } from '../data/constants.js';
 import { createDemoTrainer } from '../data/demoTrainer.js';
+
+const SAVE_KEY = 'pta35-save-data';
+// The sibling pta-dex app's live save (pta3-dex's earliest saves are under it too). The apps are
+// served from the same origin, so they share localStorage. Only read, and only copied if the user agrees.
+const PTA_DEX_SAVE_KEY = 'pta-enhanced-save-data';
+
+// A save that could not be read is copied here before anything can write over it
+const DAMAGED_SAVE_KEY = 'pta35-damaged-save';
+
+const PTA_DEX_DECLINED_KEY = 'pta35-pta-dex-copy-declined';
+
+const readFileAsText = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+});
+
+const asArray = (value) => (Array.isArray(value) ? value : []);
 
 const DataContext = createContext(null);
 
@@ -36,9 +63,10 @@ export const useData = () => {
 
 export const DataProvider = ({ children }) => {
     const { triggerSaveIndicator } = useUI();
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { trainers, setTrainers, activeTrainerId, setActiveTrainerId } = useTrainerContext();
-    const { customSpecies, setCustomSpecies, customMoves, setCustomMoves, customOrigins, setCustomOrigins, GAME_DATA } = useGameData();
+    const { customSpecies, setCustomSpecies } = usePokedex();
+    const { customMoves, setCustomMoves, customOrigins, setCustomOrigins, GAME_DATA } = useGameData();
 
     // Inventory owned here; shared with PokemonProvider via useData()
     const [inventory, setInventory] = useState([]);
@@ -71,6 +99,9 @@ export const DataProvider = ({ children }) => {
     const lastAutoSaveDataRef = useRef(null);
     const saveDataRef = useRef(null);
     const isImportingRef = useRef(false);
+    const unsavedRef = useRef(false);      // an edit is waiting for the debounced save
+    const askAboutDamageRef = useRef(null); // reopens the question while a damaged save is undecided
+    const adoptStateRef = useRef(false);   // the next state change came from another tab's save
 
     // Save Discord webhook settings
     useEffect(() => {
@@ -87,48 +118,57 @@ export const DataProvider = ({ children }) => {
 
     // Note: dataLoadedRef is now set in loadData after data is actually loaded
 
-    // Save data to storage
-    const saveData = useCallback(async (isAuto = false) => {
-        try {
-            // Auto-backup: snapshot the previous save before overwriting. When cloud storage
-            // is active, the previous save lives in window.storage, not localStorage — reading
-            // localStorage unconditionally here silently froze the backup on whatever was last
-            // written before cloud storage took over, making restoreAutoBackup useless for
-            // cloud-storage users.
-            try {
-                let prev;
-                if (window.storage) {
-                    const result = await window.storage.get('pta35-save-data');
-                    prev = result?.value;
-                } else {
-                    prev = localStorage.getItem('pta35-save-data');
-                }
-                if (prev) localStorage.setItem('pta35-auto-backup', prev);
-            } catch {}
+    const buildSavePayload = () => ({
+        app: APP_ID,
+        trainers,
+        activeTrainerId,
+        inventory,
+        customSpecies,
+        customMoves,
+        customOrigins,
+        npcs,
+        lastSaved: null,
+        version: CURRENT_SAVE_VERSION
+    });
 
-            const savePayload = {
-                app: 'pta3',
-                trainers,
-                activeTrainerId,
-                inventory,
-                customSpecies,
-                customMoves,
-                customOrigins,
-                npcs,
-                lastSaved: new Date().toISOString(),
-                version: '2.1'
-            };
+    // Save data to storage. `onlyIfChanged` skips the write when nothing differs from the last one.
+    // Without cloud storage this runs to the end synchronously, which saving on page close relies on.
+    const saveData = useCallback(async (isAuto = false, onlyIfChanged = isAuto) => {
+        try {
+            const savePayload = { ...buildSavePayload(), lastSaved: new Date().toISOString() };
+            const json = JSON.stringify(savePayload);
+            const contentOnly = JSON.stringify(buildSavePayload());
+            unsavedRef.current = false;
+            if (onlyIfChanged && lastAutoSaveDataRef.current === contentOnly) return;
+
+            // Snapshot the save we're about to overwrite. With cloud storage active the previous
+            // save lives in window.storage, not localStorage.
+            try {
+                const prev = window.storage
+                    ? (await window.storage.get(SAVE_KEY))?.value
+                    : localStorage.getItem(SAVE_KEY);
+                pushBackup(prev, json);
+            } catch (backupError) {
+                console.warn('Auto-backup snapshot failed:', backupError);
+            }
 
             let saveSuccess = false;
-
             if (window.storage) {
-                const result = await window.storage.set('pta35-save-data', JSON.stringify(savePayload));
-                saveSuccess = !!result;
+                saveSuccess = !!(await window.storage.set(SAVE_KEY, json));
             } else {
-                saveSuccess = safeLocalStorageSet('pta35-save-data', savePayload);
+                // The live save matters more than old backups: give up generations before failing.
+                do {
+                    try {
+                        localStorage.setItem(SAVE_KEY, json);
+                        saveSuccess = true;
+                    } catch {}
+                } while (!saveSuccess && dropOldestBackup());
+                // Still full — this reports the storage error to the user
+                if (!saveSuccess) saveSuccess = safeLocalStorageSet(SAVE_KEY, savePayload);
             }
 
             if (saveSuccess) {
+                lastAutoSaveDataRef.current = contentOnly;
                 triggerSaveIndicator(isAuto);
             }
         } catch (error) {
@@ -139,89 +179,76 @@ export const DataProvider = ({ children }) => {
 
     // Keep ref current so auto-save effects always call the latest version
     useEffect(() => { saveDataRef.current = saveData; });
+    const buildSavePayloadRef = useRef(buildSavePayload);
+    buildSavePayloadRef.current = buildSavePayload;
 
-    // Migrate old data format
-    const migrateOldData = useCallback((loadedData) => {
-        const migrateSkillsToObject = (skills) => {
-            if (!skills) return {};
-            if (Array.isArray(skills)) {
-                return skills.reduce((acc, skill) => {
-                    acc[skill] = 1;
-                    return acc;
-                }, {});
-            }
-            return skills;
-        };
-
-        const migratePokemonToPartyReserve = (trainerData) => {
-            if (trainerData.party !== undefined || trainerData.reserve !== undefined) {
-                return {
-                    ...trainerData,
-                    party: trainerData.party || [],
-                    reserve: trainerData.reserve || []
-                };
-            }
-
-            const allPokemon = trainerData.pokemon || [];
-            return {
-                ...trainerData,
-                party: allPokemon.slice(0, 6),
-                reserve: allPokemon.slice(6),
-                pokemon: undefined
-            };
-        };
-
-        if (loadedData.trainer && !loadedData.trainers) {
-            let trainerData = loadedData.trainer;
-
-            if (!trainerData.classes) {
-                const migratedClasses = [];
-                if (trainerData.class) migratedClasses.push(trainerData.class);
-                if (trainerData.advancedClass) migratedClasses.push(trainerData.advancedClass);
-                trainerData = { ...trainerData, classes: migratedClasses };
-            }
-
-            trainerData = {
-                ...trainerData,
-                id: trainerData.id || Date.now(),
-                pokemon: loadedData.pokemon || trainerData.pokemon || []
-            };
-
-            trainerData = migratePokemonToPartyReserve(trainerData);
-            trainerData = {
-                ...trainerData,
-                skills: migrateSkillsToObject(trainerData.skills)
-            };
-
-            return {
-                trainers: [trainerData],
-                activeTrainerId: trainerData.id,
-                inventory: loadedData.inventory || []
-            };
+    // Replace all app state with an already-prepared payload
+    const applySave = useCallback((data) => {
+        const loadedTrainers = asArray(data.trainers);
+        if (loadedTrainers.length > 0) {
+            setTrainers(loadedTrainers);
+            // The stored id may point at a trainer that isn't in this payload
+            setActiveTrainerId(loadedTrainers.some(t => t.id === data.activeTrainerId)
+                ? data.activeTrainerId
+                : loadedTrainers[0].id);
         }
+        setInventory(asArray(data.inventory));
+        setCustomSpecies(asArray(data.customSpecies));
+        setCustomMoves(asArray(data.customMoves));
+        setCustomOrigins(asArray(data.customOrigins));
+        setNpcs(asArray(data.npcs));
+    }, [setTrainers, setActiveTrainerId, setCustomSpecies, setCustomMoves, setCustomOrigins]);
 
-        if (loadedData.trainers) {
-            return {
-                ...loadedData,
-                trainers: loadedData.trainers.map(t => {
-                    const migrated = {
-                        ...migratePokemonToPartyReserve(t),
-                        skills: migrateSkillsToObject(t.skills)
-                    };
-                    // If trainer has classes but no classLevels, initialise each class
-                    // to the trainer's current level (conservative: assume taken at Lv 1)
-                    if (Array.isArray(migrated.classes) && migrated.classes.length > 0 && !migrated.classLevels) {
-                        migrated.classLevels = Object.fromEntries(
-                            migrated.classes.map(cls => [cls, migrated.level || 1])
-                        );
+    // Migrate any payload to the current format. Waits for game data, which the
+    // legacy-feature cleanup needs. Every load path (main save, slot, backup, import) uses this.
+    const prepare = useCallback(async (data, options) => {
+        await gameDataLoadPromise.catch(() => {});
+        return prepareSave(data, { features: GAME_DATA?.features, moves: GAME_DATA?.moves, legacySpecies: GAME_DATA?.legacySpecies, ...options });
+    }, [GAME_DATA]);
+
+    // The stored save can't be used: keep a copy of it, then let the player choose
+    const handleDamagedSave = useCallback((raw, problem = 'is damaged and could not be read') => {
+        try { localStorage.setItem(DAMAGED_SAVE_KEY, raw); } catch {} // the dialog also offers a download
+        const ask = () => {
+            const backup = readBackupHistory()[0];
+            const download = () => {
+                shareOrDownloadJson(raw, `pta35-damaged-save-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex damaged save');
+                ask();
+            };
+            showConfirm({
+                title: 'Your Save Could Not Be Loaded',
+                message: `The save in this browser ${problem}.\n\n${backup
+                    ? `There is an automatic backup from ${new Date(backup.savedAt).toLocaleString()}. Would you like to restore it?`
+                    : 'There is no automatic backup. You can download the damaged file before starting over; it may still be repairable.'}`
+                    + '\n\nNothing will be saved until you choose. Close this message to leave everything as it is.',
+                confirmLabel: backup ? 'Restore Backup' : 'Download File',
+                cancelLabel: 'Start Fresh',
+                danger: true,
+                onConfirm: backup
+                    ? async () => {
+                        try {
+                            const { data } = await prepare(JSON.parse(backup.data));
+                            applySave(data);
+                            dataLoadedRef.current = true;
+                            toast.success('Backup restored.');
+                        } catch (err) {
+                            console.error('Restore backup error:', err);
+                            toast.error('The backup could not be read either.');
+                        }
                     }
-                    return migrated;
-                })
-            };
-        }
+                    : download,
+                onCancel: () => {
+                    dataLoadedRef.current = true;
+                    saveDataRef.current?.(false, true); // keeps anything entered or imported meanwhile
+                }
+            });
+        };
+        askAboutDamageRef.current = ask;
+        ask();
+    }, [prepare, applySave, showConfirm]);
 
-        return loadedData;
-    }, []);
+    const prepareRef = useRef(prepare);
+    prepareRef.current = prepare;
 
     // Load data from storage
     const loadData = useCallback(async () => {
@@ -230,7 +257,7 @@ export const DataProvider = ({ children }) => {
 
             if (window.storage) {
                 try {
-                    const result = await window.storage.get('pta35-save-data');
+                    const result = await window.storage.get(SAVE_KEY);
                     if (result && result.value) {
                         loadedData = JSON.parse(result.value);
                     }
@@ -239,85 +266,59 @@ export const DataProvider = ({ children }) => {
                 }
             }
 
-            if (!loadedData) {
-                loadedData = safeLocalStorageGet('pta35-save-data', null);
-            }
-
-            // One-time migration: pick up existing saves stored under the old key name
-            if (!loadedData) {
-                const legacy = safeLocalStorageGet('pta-enhanced-save-data', null);
-                if (legacy && typeof legacy === 'object') {
-                    loadedData = legacy;
-                    // Persist under new key immediately; old key is left in place (harmless)
-                    try { safeLocalStorageSet('pta35-save-data', legacy); } catch {}
+            // Autosaving starts only once the player has chosen what to do about an unreadable save
+            const raw = loadedData ? null : localStorage.getItem(SAVE_KEY);
+            if (raw) {
+                try { loadedData = JSON.parse(raw); } catch { loadedData = undefined; }
+                if (!loadedData || typeof loadedData !== 'object') {
+                    handleDamagedSave(raw);
+                    return;
                 }
             }
+
+            const sharedSave = safeLocalStorageGet(PTA_DEX_SAVE_KEY, null);
+            let hasOwnProgress = false;
 
             if (loadedData) {
-                if (typeof loadedData !== 'object') {
-                    console.error('Invalid data format loaded');
-                    toast.error('Save data appears corrupt. Starting with a fresh trainer.');
-                    return;
-                }
-
                 // Reject saves from a different app
-                if (loadedData.app && loadedData.app !== 'pta3') {
-                    toast.error('This save is from a different version of the app and cannot be loaded here.');
-                    dataLoadedRef.current = true;
+                if (loadedData.app && !isOwnAppId(loadedData.app)) {
+                    handleDamagedSave(JSON.stringify(loadedData), 'was written by a different app');
                     return;
                 }
 
-                // Step 1: structural migration (single-trainer → trainers array, skills array → object)
-                let migratedData = migrateOldData(loadedData);
-
-                // Step 2: PTA3 rules migration (old stats/moves → new format); no-op on already-migrated saves
-                const { data: pta3Data, migrated: wasMigrated } = migrateSaveData(migratedData);
-                if (wasMigrated) {
-                    migratedData = pta3Data;
-                    toast.info('Save data migrated to PTA3 format. Please review your trainer stats.');
-                    // Persist the migration immediately so it does not re-trigger on next load
-                    try {
-                        safeLocalStorageSet('pta35-save-data', pta3Data);
-                    } catch {}
-                }
-
-                // Step 3: Strip old-PTA feature strings that have no PTA3 equivalent.
-                // Wait for game data so GAME_DATA.features is populated before cleaning.
-                await gameDataLoadPromise.catch(() => {});
-                const { data: cleanedData, cleaned: wasFeaturesCleaned } = cleanupLegacyFeatures(migratedData, GAME_DATA?.features || {});
-                if (wasFeaturesCleaned) {
-                    migratedData = cleanedData;
-                    // Persist immediately so old features don't reappear
-                    try {
-                        safeLocalStorageSet('pta35-save-data', cleanedData);
-                    } catch {}
-                }
-
-                // Step 4: Fix stat-point accounting for trainers still mid-creation (Level 0)
-                const { data: statFixedData, fixed: wasStatFixed } = fixStatPointAccounting(migratedData);
-                if (wasStatFixed) {
-                    migratedData = statFixedData;
-                    try {
-                        safeLocalStorageSet('pta35-save-data', statFixedData);
-                    } catch {}
-                }
-
-                if (migratedData.trainers && Array.isArray(migratedData.trainers) && migratedData.trainers.length > 0) {
-                    // Validate activeTrainerId exists in trainers array, otherwise use first trainer
-                    const validActiveId = migratedData.trainers.some(t => t.id === migratedData.activeTrainerId)
-                        ? migratedData.activeTrainerId
-                        : migratedData.trainers[0].id;
-                    setTrainers(migratedData.trainers);
-                    setActiveTrainerId(validActiveId);
-                }
-                setInventory(Array.isArray(migratedData.inventory) ? migratedData.inventory : []);
-                setCustomSpecies(Array.isArray(migratedData.customSpecies) ? migratedData.customSpecies : []);
-                setCustomMoves(Array.isArray(migratedData.customMoves) ? migratedData.customMoves : []);
-                setCustomOrigins(Array.isArray(migratedData.customOrigins) ? migratedData.customOrigins : []);
-                setNpcs(Array.isArray(migratedData.npcs) ? migratedData.npcs : []);
+                // The migrated result is written by the regular autosave, which first keeps the
+                // original as a backup generation.
+                const { data, migrated } = await prepare(loadedData);
+                if (migrated) toast.info('Save data converted to this app\'s rules. Please review your trainer stats.');
+                applySave(data);
+                hasOwnProgress = hasProgress(data);
             }
             // Mark data as loaded AFTER loading completes
             dataLoadedRef.current = true;
+
+            // Nothing of value here yet, but this browser has a pta-dex save: offer to copy it.
+            // Asked on each visit until the user picks a button or starts playing, because an
+            // empty trainer is autosaved right away and can't mean "already decided".
+            if (!hasOwnProgress && sharedSave && typeof sharedSave === 'object' && (!sharedSave.app || sharedSave.app === LEGACY_APP_ID)
+                && !localStorage.getItem(PTA_DEX_DECLINED_KEY)) {
+                // Same treatment as an imported file: it was written by a different app
+                const { data } = await prepare(capImportedPayloadSizes(sharedSave), { trustVersion: false, sanitize: sanitizeImportedSave });
+                if (hasProgress(data, { countStats: false })) {
+                    showConfirm({
+                        title: sharedSave.app ? 'Copy Your PTA3 Dex Save?' : 'Copy Your PTA Dex Save?',
+                        message: `This browser has a save from the separate ${sharedSave.app ? 'PTA3 Dex' : 'PTA Dex'} app: ${summarizeTrainers(data.trainers)}.\n\nWould you like to copy it here? Its stats will be converted to this app's rules. The original will not be changed.`,
+                        confirmLabel: 'Copy It Here',
+                        cancelLabel: 'Start Fresh',
+                        onConfirm: () => {
+                            applySave(data);
+                            toast.success('Save copied. Please review your trainer stats.');
+                        },
+                        onCancel: () => {
+                            try { localStorage.setItem(PTA_DEX_DECLINED_KEY, '1'); } catch {}
+                        }
+                    });
+                }
+            }
 
             // Backup reminder — nudge after 7 days without export
             try {
@@ -329,50 +330,38 @@ export const DataProvider = ({ children }) => {
             } catch {}
         } catch (error) {
             console.error('Error loading data:', error);
-            toast.error('Could not load saved data. Starting fresh.');
-            // Still enable auto-save on error so user can save their work
-            dataLoadedRef.current = true;
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw && !dataLoadedRef.current) {
+                handleDamagedSave(raw);
+            } else {
+                toast.error('Could not load saved data. Starting fresh.');
+                dataLoadedRef.current = true;
+            }
         }
-    }, [migrateOldData, GAME_DATA, setTrainers, setActiveTrainerId, setInventory, setCustomSpecies, setCustomMoves, setCustomOrigins, setNpcs]);
+    }, [prepare, applySave, showConfirm, handleDamagedSave]);
 
-    // Restore from the rolling auto-backup snapshot
-    const restoreAutoBackup = useCallback(() => {
+    // Restore one generation of the rolling auto-backup, identified by its savedAt timestamp.
+    // With no argument, restores the newest. The entry is looked up now rather than on confirm,
+    // so an autosave that runs while the dialog is open can't change which one gets restored.
+    const restoreAutoBackup = useCallback((savedAt) => {
+        const history = readBackupHistory();
+        const index = savedAt == null ? 0 : history.findIndex(e => e.savedAt === savedAt);
+        const entry = history[index];
+        if (!entry) {
+            toast.warning(savedAt == null
+                ? 'No auto-backup found. Save at least once to create a backup snapshot.'
+                : 'That backup has since been replaced by newer ones. Reopen Save / Load to see the current list.');
+            return;
+        }
         showConfirm({
             title: 'Restore Auto-Backup',
-            message: 'This will replace your current data with the snapshot taken before your last save. Any changes since then will be lost. Continue?',
+            message: `This will replace your current data with ${index === 0 ? 'the snapshot taken before your last save' : `the snapshot from ${new Date(entry.savedAt).toLocaleString()}`}. Any changes since then will be lost. Continue?`,
             danger: true,
             confirmLabel: 'Restore',
-            onConfirm: () => {
+            onConfirm: async () => {
                 try {
-                    const backup = localStorage.getItem('pta35-auto-backup');
-                    if (!backup) {
-                        toast.warning('No auto-backup found. Save at least once to create a backup snapshot.');
-                        return;
-                    }
-                    const parsed = JSON.parse(backup);
-                    // Run the same migration pipeline as loadData (structural → PTA3 rules →
-                    // legacy feature cleanup → stat-point accounting fix) — an auto-backup
-                    // taken before a migration shipped would otherwise be restored unconverted.
-                    let migrated = migrateOldData(parsed);
-                    const { data: pta3Data } = migrateSaveData(migrated);
-                    migrated = pta3Data;
-                    const { data: cleanedData } = cleanupLegacyFeatures(migrated, GAME_DATA?.features || {});
-                    migrated = cleanedData;
-                    const { data: statFixedData } = fixStatPointAccounting(migrated);
-                    migrated = statFixedData;
-
-                    if (migrated.trainers && Array.isArray(migrated.trainers) && migrated.trainers.length > 0) {
-                        const validActiveId = migrated.trainers.some(t => t.id === migrated.activeTrainerId)
-                            ? migrated.activeTrainerId
-                            : migrated.trainers[0].id;
-                        setTrainers(migrated.trainers);
-                        setActiveTrainerId(validActiveId);
-                    }
-                    setInventory(Array.isArray(migrated.inventory) ? migrated.inventory : []);
-                    setCustomSpecies(Array.isArray(migrated.customSpecies) ? migrated.customSpecies : []);
-                    setCustomMoves(Array.isArray(migrated.customMoves) ? migrated.customMoves : []);
-                    setCustomOrigins(Array.isArray(migrated.customOrigins) ? migrated.customOrigins : []);
-                    setNpcs(Array.isArray(migrated.npcs) ? migrated.npcs : []);
+                    const { data } = await prepare(JSON.parse(entry.data));
+                    applySave(data);
                     toast.success('Auto-backup restored successfully!');
                 } catch (err) {
                     console.error('Restore auto-backup error:', err);
@@ -380,7 +369,7 @@ export const DataProvider = ({ children }) => {
                 }
             }
         });
-    }, [showConfirm, migrateOldData, GAME_DATA, setTrainers, setActiveTrainerId, setInventory, setCustomSpecies, setCustomMoves, setCustomOrigins, setNpcs]);
+    }, [showConfirm, prepare, applySave]);
 
     const loadDemoTrainer = useCallback(() => {
         showConfirm({
@@ -424,7 +413,7 @@ export const DataProvider = ({ children }) => {
         const doSave = (name) => {
             const slots = saveSlots ? [...saveSlots] : [null, null, null];
             slots[index] = {
-                app: 'pta3',
+                app: APP_ID,
                 savedAt: new Date().toISOString(),
                 slotName: name || `Save ${index + 1}`,
                 trainers,
@@ -434,7 +423,7 @@ export const DataProvider = ({ children }) => {
                 customMoves,
                 customOrigins,
                 npcs,
-                version: '2.1',
+                version: CURRENT_SAVE_VERSION,
                 _preview: buildPreview()
             };
             persistSlots(slots);
@@ -446,6 +435,7 @@ export const DataProvider = ({ children }) => {
                 title: `Overwrite Slot ${index + 1}?`,
                 message: `This will replace the existing save "${saveSlots[index].slotName}". Continue?`,
                 confirmLabel: 'Overwrite',
+                danger: true,
                 onConfirm: () => doSave(slotName || saveSlots[index].slotName)
             });
         } else {
@@ -460,44 +450,18 @@ export const DataProvider = ({ children }) => {
             title: `Load Slot ${index + 1}?`,
             message: `"${slot.slotName}" — Current progress will be replaced. Continue?`,
             confirmLabel: 'Load',
+            danger: true,
             onConfirm: async () => {
                 try {
-                    // Run the same migration pipeline as the main save file. A slot can
-                    // predate a schema change (old stat system, EXP→Honors, etc.) since it's
-                    // just a localStorage snapshot — loading it verbatim would silently
-                    // corrupt the trainer instead of converting it like every other load path.
-                    let migratedData = migrateOldData(slot);
-
-                    const { data: pta3Data, migrated: wasMigrated } = migrateSaveData(migratedData);
-                    if (wasMigrated) migratedData = pta3Data;
-
-                    await gameDataLoadPromise.catch(() => {});
-                    const { data: cleanedData, cleaned: wasFeaturesCleaned } = cleanupLegacyFeatures(migratedData, GAME_DATA?.features || {});
-                    if (wasFeaturesCleaned) migratedData = cleanedData;
-
-                    const { data: statFixedData, fixed: wasStatFixed } = fixStatPointAccounting(migratedData);
-                    if (wasStatFixed) migratedData = statFixedData;
-
-                    if (wasMigrated || wasFeaturesCleaned || wasStatFixed) {
-                        // Persist the migrated version back into the slot so it doesn't re-trigger next time
+                    // A slot can predate a format change just like the main save can
+                    const { data, migrated, changed } = await prepare(slot);
+                    if (changed) {
                         const slots = [...saveSlots];
-                        slots[index] = { ...slot, trainers: migratedData.trainers, inventory: migratedData.inventory, customSpecies: migratedData.customSpecies, customMoves: migratedData.customMoves, customOrigins: migratedData.customOrigins, npcs: migratedData.npcs };
+                        slots[index] = { ...slot, ...data };
                         persistSlots(slots);
                     }
-
-                    if (migratedData.trainers && Array.isArray(migratedData.trainers) && migratedData.trainers.length > 0) {
-                        const validActiveId = migratedData.trainers.some(t => t.id === migratedData.activeTrainerId)
-                            ? migratedData.activeTrainerId
-                            : migratedData.trainers[0].id;
-                        setTrainers(migratedData.trainers);
-                        setActiveTrainerId(validActiveId);
-                    }
-                    setInventory(Array.isArray(migratedData.inventory) ? migratedData.inventory : []);
-                    setCustomSpecies(Array.isArray(migratedData.customSpecies) ? migratedData.customSpecies : []);
-                    setCustomMoves(Array.isArray(migratedData.customMoves) ? migratedData.customMoves : []);
-                    setCustomOrigins(Array.isArray(migratedData.customOrigins) ? migratedData.customOrigins : []);
-                    setNpcs(Array.isArray(migratedData.npcs) ? migratedData.npcs : []);
-                    if (wasMigrated) toast.info('This slot was migrated to PTA3 format. Please review your trainer stats.');
+                    applySave(data);
+                    if (migrated) toast.info('This slot was converted to this app\'s rules. Please review your trainer stats.');
                     toast.success(`Slot ${index + 1} loaded!`);
                 } catch (err) {
                     console.error('Load slot error:', err);
@@ -505,7 +469,7 @@ export const DataProvider = ({ children }) => {
                 }
             }
         });
-    }, [saveSlots, showConfirm, setTrainers, setActiveTrainerId, setInventory, setCustomSpecies, setCustomMoves, setCustomOrigins, setNpcs, migrateOldData, persistSlots, GAME_DATA]);
+    }, [saveSlots, showConfirm, prepare, applySave, persistSlots]);
 
     const deleteSlot = useCallback((index) => {
         const slot = saveSlots[index];
@@ -533,259 +497,228 @@ export const DataProvider = ({ children }) => {
 
     // ── End Save Slot helpers ──────────────────────────────────
 
-    // Export all data as JSON file
-    const exportAllData = useCallback(() => {
-        const exportData = {
-            app: 'pta3',
-            trainers,
-            activeTrainerId,
-            inventory,
-            customSpecies,
-            customMoves,
-            customOrigins,
-            npcs,
-            exportedAt: new Date().toISOString(),
-            version: '2.1',
-            _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
-            _summary: {
-                trainerCount: trainers.length,
-                trainerNames: trainers.map(t => t.name || 'Unnamed').join(', '),
-                totalMoney: trainers.reduce((sum, t) => sum + (t.money || 0), 0),
-                inventoryItemCount: inventory.length,
-                totalPokemon: trainers.reduce((sum, t) => sum + (t.party?.length || 0) + (t.reserve?.length || 0), 0),
-                npcCount: npcs.length
-            }
-        };
-        const dataStr = JSON.stringify(exportData, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `pta3-all-trainers-${new Date().toISOString().split('T')[0]}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
-    }, [trainers, activeTrainerId, inventory, customSpecies, customMoves, customOrigins, npcs]);
+    // Everything the user has. File and clipboard exports both use this.
+    const buildFullExport = useCallback(() => ({
+        app: APP_ID,
+        trainers,
+        activeTrainerId,
+        inventory,
+        customSpecies,
+        customMoves,
+        customOrigins,
+        npcs,
+        exportedAt: new Date().toISOString(),
+        version: CURRENT_SAVE_VERSION,
+        _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
+        _summary: {
+            trainerCount: trainers.length,
+            trainerNames: trainers.map(t => t.name || 'Unnamed').join(', '),
+            totalMoney: trainers.reduce((sum, t) => sum + (t.money || 0), 0),
+            inventoryItemCount: inventory.length,
+            totalPokemon: trainers.reduce((sum, t) => sum + (t.party?.length || 0) + (t.reserve?.length || 0), 0),
+            npcCount: npcs.length
+        }
+    }), [trainers, activeTrainerId, inventory, customSpecies, customMoves, customOrigins, npcs]);
 
-    // Export single trainer (no global inventory — use exportAllData for that)
-    const exportSingleTrainer = useCallback((trainerToExport) => {
-        const exportData = {
-            app: 'pta3',
-            trainer: {
-                ...trainerToExport,
-                money: trainerToExport.money || 0,
-                party: trainerToExport.party || [],
-                reserve: trainerToExport.reserve || []
-            },
-            pokemon: [...(trainerToExport.party || []), ...(trainerToExport.reserve || [])],
-            exportedAt: new Date().toISOString(),
-            version: '1.1',
-            _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
-            _summary: {
-                trainerName: trainerToExport.name || 'Unnamed',
-                trainerLevel: trainerToExport.level || 0,
-                money: trainerToExport.money || 0,
-                partyCount: (trainerToExport.party || []).length,
-                reserveCount: (trainerToExport.reserve || []).length
-            }
+    const exportAllData = useCallback(async () => {
+        const saved = await shareOrDownloadJson(buildFullExport(), `pta35-all-trainers-${new Date().toISOString().split('T')[0]}.json`, 'PTA3.5 Dex backup');
+        if (!saved) return;
+        try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
+    }, [buildFullExport]);
+
+    const copyAllData = useCallback(async () => {
+        const copied = await copyToClipboard(JSON.stringify(buildFullExport()), 'All data copied to clipboard!');
+        if (copied) try { localStorage.setItem('pta35-last-backup', Date.now().toString()); } catch {}
+        return copied;
+    }, [buildFullExport]);
+
+    // Single trainer (no global inventory — use the full export for that)
+    const buildTrainerExport = useCallback((trainerToExport) => ({
+        app: APP_ID,
+        trainer: {
+            ...trainerToExport,
+            money: trainerToExport.money || 0,
+            party: trainerToExport.party || [],
+            reserve: trainerToExport.reserve || []
+        },
+        pokemon: [...(trainerToExport.party || []), ...(trainerToExport.reserve || [])],
+        exportedAt: new Date().toISOString(),
+        version: CURRENT_SAVE_VERSION,
+        _m: { c: 'leander_rsr', h: '6c65616e6465725f727372' },
+        _summary: {
+            trainerName: trainerToExport.name || 'Unnamed',
+            trainerLevel: trainerToExport.level || 0,
+            money: trainerToExport.money || 0,
+            partyCount: (trainerToExport.party || []).length,
+            reserveCount: (trainerToExport.reserve || []).length
+        }
+    }), []);
+
+    const exportSingleTrainer = useCallback((trainerToExport) =>
+        shareOrDownloadJson(buildTrainerExport(trainerToExport), `${trainerToExport.name || 'trainer'}-pta35-data.json`, `${trainerToExport.name || 'Trainer'} — PTA3.5 Dex`),
+    [buildTrainerExport]);
+
+    const copySingleTrainer = useCallback((trainerToExport) =>
+        copyToClipboard(JSON.stringify(buildTrainerExport(trainerToExport)), `${trainerToExport.name || 'Trainer'} copied to clipboard!`),
+    [buildTrainerExport]);
+
+    const importPayloadRef = useRef(null);
+    // Validate an untrusted, already-parsed payload, show the user what it holds next to what
+    // they have now, then apply it. Any import source must go through here.
+    const importPayload = useCallback(async (rawData, confirmedSource = false) => {
+        // Bound sizes before anything else touches the data
+        const capped = capImportedPayloadSizes(rawData);
+
+        // Reject saves explicitly marked for a different app
+        if (capped?.app && !isOwnAppId(capped.app)) {
+            toast.error('This file is from a different version of the app and cannot be imported here.');
+            return;
+        }
+        if (!capped?.trainers && !capped?.trainer) {
+            toast.error('No trainer data found in file.');
+            return;
+        }
+
+        // pta-dex files have no marker, and pta3-dex files carry the one this app used to write
+        // (but never a save version of 3 or later), so those may not be ours
+        const isOurs = capped.app === APP_ID || (capped.app === LEGACY_APP_ID && Number(capped.version) >= 3);
+        if (!isOurs && !confirmedSource) {
+            showConfirm({
+                title: 'Is This File From This App?',
+                message: 'This file does not say it was made by PTA3.5 Dex. It may be an old backup of yours, or it may come from PTA Dex or PTA3 Dex, which use different rules.\n\nImport it only if you want its data converted for this app.',
+                confirmLabel: 'Convert and Import',
+                onConfirm: () => importPayloadRef.current(rawData, true)
+            });
+            return;
+        }
+
+        const isSingleTrainer = !capped.trainers;
+        const { data, migrated } = await prepare(capped, { trustVersion: false, sanitize: sanitizeImportedSave });
+        // The file's own ids may repeat, and edits are applied by id
+        const incoming = withUniqueIds([], data.trainers);
+        if (incoming.length === 0) {
+            toast.error('No trainer data found in file.');
+            return;
+        }
+
+        const pokemonCount = incoming.reduce((sum, t) => sum + t.party.length + t.reserve.length, 0);
+        const reportSuccess = () => {
+            if (migrated) toast.info('This file was converted to this app\'s rules. Please review the trainer stats.');
+            toast.success(isSingleTrainer
+                ? `Trainer "${incoming[0].name || 'Unnamed'}" imported! (Lv ${incoming[0].level}, ${pokemonCount} Pokemon)`
+                : `Data imported successfully!\n${incoming.length} trainer(s), ${pokemonCount} Pokemon, ${data.inventory?.length || 0} item(s)`);
         };
-        const dataStr = JSON.stringify(exportData, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${trainerToExport.name || 'trainer'}-pta3-data.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-    }, []);
+
+        const addTrainers = () => {
+            const added = withUniqueIds(trainers, incoming);
+            const activeIndex = Math.max(0, incoming.findIndex(t => t.id === data.activeTrainerId));
+            setTrainers(prev => [...prev, ...added]);
+            setActiveTrainerId(added[activeIndex].id);
+        };
+        const replaceTrainers = () => {
+            setTrainers(incoming);
+            setActiveTrainerId(incoming.some(t => t.id === data.activeTrainerId) ? data.activeTrainerId : incoming[0].id);
+        };
+
+        // Single-trainer files normally carry no inventory, so ask what to do with one that does
+        const importSingleTrainerInventory = () => {
+            if (!data.inventory?.length) return;
+            if (inventory.length === 0) {
+                setInventory(data.inventory);
+                return;
+            }
+            showConfirm({
+                title: 'Import Inventory',
+                message: `The import file contains ${data.inventory.length} inventory item(s).\n\nHow would you like to handle your existing inventory?`,
+                confirmLabel: 'Merge',
+                cancelLabel: 'Replace All',
+                onConfirm: () => setInventory(mergeInventory(inventory, data.inventory)),
+                onCancel: () => setInventory(data.inventory)
+            });
+        };
+
+        const applyImport = (mode) => {
+            if (mode === 'add') addTrainers();
+            else replaceTrainers();
+
+            if (isSingleTrainer) {
+                importSingleTrainerInventory();
+            } else if (mode === 'add') {
+                // Adding must never cost the user anything they already have
+                if (data.inventory) setInventory(prev => mergeInventory(prev, data.inventory));
+                if (data.customSpecies) setCustomSpecies(prev => mergeByName(prev, data.customSpecies, 'species'));
+                if (data.customMoves) setCustomMoves(prev => mergeByName(prev, data.customMoves));
+                if (data.customOrigins) setCustomOrigins(prev => mergeByName(prev, data.customOrigins));
+                if (data.npcs) setNpcs(prev => [...prev, ...withUniqueIds(prev, data.npcs)]);
+            } else {
+                // A collection the file doesn't include is left alone
+                if (data.inventory) setInventory(data.inventory);
+                if (data.customSpecies) setCustomSpecies(data.customSpecies);
+                if (data.customMoves) setCustomMoves(data.customMoves);
+                if (data.customOrigins) setCustomOrigins(data.customOrigins);
+                if (data.npcs) setNpcs(data.npcs);
+            }
+            reportSuccess();
+        };
+
+        if (!hasProgress({ trainers, inventory, customSpecies, customMoves, customOrigins, npcs })) {
+            applyImport('replace');
+            return;
+        }
+
+        showConfirm({
+            title: isSingleTrainer ? 'Import Trainer' : 'Import All Trainers',
+            message: `In the file: ${summarizeTrainers(incoming)}\nExported: ${formatExportedAt(rawData.exportedAt)}`
+                + `\n\nYou have now: ${summarizeTrainers(trainers)}`
+                + `\n\n"Add as New" keeps everything you have. "Replace All" removes your current trainers${isSingleTrainer ? '' : ', and overwrites inventory, custom content and NPCs with the file\'s'}.`,
+            confirmLabel: 'Add as New',
+            cancelLabel: 'Replace All',
+            onConfirm: () => applyImport('add'),
+            onCancel: () => applyImport('replace')
+        });
+    }, [trainers, inventory, customSpecies, customMoves, customOrigins, npcs, prepare, showConfirm, setTrainers, setActiveTrainerId, setCustomSpecies, setCustomMoves, setCustomOrigins]);
+
+    importPayloadRef.current = importPayload;
 
     // Import data from JSON file
-    const importData = useCallback((file) => {
-        if (isImportingRef.current) return;
+    const importData = useCallback(async (file) => {
+        if (!file || isImportingRef.current) return;
         if (file.size > MAX_TRAINER_IMPORT_BYTES) {
             toast.error('File too large. Maximum import size is 5MB.');
             return;
         }
         isImportingRef.current = true;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const rawData = JSON.parse(e.target.result);
-                // Cap array/string sizes before anything else touches this data — it's
-                // crossing a trust boundary (an arbitrary file the user picked), and a
-                // corrupt or malicious save could otherwise inject unbounded
-                // strings/arrays that get merged straight into persisted state.
-                const data = capImportedPayloadSizes(rawData);
+        try {
+            await importPayload(JSON.parse(await readFileAsText(file)));
+        } catch (err) {
+            console.error('Import error:', err);
+            toast.error('Error importing data: Invalid file format');
+        } finally {
+            isImportingRef.current = false;
+        }
+    }, [importPayload]);
 
-                // Reject saves explicitly marked for a different app
-                if (data.app && data.app !== 'pta3') {
-                    toast.error('This file is from a different version of the app (pta-dex) and cannot be imported here.');
-                    isImportingRef.current = false;
-                    return;
-                }
-
-                const migrateSkills = (skills) => {
-                    if (!skills) return {};
-                    if (Array.isArray(skills)) {
-                        return skills.reduce((acc, s) => ({ ...acc, [s]: 1 }), {});
-                    }
-                    return skills;
-                };
-
-                if (data.trainers) {
-                    // Run the same migration pipeline as loadData/loadFromSlot — a multi-trainer
-                    // import file can predate a schema change (old stat system, EXP→Honors, the
-                    // point-buy accounting fix, etc.) just like a save slot can.
-                    let migratedData = data;
-                    const { data: pta3Data, migrated: wasMigrated } = migrateSaveData(migratedData);
-                    if (wasMigrated) migratedData = pta3Data;
-                    const { data: cleanedData, cleaned: wasFeaturesCleaned } = cleanupLegacyFeatures(migratedData, GAME_DATA?.features || {});
-                    if (wasFeaturesCleaned) migratedData = cleanedData;
-                    const { data: statFixedData, fixed: wasStatFixed } = fixStatPointAccounting(migratedData);
-                    if (wasStatFixed) migratedData = statFixedData;
-
-                    const migratedTrainers = migratedData.trainers.map(t => ({
-                        ...t,
-                        money: t.money || 0,
-                        party: t.party || t.pokemon?.slice(0, 6) || [],
-                        reserve: t.reserve || t.pokemon?.slice(6) || [],
-                        skills: migrateSkills(t.skills)
-                    }));
-                    const totalPokemon = migratedTrainers.reduce((sum, t) => sum + (t.party?.length || 0) + (t.reserve?.length || 0), 0);
-                    const inventoryCount = migratedData.inventory?.length || 0;
-
-                    const applyTrainersImport = (mode) => {
-                        setTrainers(mode === 'add' ? prev => [...prev, ...migratedTrainers] : migratedTrainers);
-                        setActiveTrainerId(migratedData.activeTrainerId || migratedTrainers[0]?.id);
-                        if (migratedData.inventory) setInventory(migratedData.inventory);
-                        if (migratedData.customSpecies) setCustomSpecies(migratedData.customSpecies);
-                        if (Array.isArray(migratedData.customMoves)) setCustomMoves(migratedData.customMoves);
-                        if (Array.isArray(migratedData.customOrigins)) setCustomOrigins(migratedData.customOrigins);
-                        if (Array.isArray(migratedData.npcs)) setNpcs(migratedData.npcs);
-
-                        if (wasMigrated) toast.info('This file was migrated to PTA3 format. Please review your trainer stats.');
-                        toast.success(`Data imported successfully!\n${migratedTrainers.length} trainer(s), ${totalPokemon} Pokemon, ${inventoryCount} item(s)`);
-                    };
-
-                    // Unlike a single-trainer import, this file can silently wipe every existing
-                    // trainer at once — confirm first, mirroring the single-trainer import's own
-                    // Add-as-New / Replace-All choice below.
-                    if (trainers.length > 0 && trainers[0].name) {
-                        showConfirm({
-                            title: 'Import All Trainers',
-                            message: `This file contains ${migratedTrainers.length} trainer(s). You have existing trainers — how would you like to import?`,
-                            confirmLabel: 'Add as New',
-                            cancelLabel: 'Replace All',
-                            danger: true,
-                            onConfirm: () => applyTrainersImport('add'),
-                            onCancel: () => applyTrainersImport('replace')
-                        });
-                    } else {
-                        applyTrainersImport('replace');
-                    }
-                } else if (data.trainer) {
-                    let trainerData = data.trainer;
-
-                    if (!trainerData.classes) {
-                        const migratedClasses = [];
-                        if (trainerData.class) migratedClasses.push(trainerData.class);
-                        if (trainerData.advancedClass) migratedClasses.push(trainerData.advancedClass);
-                        trainerData = { ...trainerData, classes: migratedClasses };
-                    }
-
-                    trainerData = {
-                        ...trainerData,
-                        id: trainerData.id || Date.now(),
-                        money: trainerData.money || 0,
-                        party: trainerData.party || data.pokemon?.slice(0, 6) || trainerData.pokemon?.slice(0, 6) || [],
-                        reserve: trainerData.reserve || data.pokemon?.slice(6) || trainerData.pokemon?.slice(6) || [],
-                        skills: migrateSkills(trainerData.skills)
-                    };
-
-                    // Run the same PTA3 migration pipeline as the multi-trainer import branch
-                    // above — exportSingleTrainer still writes old-format (pre-PTA3) files, so a
-                    // single-trainer import can just as easily predate a schema change.
-                    let wasMigrated = false;
-                    {
-                        const { data: pta3Data, migrated } = migrateSaveData({ trainers: [trainerData] });
-                        if (migrated) { trainerData = pta3Data.trainers[0]; wasMigrated = true; }
-                        const { data: cleanedData, cleaned } = cleanupLegacyFeatures({ trainers: [trainerData] }, GAME_DATA?.features || {});
-                        if (cleaned) trainerData = cleanedData.trainers[0];
-                        const { data: statFixedData, fixed } = fixStatPointAccounting({ trainers: [trainerData] });
-                        if (fixed) trainerData = statFixedData.trainers[0];
-                    }
-                    if (wasMigrated) toast.info('This trainer was migrated to PTA3 format. Please review their stats.');
-
-                    const doInventoryImport = () => {
-                        if (data.inventory && data.inventory.length > 0) {
-                            if (inventory.length > 0) {
-                                showConfirm({
-                                    title: 'Import Inventory',
-                                    message: `The import file contains ${data.inventory.length} inventory item(s).\n\nHow would you like to handle your existing inventory?`,
-                                    confirmLabel: 'Merge',
-                                    cancelLabel: 'Replace All',
-                                    onConfirm: () => {
-                                        const mergedInventory = [...inventory];
-                                        data.inventory.forEach(importItem => {
-                                            const existingIndex = mergedInventory.findIndex(i => i.name === importItem.name);
-                                            if (existingIndex >= 0) {
-                                                mergedInventory[existingIndex] = {
-                                                    ...mergedInventory[existingIndex],
-                                                    quantity: (mergedInventory[existingIndex].quantity || 1) + (importItem.quantity || 1)
-                                                };
-                                            } else {
-                                                mergedInventory.push(importItem);
-                                            }
-                                        });
-                                        setInventory(mergedInventory);
-                                    },
-                                    onCancel: () => setInventory(data.inventory)
-                                });
-                            } else {
-                                setInventory(data.inventory);
-                            }
-                        }
-                    };
-
-                    const pokemonCount = (trainerData.party?.length || 0) + (trainerData.reserve?.length || 0);
-                    toast.success(`Trainer "${trainerData.name || 'Unnamed'}" imported! (Lv ${trainerData.level || 0}, ${pokemonCount} Pokemon)`);
-
-                    if (trainers.length > 0 && trainers[0].name) {
-                        showConfirm({
-                            title: 'Import Trainers',
-                            message: `You have existing trainers. How would you like to import "${trainerData.name || 'Imported Trainer'}"?`,
-                            confirmLabel: 'Add as New',
-                            cancelLabel: 'Replace All',
-                            onConfirm: () => {
-                                trainerData.id = Date.now();
-                                setTrainers(prev => [...prev, trainerData]);
-                                setActiveTrainerId(trainerData.id);
-                                doInventoryImport();
-                            },
-                            onCancel: () => {
-                                setTrainers([trainerData]);
-                                setActiveTrainerId(trainerData.id);
-                                doInventoryImport();
-                            }
-                        });
-                    } else {
-                        setTrainers([trainerData]);
-                        setActiveTrainerId(trainerData.id);
-                        doInventoryImport();
-                    }
-                } else {
-                    toast.error('No trainer data found in file.');
-                }
-            } catch (err) {
-                console.error('Import error:', err);
-                toast.error('Error importing data: Invalid file format');
-            } finally {
-                isImportingRef.current = false;
-            }
-        };
-        reader.onerror = () => { isImportingRef.current = false; };
-        reader.readAsText(file);
-    }, [trainers, inventory, setTrainers, setActiveTrainerId, setInventory, setCustomSpecies, setCustomMoves, setNpcs, showConfirm, GAME_DATA]);
+    // Import data copied on another device; checked exactly like a file
+    const importDataFromText = useCallback(async (text) => {
+        if (isImportingRef.current) return;
+        if (!text?.trim()) {
+            toast.error('The clipboard is empty.');
+            return;
+        }
+        if (text.length > MAX_TRAINER_IMPORT_BYTES) {
+            toast.error('Clipboard data is too large. Maximum import size is 5MB.');
+            return;
+        }
+        isImportingRef.current = true;
+        try {
+            await importPayload(JSON.parse(text));
+        } catch (err) {
+            console.error('Import error:', err);
+            toast.error('The clipboard does not hold an export from this app.');
+        } finally {
+            isImportingRef.current = false;
+        }
+    }, [importPayload]);
 
     // Export text functions
     const exportTrainerText = useCallback((trainer) => {
@@ -799,8 +732,8 @@ export const DataProvider = ({ children }) => {
         text += `**${trainer.name || 'Unnamed'}** ${genderSymbol}\n`;
         text += `Level ${trainer.level} ${classesDisplay} · ${honors} Honors\n\n`;
         text += `**Stats** (Max HP: ${maxHP})\n`;
-        text += `ATK: ${trainer.stats.atk ?? 0} | DEF: ${trainer.stats.def ?? 0} | SATK: ${trainer.stats.satk ?? 0}\n`;
-        text += `SDEF: ${trainer.stats.sdef ?? 0} | SPD: ${trainer.stats.spd ?? 0}\n\n`;
+        text += `ATK: ${trainer.stats?.atk ?? 0} | DEF: ${trainer.stats?.def ?? 0} | SATK: ${trainer.stats?.satk ?? 0}\n`;
+        text += `SDEF: ${trainer.stats?.sdef ?? 0} | SPD: ${trainer.stats?.spd ?? 0}\n\n`;
 
         const featureNames = (trainer.features || []).map(f => typeof f === 'object' ? f.name : f);
         if (featureNames.length > 0) {
@@ -855,13 +788,13 @@ export const DataProvider = ({ children }) => {
         text += `\n`;
 
         text += `**Stats** (Max HP: ${maxHP})\n`;
-        text += `HP: ${actualStats.hp} | ATK: ${actualStats.atk} | DEF: ${actualStats.def}\n`;
+        text += `HP: ${maxHP} | ATK: ${actualStats.atk} | DEF: ${actualStats.def}\n`;
         text += `SATK: ${actualStats.satk} | SDEF: ${actualStats.sdef} | SPD: ${actualStats.spd}\n\n`;
 
         if ((poke.moves || []).length > 0) {
             text += `**Moves:**\n`;
             poke.moves.forEach(move => {
-                text += `• ${move.name} (${move.type}) - ${move.damage || 'Status'} [${move.frequency}]\n`;
+                text += `• ${move.name} (${move.type}) - ${resolveMonsterDie(move.damage, poke.monsterDie) || (move.category === 'Style' ? 'Style' : 'Status')} [${move.frequency}]\n`;
             });
         }
 
@@ -895,7 +828,7 @@ export const DataProvider = ({ children }) => {
             party.forEach((poke, idx) => {
                 const actualStats = getActualStats(poke);
                 const maxHP = calculatePokemonHP(poke);
-                const currentHP = maxHP - (poke.currentDamage || 0);
+                const currentHP = Math.max(0, maxHP - (poke.currentDamage || 0));
                 const genderIcon = poke.gender === 'male' ? '♂' : poke.gender === 'female' ? '♀' : '';
                 const typeStr = poke.types?.join('/') || 'Normal';
                 const badges = getPokemonBadges(poke);
@@ -906,7 +839,7 @@ export const DataProvider = ({ children }) => {
                 text += `   ATK:${actualStats.atk} DEF:${actualStats.def} SATK:${actualStats.satk} SDEF:${actualStats.sdef} SPD:${actualStats.spd}\n`;
 
                 if (poke.moves && poke.moves.length > 0) {
-                    const moveNames = poke.moves.slice(0, 4).map(m => m.name).join(', ');
+                    const moveNames = poke.moves.map(m => m.name).join(', ');
                     text += `   Moves: ${moveNames}\n`;
                 }
             });
@@ -916,21 +849,6 @@ export const DataProvider = ({ children }) => {
         text += `📅 ${new Date().toLocaleDateString()} | P:TA Character Manager`;
 
         return text;
-    }, []);
-
-    // Copy to clipboard
-    const copyToClipboard = useCallback((text) => {
-        navigator.clipboard.writeText(text).then(() => {
-            toast.success('Copied to clipboard!');
-        }).catch(err => {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            toast.success('Copied to clipboard!');
-        });
     }, []);
 
     // Send to Discord
@@ -967,14 +885,68 @@ export const DataProvider = ({ children }) => {
 
     // Debounced auto-save on data changes (1 second delay)
     useEffect(() => {
-        if (!dataLoadedRef.current) return;
+        if (!dataLoadedRef.current) {
+            // Edits made after closing the damaged-save question aren't being saved: ask again
+            if (!askAboutDamageRef.current) return;
+            const reminder = setTimeout(() => { if (!dataLoadedRef.current) askAboutDamageRef.current(); }, AUTOSAVE_DEBOUNCE_MS);
+            return () => clearTimeout(reminder);
+        }
 
+        // This state was just read from another tab's save: it is already stored
+        if (adoptStateRef.current) {
+            adoptStateRef.current = false;
+            lastAutoSaveDataRef.current = JSON.stringify(buildSavePayloadRef.current());
+            return;
+        }
+
+        unsavedRef.current = true;
         const saveTimeout = setTimeout(() => {
-            saveDataRef.current?.();
+            saveDataRef.current?.(false, true);
         }, AUTOSAVE_DEBOUNCE_MS);
 
         return () => clearTimeout(saveTimeout);
     }, [trainers, inventory, activeTrainerId, customSpecies, customMoves, customOrigins, npcs]);
+
+    // Leaving the page must not lose an edit that is still waiting for the delay above.
+    // Phones may never fire pagehide for a backgrounded app, so hiding the page counts too.
+    useEffect(() => {
+        const saveNow = () => {
+            if (dataLoadedRef.current && unsavedRef.current) saveDataRef.current?.(false, true);
+        };
+        const onVisibilityChange = () => { if (document.visibilityState === 'hidden') saveNow(); };
+        window.addEventListener('pagehide', saveNow);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => {
+            window.removeEventListener('pagehide', saveNow);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+        };
+    }, []);
+
+    // Follow saves made in another tab, so the next edit here doesn't write over them. This event
+    // only fires in the tabs that did not write. The trainer picked in this tab stays picked.
+    useEffect(() => {
+        const onStorage = async (event) => {
+            if (event.key === 'pta35-save-slots' && event.newValue) {
+                try { setSaveSlots(JSON.parse(event.newValue)); } catch {}
+                return;
+            }
+            if (event.key !== SAVE_KEY || !event.newValue || !dataLoadedRef.current || window.storage) return;
+            try {
+                const { data } = await prepareRef.current(JSON.parse(event.newValue));
+                // Edits made in both tabs at once: this tab's save goes last, the other one is in the backups
+                if (unsavedRef.current || localStorage.getItem(SAVE_KEY) !== event.newValue) return;
+                const current = buildSavePayloadRef.current();
+                const activeTrainerId = asArray(data.trainers).some(t => t.id === current.activeTrainerId)
+                    ? current.activeTrainerId : data.activeTrainerId;
+                adoptStateRef.current = true;
+                applySave({ ...data, activeTrainerId });
+            } catch (err) {
+                console.warn('Could not read the save from another tab:', err);
+            }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, [applySave]);
 
     // Interval-based auto-save (every 2 minutes, only if changed)
     // No data dependencies — interval should not restart on every data change
@@ -987,7 +959,7 @@ export const DataProvider = ({ children }) => {
         return () => clearInterval(autoSaveInterval);
     }, []);
 
-    const value = {
+    const value = useMemo(() => ({
         // Inventory State
         inventory,
         setInventory,
@@ -1004,6 +976,9 @@ export const DataProvider = ({ children }) => {
         exportAllData,
         exportSingleTrainer,
         importData,
+        importDataFromText,
+        copyAllData,
+        copySingleTrainer,
 
         // Save Slots
         saveSlots,
@@ -1022,7 +997,12 @@ export const DataProvider = ({ children }) => {
         discordWebhook,
         setDiscordWebhook,
         sendToDiscord
-    };
+    }), [
+        inventory, setInventory, npcs, setNpcs, saveData, loadData, restoreAutoBackup,
+        loadDemoTrainer, exportAllData, exportSingleTrainer, importData, importDataFromText, copyAllData, copySingleTrainer, saveSlots, saveToSlot,
+        loadFromSlot, deleteSlot, renameSlot, exportTrainerText, exportPokemonText, exportTeamText,
+        copyToClipboard, discordWebhook, setDiscordWebhook, sendToDiscord
+    ]);
 
     return (
         <DataContext.Provider value={value}>

@@ -15,7 +15,7 @@ const MegaEvolutionPanel = ({ selectedPokemon, megaForms, megaEvolved, currentMe
 
     return (
         <>
-            <div style={{ marginBottom: '12px', padding: '10px', borderRadius: '8px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+            <div style={{ marginBottom: '12px', padding: '10px', borderRadius: '8px', background: 'var(--gradient-purple)', opacity: disabled ? 0.5 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                         <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'white' }}>{label}</span>
@@ -28,7 +28,7 @@ const MegaEvolutionPanel = ({ selectedPokemon, megaForms, megaEvolved, currentMe
                     {!megaEvolved ? (
                         <button
                             onClick={() => megaForms.length === 1 ? onMegaEvolve(megaForms[0]) : setShowModal(true)}
-                            style={{ padding: '6px 12px', background: 'white', color: '#667eea', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
+                            style={{ padding: '6px 12px', background: 'white', color: 'var(--purple-text)', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}
                         >
                             {isFormChange ? 'Transform' : 'Mega Evolve'}
                         </button>
@@ -79,7 +79,7 @@ const MegaEvolutionPanel = ({ selectedPokemon, megaForms, megaEvolved, currentMe
                                 <button
                                     key={idx}
                                     onClick={() => { onMegaEvolve(form); setShowModal(false); }}
-                                    style={{ padding: '12px', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' }}
+                                    style={{ padding: '12px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' }}
                                 >
                                     <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>{form.name}</div>
                                     <div style={{ fontSize: '12px', opacity: 0.9 }}>

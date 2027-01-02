@@ -1,10 +1,11 @@
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useUI } from '../../contexts/index.js';
+import { useHelp, useUI } from '../../contexts/index.js';
 import OnboardingChecklist from '../common/OnboardingChecklist.jsx';
 
 const GettingStartedModal = () => {
-    const { showGettingStarted, closeGettingStarted, setActiveTab } = useUI();
+    const { showGettingStarted, closeGettingStarted } = useHelp();
+    const { setActiveTab } = useUI();
     const { modalRef } = useModalKeyboard(showGettingStarted, closeGettingStarted);
 
     if (!showGettingStarted) return null;
@@ -33,12 +34,13 @@ const GettingStartedModal = () => {
                 >
                     <h3
                         id="getting-started-modal-title"
-                        style={{ margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: '#1a1a2e', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         ✦ Getting Started
                     </h3>
                     <button
                         onClick={closeGettingStarted}
+                        className="modal-close-btn"
                         aria-label="Close"
                         title="Close"
                         style={{
@@ -56,14 +58,6 @@ const GettingStartedModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×

@@ -6,7 +6,8 @@
 
 import React from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
+import { useDetailModal, useModal, useGameData, usePokemonContext } from '../../contexts/index.js';
+import MoveCategoryIcon from '../common/MoveCategoryIcon.jsx';
 
 /**
  * MoveLearnModal - Modal for learning new moves (level-up or manual)
@@ -23,7 +24,8 @@ import { useModal, useGameData, usePokemonContext } from '../../contexts/index.j
  */
 const MoveLearnModal = () => {
     // Get from contexts
-    const { showDetail, showMoveLearnModal, setShowMoveLearnModal, moveLearnData, setMoveLearnData } = useModal();
+    const { showDetail } = useDetailModal();
+    const { showMoveLearnModal, setShowMoveLearnModal, moveLearnData, setMoveLearnData } = useModal();
     const { GAME_DATA } = useGameData();
     const { learnMove } = usePokemonContext();
     const handleClose = () => {
@@ -90,13 +92,15 @@ const MoveLearnModal = () => {
                             >
                                 {moveData.type || moveLearnData.newMove.type || 'Normal'}
                             </span>
-                            <span>{moveData.category || 'Physical'}</span>
+                            <span><MoveCategoryIcon category={moveData.category || 'Physical'} /> {moveData.category || 'Physical'}</span>
                             {moveData.damage && <span> • {moveData.damage}</span>}
                         </div>
                     </div>
 
                     <div className="move-learn-warning">
-                        <strong>⚠️ {moveLearnData.pokemonName} already knows 6 moves!</strong>
+                        <strong>⚠️ {moveLearnData.styleConflict
+                            ? `${moveLearnData.pokemonName} already has a Style, and can only have one!`
+                            : `${moveLearnData.pokemonName} already knows 6 moves!`}</strong>
                         <div className="move-learn-warning-text">
                             Tap a move to view details. Choose a move to forget, or skip learning.
                         </div>
@@ -109,6 +113,7 @@ const MoveLearnModal = () => {
                         <div className="move-learn-moves-list">
                             {(moveLearnData.currentMoves || [])
                                 .map((move, index) => ({ move, index }))
+                                .filter(({ move }) => !moveLearnData.styleConflict || move.category === 'Style')
                                 .map(({ move, index }) => {
                                     const moveDef = GAME_DATA.moves[move.name] || move;
                                     return (

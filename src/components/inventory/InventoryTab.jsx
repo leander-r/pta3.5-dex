@@ -4,12 +4,13 @@
 
 import React, { useState, useMemo } from 'react';
 import { GAME_DATA } from '../../data/configs.js';
-import { useData, useModal, useTrainerContext, usePokemonContext, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useDetailModal, useHelp, useTrainerContext, usePokemonContext, useData } from '../../contexts/index.js';
 import { calculatePokemonHP, parseDice, parseHealFormula } from '../../utils/dataUtils.js';
 import { addItemToInventory } from '../../utils/inventoryUtils.js';
 import { EQUIPPABLE_ITEM_TYPES as EQUIPPABLE_TYPES } from '../../data/constants.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
 
 const PAGE_SIZE = 60;
 
@@ -59,10 +60,11 @@ const rollHealFormula = (formula, maxHP) => {
  */
 const InventoryTab = () => {
     const { inventory, setInventory } = useData();
-    const { showConfirm, setDetailModal } = useModal();
+    const { showConfirm } = useConfirmModal();
+    const { setDetailModal } = useDetailModal();
     const { party, trainer, equipItem, unequipItem } = useTrainerContext();
     const { updatePokemon } = usePokemonContext();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [filter, setFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [showSearch, setShowSearch] = useState(false);
@@ -387,7 +389,7 @@ const InventoryTab = () => {
             }));
             return;
         }
-        const qty = Math.min(Math.max(parseInt(quantity) || 1, 1), 9999);
+        const qty = clampInput(quantity, 1, 9999, 'Quantity');
 
         setInventory(prev => prev.map(item => {
             if (item.name.toLowerCase() === itemName.toLowerCase()) {
@@ -437,7 +439,7 @@ const InventoryTab = () => {
                             aria-pressed={showSearch}
                             title={showSearch ? 'Hide search & filters' : 'Show search & filters'}
                             style={{
-                                background: showSearch ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'none',
+                                background: showSearch ? 'var(--gradient-purple)' : 'none',
                                 border: showSearch ? 'none' : '1px solid var(--border-medium)',
                                 borderRadius: '6px',
                                 color: showSearch ? 'white' : 'inherit',
@@ -454,7 +456,7 @@ const InventoryTab = () => {
                             style={{
                                 padding: '2px 8px',
                                 fontSize: '12px',
-                                background: showAddItem ? '#f44336' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                background: showAddItem ? '#f44336' : 'var(--gradient-purple)',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '6px',
@@ -484,7 +486,7 @@ const InventoryTab = () => {
                             color: 'var(--text-primary)'
                         }}
                     />
-                    <select
+                    <select aria-label="Filter inventory by category"
                         value={filter}
                         onChange={(e) => { setFilter(e.target.value); setVisibleInventoryCount(PAGE_SIZE); }}
                         style={{
@@ -501,7 +503,7 @@ const InventoryTab = () => {
                             </option>
                         ))}
                     </select>
-                    <select
+                    <select aria-label="Sort inventory"
                         value={inventorySort}
                         onChange={(e) => { setInventorySort(e.target.value); sortInventory(e.target.value); }}
                         style={{
@@ -567,7 +569,7 @@ const InventoryTab = () => {
                             </div>
                             <div className="quantity-input-group" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)' }}>
                                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Qty:</span>
-                                <input
+                                <input aria-label="Quantity to add"
                                     type="number"
                                     value={addQuantity}
                                     onChange={(e) => setAddQuantity(Math.max(1, parseInt(e.target.value) || 1))}
@@ -582,7 +584,7 @@ const InventoryTab = () => {
                             {/* Type Filter */}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-muted)' }}>Type:</span>
-                                <select
+                                <select aria-label="Filter catalog by category"
                                     value={addItemFilter}
                                     onChange={(e) => { setAddItemFilter(e.target.value); setVisibleCatalogCount(PAGE_SIZE); }}
                                     style={{
@@ -608,7 +610,7 @@ const InventoryTab = () => {
                             {/* Sort */}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-muted)' }}>Sort:</span>
-                                <select
+                                <select aria-label="Sort catalog"
                                     value={addItemSort}
                                     onChange={(e) => setAddItemSort(e.target.value)}
                                     style={{
@@ -709,7 +711,7 @@ const InventoryTab = () => {
                                     data-testid="custom-item-panel"
                                     style={{
                                         padding: '12px',
-                                        background: '#e8f5e9',
+                                        background: 'var(--tone-green-bg)',
                                         borderRadius: '8px',
                                         marginTop: '8px',
                                         border: '2px dashed #4caf50'
@@ -723,7 +725,7 @@ const InventoryTab = () => {
                                     <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
                                         <div style={{ flex: '1 1 140px' }}>
                                             <label style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--text-muted)', display: 'block', marginBottom: '2px' }}>Type</label>
-                                            <select
+                                            <select aria-label="Type"
                                                 value={customItemType}
                                                 onChange={(e) => setCustomItemType(e.target.value)}
                                                 style={{ width: '100%', padding: '6px', borderRadius: '4px', border: '1px solid var(--border-medium)', background: 'var(--input-bg)', color: 'var(--text-primary)', fontSize: '12px', textTransform: 'capitalize' }}
@@ -740,7 +742,7 @@ const InventoryTab = () => {
                                         </div>
                                         <div style={{ width: '90px' }}>
                                             <label style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--text-muted)', display: 'block', marginBottom: '2px' }}>Price (₽)</label>
-                                            <input
+                                            <input aria-label="Price (₽)"
                                                 type="number"
                                                 min="0"
                                                 value={customItemPrice}
@@ -753,7 +755,7 @@ const InventoryTab = () => {
 
                                     <div style={{ marginBottom: '10px' }}>
                                         <label style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--text-muted)', display: 'block', marginBottom: '2px' }}>Effect (optional)</label>
-                                        <input
+                                        <input aria-label="Effect (optional)"
                                             type="text"
                                             value={customItemEffect}
                                             onChange={(e) => setCustomItemEffect(e.target.value)}
@@ -776,7 +778,7 @@ const InventoryTab = () => {
                                         }}
                                         style={{
                                             padding: '6px 14px',
-                                            background: '#667eea',
+                                            background: '#5a67d8',
                                             color: 'white',
                                             border: 'none',
                                             borderRadius: '6px',
@@ -885,7 +887,7 @@ const InventoryTab = () => {
                                             {qty}×
                                         </div>
                                         {isEquipped && (
-                                            <span style={{ fontSize: '10px', fontWeight: 'bold', color: '#2e7d32' }}>✓ Equipped</span>
+                                            <span style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--tone-green-text)' }}>✓ Equipped</span>
                                         )}
                                     </button>
                                 );
@@ -1057,7 +1059,7 @@ const InventoryTab = () => {
                                             gap: '8px',
                                             alignItems: 'center'
                                         }}>
-                                            <select
+                                            <select aria-label="Pokémon to boost"
                                                 value={boostTargetId}
                                                 onChange={(e) => setBoostTargetId(e.target.value)}
                                                 style={{
@@ -1136,7 +1138,7 @@ const InventoryTab = () => {
                                             gap: '8px',
                                             alignItems: 'center'
                                         }}>
-                                            <select
+                                            <select aria-label="Pokémon to heal"
                                                 value={healTargetId}
                                                 onChange={(e) => setHealTargetId(e.target.value)}
                                                 style={{
@@ -1153,7 +1155,7 @@ const InventoryTab = () => {
                                                 <option value="">— Pick Pokémon —</option>
                                                 {party.map(p => {
                                                     const maxHP = calculatePokemonHP(p);
-                                                    const currentHP = maxHP - (p.currentDamage || 0);
+                                                    const currentHP = Math.max(0, maxHP - (p.currentDamage || 0));
                                                     return (
                                                         <option key={p.id} value={String(p.id)}>
                                                             {p.name || p.species} ({currentHP}/{maxHP} HP)

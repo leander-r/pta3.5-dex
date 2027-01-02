@@ -6,8 +6,10 @@
 // Custom/GM-granted features can still be added manually.
 
 import React, { useState, useMemo } from 'react';
-import { useModal, useTrainerContext, useGameData, useUI } from '../../contexts/index.js';
+import { useDetailModal, useHelp, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import EmptyState from '../common/EmptyState.jsx';
+import { getFeatureChanges35 } from '../../utils/classFeatures35.js';
 
 const STAT_LABELS = {
     atk: 'Attack', def: 'Defense', satk: 'Sp. Attack', sdef: 'Sp. Defense', spd: 'Speed'
@@ -19,10 +21,11 @@ const STAT_LABELS = {
  * Only custom (GM-granted) features require manual management.
  */
 const TrainerFeatures = () => {
-    const { showDetail, setShowCustomFeatureModal } = useModal();
-    const { trainer, setTrainer, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop } = useTrainerContext();
+    const { showDetail } = useDetailModal();
+    const { setShowCustomFeatureModal } = useModal();
+    const { trainer, setTrainer, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop, updateFeaturesToRules } = useTrainerContext();
     const { GAME_DATA } = useGameData();
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
     const [showUpcoming, setShowUpcoming] = useState(false);
     const [dropTarget, setDropTarget] = useState(null); // feature name selected to drop
@@ -32,9 +35,9 @@ const TrainerFeatures = () => {
         if (pendingFeatureDrop) { setCollapsed(false); setDropTarget(null); }
     }, [pendingFeatureDrop]);
 
-    const currentFeatures = trainer.features || [];
+    const currentFeatures = useMemo(() => trainer.features || [], [trainer.features]);
     const trainerClasses = trainer.classes || [];
-    const classLevels = trainer.classLevels || {};
+    const classLevels = useMemo(() => trainer.classLevels || {}, [trainer.classLevels]);
 
     const ownedFeatureNames = useMemo(() =>
         new Set(currentFeatures.map(f => typeof f === 'object' ? f.name : f)),
@@ -57,6 +60,11 @@ const TrainerFeatures = () => {
         });
         return results.sort((a, b) => a.name.localeCompare(b.name));
     }, [GAME_DATA.features, classLevels, ownedFeatureNames]);
+
+    const isOutdated = useMemo(() => {
+        const { lose, gain } = getFeatureChanges35(trainer, GAME_DATA.features);
+        return lose.length + gain.length > 0;
+    }, [trainer, GAME_DATA.features]);
 
     const handleRemoveCustomFeature = (featureName) => {
         setTrainer(prev => ({
@@ -85,7 +93,7 @@ const TrainerFeatures = () => {
                     {pendingFeatureDrop && (
                         <span
                             onClick={(e) => { e.stopPropagation(); setCollapsed(false); }}
-                            style={{ fontSize: '11px', fontWeight: 'bold', color: '#e65100', background: '#fff3e0', border: '2px solid #f57c00', borderRadius: '10px', padding: '1px 8px', cursor: 'pointer', animation: 'hp-roll-pulse 1.4s ease-in-out infinite' }}
+                            style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--tone-orange-text)', background: 'var(--tone-orange-bg)', border: '2px solid #f57c00', borderRadius: '10px', padding: '1px 8px', cursor: 'pointer', animation: 'hp-roll-pulse 1.4s ease-in-out infinite' }}
                             title="Feature drop available — click to expand"
                         >🔄 Drop available!</span>
                     )}
@@ -103,6 +111,13 @@ const TrainerFeatures = () => {
                 </span>
             </h3>
 
+            {isOutdated && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '12px', padding: '10px 12px', borderRadius: '8px', background: 'var(--tone-blue-bg)', color: 'var(--tone-blue-text)', fontSize: '13px' }}>
+                    <span style={{ flex: 1, minWidth: '180px' }}>This trainer still has PTA3 class features.</span>
+                    <button className="btn btn-secondary" onClick={updateFeaturesToRules}>Update to PTA3.5</button>
+                </div>
+            )}
+
             {!collapsed && <>
                 <p className="section-description" style={{ fontSize: '12px' }}>
                     Features are automatically granted and removed as your classes level up or down.
@@ -113,13 +128,13 @@ const TrainerFeatures = () => {
                 {pendingFeatureDrop && (
                     <div style={{
                         marginBottom: '14px', padding: '12px',
-                        background: 'linear-gradient(135deg, #fff3e0, #ffe0b2)',
+                        background: 'var(--tone-orange-bg)',
                         border: '2px solid #f57c00', borderRadius: '8px'
                     }}>
-                        <div style={{ fontWeight: '700', fontSize: '13px', color: '#e65100', marginBottom: '6px' }}>
+                        <div style={{ fontWeight: '700', fontSize: '13px', color: 'var(--tone-orange-text)', marginBottom: '6px' }}>
                             🔄 Feature Drop Available ({pendingFeatureDrop.dropsRemaining} remaining)
                         </div>
-                        <p style={{ fontSize: '12px', margin: '0 0 8px 0', color: '#5d4037' }}>
+                        <p style={{ fontSize: '12px', margin: '0 0 8px 0', color: 'var(--text-secondary)' }}>
                             You may drop one newly gained feature in exchange for +1 to a trainer stat.
                             Max 4 drops per career. This is optional — dismiss to keep all features.
                         </p>
@@ -166,7 +181,7 @@ const TrainerFeatures = () => {
                                                 disabled={atCap}
                                                 style={{
                                                     padding: '5px 10px', borderRadius: '6px', fontSize: '12px',
-                                                    background: atCap ? '#ddd' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                    background: atCap ? '#ddd' : 'var(--gradient-purple)',
                                                     color: atCap ? '#999' : 'white', border: 'none',
                                                     cursor: atCap ? 'not-allowed' : 'pointer', fontWeight: '600'
                                                 }}
@@ -189,11 +204,9 @@ const TrainerFeatures = () => {
 
                 {/* Current Features */}
                 {currentFeatures.length === 0 ? (
-                    <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontStyle: 'italic', padding: '10px 0' }}>
-                        {trainerClasses.length === 0
-                            ? 'Add a class above to unlock features.'
-                            : 'No features yet — level up to gain features.'}
-                    </p>
+                    <EmptyState compact icon="⭐" title="No features yet">
+                        {trainerClasses.length === 0 ? 'Add a class above to unlock features.' : 'Level up to gain features.'}
+                    </EmptyState>
                 ) : (
                     <div className="detail-tile-grid" style={{ marginBottom: '15px' }}>
                         {currentFeatures.map((feature, index) => {
@@ -209,7 +222,7 @@ const TrainerFeatures = () => {
                                     style={{
                                         borderTop: `3px solid ${accentColor}`,
                                         background: isClass
-                                            ? 'linear-gradient(135deg, #667eea, #764ba2)'
+                                            ? 'var(--gradient-purple)'
                                             : 'linear-gradient(135deg, var(--poke-orange, #f5a623), var(--poke-orange-dark, #e8941c))',
                                         color: 'white',
                                         cursor: featureData ? 'pointer' : 'default'
@@ -299,7 +312,7 @@ const TrainerFeatures = () => {
                                     style={{
                                         padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold',
                                         background: isClass
-                                            ? 'linear-gradient(135deg, #667eea, #764ba2)'
+                                            ? 'var(--gradient-purple)'
                                             : 'linear-gradient(135deg, var(--poke-orange, #f5a623), var(--poke-orange-dark, #e8941c))',
                                         color: 'white', cursor: featureData ? 'pointer' : 'default'
                                     }}

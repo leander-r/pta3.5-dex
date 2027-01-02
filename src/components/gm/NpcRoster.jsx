@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState, useMemo } from 'react';
-import { useGameData, useUI, useModal, useData } from '../../contexts/index.js';
+import { usePokedex, useConfirmModal, useHelp, useGameData, useData } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
@@ -11,6 +11,8 @@ import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import { HP_MILESTONE_LEVELS } from '../../data/constants.js';
 import { GYM_STAT_PASSIVES, GYM_ABILITY_PASSIVES, GYM_TRAINER_FEATURES, ELITE_STAT_PASSIVES, ELITE_ABILITY_PASSIVES, ELITE_TRAINER_FEATURES } from '../../data/gymPassives.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const STAT_KEYS = ['atk', 'def', 'satk', 'sdef', 'spd'];
 const STAT_LABELS = { atk: 'ATK', def: 'DEF', satk: 'SATK', sdef: 'SDEF', spd: 'SPD' };
@@ -168,6 +170,8 @@ const buildTeamPokemon = (speciesData) => ({
     nature: 'Hardy',
     ability: speciesData.abilities?.basic?.[0] || speciesData.ability || '',
     baseStats: { ...(speciesData.baseStats || { hp: 30, atk: 5, def: 5, satk: 5, sdef: 5, spd: 5 }) },
+    monsterDie: speciesData.monsterDie || null,
+    accuracyMods: speciesData.accuracyMods || null,
     moves: (speciesData.levelUpMoves || speciesData.moves || []).slice(0, 6).map(m => ({ ...m })),
     pokemonSkills: Array.isArray(speciesData.skills)
         ? speciesData.skills.filter(Boolean).map(name => ({ name }))
@@ -227,7 +231,8 @@ const TeamPokemonRow = ({ poke, onDamage, onHeal, onRemove, onAddPassive, onRemo
 };
 
 const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
-    const { GAME_DATA, pokedex, customSpecies } = useGameData();
+    const { GAME_DATA } = useGameData();
+    const { pokedex, customSpecies } = usePokedex();
     const [pickingSpecies, setPickingSpecies] = useState(false);
     const [pickingFeature, setPickingFeature] = useState(false);
     const trainerFeatures = npc.trainerFeatures || [];
@@ -304,7 +309,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                         aria-label="NPC Level"
                         value={level}
                         onChange={(e) => {
-                            const newLevel = Math.max(0, Math.min(15, parseInt(e.target.value) || 0));
+                            const newLevel = clampInput(e.target.value, 0, 15, 'NPC level');
                             // Trim any HP rolls that no longer correspond to a milestone at the new level.
                             const trimmedRolls = hpRolls.slice(0, npcMilestonesAtLevel(newLevel));
                             onUpdate({ level: newLevel, hpRolls: trimmedRolls });
@@ -336,7 +341,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                 {STAT_KEYS.map(k => (
                     <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '6px', borderRadius: '6px', background: 'var(--bg-section)' }}>
                         <span style={{ fontSize: '10px', fontWeight: 'bold', color: 'var(--text-muted)' }}>{STAT_LABELS[k]}</span>
-                        <input
+                        <input aria-label={`${STAT_LABELS[k]} stat`}
                             type="number" min={1} max={10}
                             value={npc.stats?.[k] ?? 1}
                             onChange={(e) => setStat(k, parseInt(e.target.value) || 1)}
@@ -408,7 +413,7 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
                     <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>Team ({npc.team?.length || 0})</span>
                     <button
                         onClick={() => setPickingSpecies(v => !v)}
-                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}
+                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: 'var(--gradient-purple)', color: 'white', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold' }}
                     >
                         ＋ Add Pokémon
                     </button>
@@ -456,8 +461,8 @@ const NpcCard = ({ npc, onUpdate, onDelete, onDuplicate }) => {
 
 const NpcRoster = () => {
     const { npcs, setNpcs } = useData();
-    const { showHelp } = useUI();
-    const { showConfirm } = useModal();
+    const { showHelp } = useHelp();
+    const { showConfirm } = useConfirmModal();
     const [search, setSearch] = useState('');
 
     const filteredNpcs = useMemo(() => {
@@ -540,13 +545,9 @@ const NpcRoster = () => {
                 </div>
 
                 {npcs.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--input-bg)', borderRadius: '8px' }}>
-                        No saved NPCs yet.
-                    </div>
+                    <EmptyState compact icon="🧑" title="No saved NPCs yet" />
                 ) : filteredNpcs.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', background: 'var(--input-bg)', borderRadius: '8px' }}>
-                        No NPCs match "{search}".
-                    </div>
+                    <EmptyState compact icon="🔍" title={`No NPCs match "${search}"`} />
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                         {filteredNpcs.map(npc => (

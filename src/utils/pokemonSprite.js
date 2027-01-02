@@ -7,6 +7,8 @@
 // regardless of whether PTA's internal Pokédex IDs match the national
 // Pokédex numbers.
 
+import { displayAvatar } from './avatarUtils.js';
+
 export const speciesSlug = (species) =>
     (species || '')
         .normalize('NFD')
@@ -24,6 +26,24 @@ export const speciesSlug = (species) =>
 // Required because the same suffix can map to different regional forms depending on species
 // (e.g. "(Iron-rich)" = Alolan for Geodude, Hisuian for Sliggoo, Galarian for Stunfisk).
 const PTA3_SPECIES_SLUG_OVERRIDES = {
+    // ── Names new in the 3.5 Pokédex ("(Legend)" = Hisuian starters) ──────────
+    'decidueye (legend)':           'decidueye-hisui',
+    'typhlosion (legend)':          'typhlosion-hisui',
+    'samurott (legend)':            'samurott-hisui',
+    'rotom (tech possession)':      'rotom',
+    'oricorio (baile)':             'oricorio',
+    'oricorio (pom-pom)':           'oricorio-pompom',
+    "oricorio (pa'u)":              'oricorio-pau',
+    'oricorio (sensu)':             'oricorio-sensu',
+    'eiscue (no ice)':              'eiscue-noice',
+    'minior (core revealed)':       'minior',
+    'pumpkaboo (medium)':           'pumpkaboo',
+    'pumpkaboo (large)':            'pumpkaboo-large',
+    'gourgeist (medium)':           'gourgeist',
+    'gourgeist (large)':            'gourgeist-large',
+    'indeedee (female)':            'indeedee-f',
+    'basculegion (female)':         'basculegion-f',
+    'oinkologne (female)':          'oinkologne-f',
     // ── Alolan forms ──────────────────────────────────────────────────────────
     'raichu (island)':              'raichu-alola',
     'rattata (island)':             'rattata-alola',
@@ -211,6 +231,14 @@ export const getGigantamaxSprite = (pokemon) => {
     return `https://play.pokemonshowdown.com/sprites/gen5/${base}-gmax.png`;
 };
 
+// The gold look of a shiny Pokémon, shared by every screen that shows one
+export const SHINY_RING = '0 0 0 2px #ffd54a, 0 0 10px 3px rgba(255, 213, 74, 0.7)';
+export const SHINY_FILTER = 'drop-shadow(0 0 5px #ffd54a) drop-shadow(0 0 2px #fff59d)';
+export const shinySparkleStyle = (offset = '-4px', fontSize = '13px') => ({
+    position: 'absolute', top: offset, right: offset, fontSize,
+    filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))', pointerEvents: 'none'
+});
+
 // Returns the effective display image: custom upload first, then auto sprite.
 export const getPokemonDisplayImage = (pokemon) =>
-    pokemon?.avatar || getPokemonSprite(pokemon) || null;
+    displayAvatar(pokemon?.avatar) || getPokemonSprite(pokemon) || null;

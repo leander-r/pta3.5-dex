@@ -9,9 +9,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal, useGameData } from '../../contexts/index.js';
+import { useConfirmModal, useModal, useGameData } from '../../contexts/index.js';
 import { GAME_DATA } from '../../data/configs.js';
 import toast from '../../utils/toast.js';
+import { clampInput } from '../../utils/clampInput.js';
 
 const LIFESTYLE_OPTIONS = ['Difficult', 'Modest', 'Comfortable', 'Wealthy', 'Special'];
 
@@ -30,7 +31,8 @@ const DEFAULT_ORIGIN = {
 };
 
 const CustomOriginModal = () => {
-    const { showCustomOriginModal, setShowCustomOriginModal, editingCustomOriginId, setEditingCustomOriginId, showConfirm } = useModal();
+    const { showCustomOriginModal, setShowCustomOriginModal, editingCustomOriginId, setEditingCustomOriginId } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { customOrigins, setCustomOrigins } = useGameData();
 
     const [origin, setOrigin] = useState({ ...DEFAULT_ORIGIN });
@@ -168,7 +170,7 @@ const CustomOriginModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -178,13 +180,14 @@ const CustomOriginModal = () => {
                 >
                     <h3
                         id="custom-origin-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         <span style={{ fontSize: '22px' }}>📜</span>
                         {editingIndex !== null ? 'Edit Custom Origin' : 'Create Custom Origin'}
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -202,7 +205,7 @@ const CustomOriginModal = () => {
 
                     <div className="form-group">
                         <label>Origin Name *</label>
-                        <input
+                        <input aria-label="Origin Name"
                             type="text"
                             value={origin.name}
                             onChange={(e) => setOrigin(prev => ({ ...prev, name: e.target.value }))}
@@ -225,7 +228,7 @@ const CustomOriginModal = () => {
                                         style={{
                                             padding: '4px 10px', borderRadius: '14px', fontSize: '11px',
                                             border: `1px solid ${selected ? '#667eea' : 'var(--border-medium)'}`,
-                                            background: selected ? '#667eea' : 'var(--bg-primary)',
+                                            background: selected ? '#5a67d8' : 'var(--bg-primary)',
                                             color: selected ? 'white' : 'var(--text-primary)',
                                             cursor: 'pointer'
                                         }}
@@ -244,12 +247,15 @@ const CustomOriginModal = () => {
                                     Let the player choose only some of these
                                 </label>
                                 {origin.chooseMode && (
-                                    <input
+                                    <input aria-label="Number of skills to choose"
                                         type="number"
                                         min="1"
                                         max={origin.skillPool.length}
                                         value={origin.chooseN}
-                                        onChange={(e) => setOrigin(prev => ({ ...prev, chooseN: Math.max(1, Math.min(origin.skillPool.length, parseInt(e.target.value, 10) || 1)) }))}
+                                        onChange={(e) => {
+                                            const chooseN = clampInput(e.target.value, 1, origin.skillPool.length, 'Number of skills');
+                                            setOrigin(prev => ({ ...prev, chooseN }));
+                                        }}
                                         style={{ width: '50px', padding: '4px', borderRadius: '4px', border: '1px solid var(--border-medium)', textAlign: 'center' }}
                                     />
                                 )}
@@ -260,7 +266,7 @@ const CustomOriginModal = () => {
 
                     <div className="form-group">
                         <label>Feature Name</label>
-                        <input
+                        <input aria-label="Feature Name"
                             type="text"
                             value={origin.featureName}
                             onChange={(e) => setOrigin(prev => ({ ...prev, featureName: e.target.value }))}
@@ -269,7 +275,7 @@ const CustomOriginModal = () => {
                     </div>
                     <div className="form-group">
                         <label>Feature Effect</label>
-                        <textarea
+                        <textarea aria-label="Feature Effect"
                             value={origin.featureEffect}
                             onChange={(e) => setOrigin(prev => ({ ...prev, featureEffect: e.target.value }))}
                             placeholder="Describe what the feature does..."
@@ -281,7 +287,7 @@ const CustomOriginModal = () => {
                     <div className="grid-responsive-2 gap-sm">
                         <div className="form-group">
                             <label>Lifestyle</label>
-                            <select
+                            <select aria-label="Lifestyle"
                                 value={origin.lifestyle}
                                 onChange={(e) => setOrigin(prev => ({ ...prev, lifestyle: e.target.value }))}
                             >
@@ -290,7 +296,7 @@ const CustomOriginModal = () => {
                         </div>
                         <div className="form-group">
                             <label>Savings</label>
-                            <input
+                            <input aria-label="Savings"
                                 type="text"
                                 value={origin.savings}
                                 onChange={(e) => setOrigin(prev => ({ ...prev, savings: e.target.value }))}
@@ -301,7 +307,7 @@ const CustomOriginModal = () => {
 
                     <div className="form-group">
                         <label>Starting Equipment</label>
-                        <input
+                        <input aria-label="Starting Equipment"
                             type="text"
                             value={origin.startingEquipment}
                             onChange={(e) => setOrigin(prev => ({ ...prev, startingEquipment: e.target.value }))}
@@ -310,7 +316,7 @@ const CustomOriginModal = () => {
                     </div>
                     <div className="form-group">
                         <label>Starting Pokémon</label>
-                        <input
+                        <input aria-label="Starting Pokémon"
                             type="text"
                             value={origin.startingPokemon}
                             onChange={(e) => setOrigin(prev => ({ ...prev, startingPokemon: e.target.value }))}
@@ -319,7 +325,7 @@ const CustomOriginModal = () => {
                     </div>
                     <div className="form-group">
                         <label>Note (optional)</label>
-                        <input
+                        <input aria-label="Note (optional)"
                             type="text"
                             value={origin.note}
                             onChange={(e) => setOrigin(prev => ({ ...prev, note: e.target.value }))}

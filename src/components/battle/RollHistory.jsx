@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getTypeColor } from '../../utils/typeUtils.js';
-import { useModal } from '../../contexts/index.js';
-import toast from '../../utils/toast.js';
+import { copyToClipboard } from '../../utils/exportUtils.js';
+import { useConfirmModal } from '../../contexts/index.js';
 
 const RollHistory = ({ rollHistory, setRollHistory }) => {
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const [showExportOptions, setShowExportOptions] = useState(false);
     const exportDropdownRef = useRef(null);
 
@@ -21,6 +21,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                     const crit = roll.isCrit ? ' (CRIT!)' : '';
                     const acTarget = roll.moveAC != null ? `vs ${roll.moveAC}` : '(no target set)';
                     lines.push(`  Accuracy: ${roll.modifiedAccRoll ?? roll.accRoll ?? '?'} ${acTarget} → ${hit}${crit}`);
+                    if (roll.chipDamage) lines.push(`  Lethal chip damage: ${roll.chipDie} = ${roll.chipDamage}`);
                     if (roll.isHit && roll.dice) {
                         const db = roll.diceBonus ?? 0;
                         const notation = db ? `${roll.dice}+${db}` : roll.dice;
@@ -31,7 +32,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         lines.push(`  Damage: ${notation}: ${parts.join(' + ')} = ${roll.total ?? 0}`);
                     }
                 } else {
-                    lines.push(`  Status move — ${roll.isHit ? 'HIT' : 'MISS'}`);
+                    lines.push(roll.category === 'Style' ? '  Style used' : `  Status move — ${roll.isHit ? 'HIT' : 'MISS'}`);
                 }
             } else if (roll.type === 'trainer_skill') {
                 lines.push(`[${hhmm}] ${roll.actorName || 'Trainer'}${roll.actorKind === 'npc' ? ' (NPC)' : ''} rolled ${roll.skill || 'Skill'} → ${roll.total ?? '?'} ([${(roll.rolls || []).join(', ')}])`);
@@ -52,12 +53,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
     };
 
     const handleCopyLog = async () => {
-        try {
-            await navigator.clipboard.writeText(formatRollLog());
-            toast.success('Battle log copied to clipboard!');
-        } catch {
-            toast.error('Could not copy to clipboard.');
-        }
+        await copyToClipboard(formatRollLog(), 'Battle log copied to clipboard!');
         setShowExportOptions(false);
     };
 
@@ -91,7 +87,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         <div ref={exportDropdownRef} style={{ position: 'relative' }}>
                             <button
                                 onClick={() => setShowExportOptions(v => !v)}
-                                style={{ padding: '4px 8px', background: '#667eea', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
+                                style={{ padding: '4px 8px', background: '#5a67d8', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px' }}
                             >
                                 Export Log
                             </button>
@@ -134,8 +130,8 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                 ) : (
                     rollHistory.map((roll, idx) => (
                         <div
-                            key={idx}
-                            className={`roll-history-item ${roll.isCrit ? 'crit' : ''}`}
+                            key={roll.timestamp ?? idx}
+                            className={`roll-history-item ${roll.isCrit ? 'crit' : ''} ${Date.now() - roll.timestamp < 1000 ? 'roll-flash' : ''}`}
                             style={{
                                 padding: '10px', marginBottom: '8px', borderRadius: '6px',
                                 borderLeft: `4px solid ${
@@ -149,7 +145,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                         >
                             {roll.actorKind === 'npc' && roll.actorName && (
                                 <div style={{ marginBottom: '4px' }}>
-                                    <span style={{ padding: '1px 7px', borderRadius: '8px', background: '#e6510022', color: '#e65100', fontSize: '10px', fontWeight: 'bold' }}>
+                                    <span style={{ padding: '1px 7px', borderRadius: '8px', background: '#e6510022', color: 'var(--tone-orange-text)', fontSize: '10px', fontWeight: 'bold' }}>
                                         🎭 {roll.actorName}
                                     </span>
                                 </div>
@@ -158,12 +154,12 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                 <>
                                     <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
                                         {roll.pokemon} - {roll.move}
-                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: '#c62828' }}>CRITICAL!</span>}
-                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: '#f44336', fontWeight: 'bold' }}>MISS!</span>}
+                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: 'var(--crit-text)', fontWeight: 'bold' }}>CRITICAL!</span>}
+                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: 'var(--danger-text)', fontWeight: 'bold' }}>MISS!</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>AC Roll: </span>
-                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? '#ff6f00' : (roll.isHit ? '#2e7d32' : '#c62828') }}>
+                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? 'var(--crit-text)' : (roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)') }}>
                                             {roll.accRoll}
                                             {roll.accModifier !== 0 && (
                                                 <span className="text-muted">{roll.accModifier > 0 ? '+' : ''}{roll.accModifier}={roll.modifiedAccRoll}</span>
@@ -172,13 +168,13 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                         <span style={{ color: 'var(--text-secondary)' }}>
                                             {roll.moveAC != null ? ` vs ${roll.moveAC}` : ' (no target set)'}
                                         </span>
-                                        {roll.acWasOverridden && <span style={{ color: '#667eea', marginLeft: '4px' }}>(DM)</span>}
-                                        {roll.isCrit && <span style={{ color: '#ff6f00', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.acWasOverridden && <span style={{ color: 'var(--purple-text)', marginLeft: '4px' }}>(DM)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural {roll.accRoll}!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isStatus ? (
-                                            <span style={{ color: roll.isHit ? '#2e7d32' : '#c62828' }}>
-                                                Status Move - {roll.isHit ? 'Effect applies!' : 'No effect'}
+                                            <span style={{ color: roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)' }}>
+                                                {roll.category === 'Style' ? 'Style used' : `Status Move - ${roll.isHit ? 'Effect applies!' : 'No effect'}`}
                                             </span>
                                         ) : roll.isHit ? (
                                             <>
@@ -186,7 +182,7 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                                 <span> damage | [{roll.rolls?.join(', ')}] = {roll.diceTotal}{(roll.diceBonus ?? 0) > 0 ? ` + ${roll.diceBonus} (base)` : ''}{roll.statBonus > 0 ? ` + ${roll.statBonus} (stat)` : ''}{roll.stabBonus > 0 ? ` + ${roll.stabBonus} (STAB)` : ''}</span>
                                             </>
                                         ) : (
-                                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Attack missed - no damage</span>
+                                            <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{roll.chipDamage ? `Missed - ${roll.chipDamage} Lethal chip damage (${roll.chipDie})` : 'Attack missed - no damage'}</span>
                                         )}
                                     </div>
                                 </>
@@ -197,19 +193,19 @@ const RollHistory = ({ rollHistory, setRollHistory }) => {
                                         {roll.moveName || 'Attack'}
                                         <span style={{ fontWeight: 'normal', color: 'var(--text-muted)', marginLeft: '6px' }}>({roll.moveType || 'Normal'})</span>
                                         {roll.weaponName && <span style={{ fontWeight: 'normal', color: 'var(--text-muted)', marginLeft: '6px' }}>· {roll.weaponName}</span>}
-                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: '#c62828' }}>CRITICAL!</span>}
-                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: '#f44336', fontWeight: 'bold' }}>MISS!</span>}
+                                        {roll.isCrit && <span style={{ marginLeft: '8px', color: 'var(--crit-text)', fontWeight: 'bold' }}>CRITICAL!</span>}
+                                        {!roll.isHit && <span style={{ marginLeft: '8px', color: 'var(--danger-text)', fontWeight: 'bold' }}>MISS!</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', padding: '4px 8px', background: roll.isHit ? (roll.isCrit ? 'var(--roll-crit-bg)' : 'var(--roll-hit-bg)') : 'var(--roll-miss-bg)', borderRadius: '4px', marginBottom: '4px', display: 'inline-block' }}>
                                         <span style={{ fontWeight: 'bold' }}>Acc Roll: </span>
-                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? '#ff6f00' : (roll.isHit ? '#2e7d32' : '#c62828') }}>
+                                        <span style={{ fontWeight: 'bold', color: roll.isCrit ? 'var(--crit-text)' : (roll.isHit ? 'var(--tone-green-text)' : 'var(--tone-red-text)') }}>
                                             {roll.accRoll}
                                             {roll.accModifier !== 0 && <span className="text-muted">{roll.accModifier > 0 ? '+' : ''}{roll.accModifier}={roll.modifiedAccRoll}</span>}
                                         </span>
                                         <span style={{ color: 'var(--text-secondary)' }}>
                                             {roll.moveAC != null ? ` vs DEF ${roll.moveAC}` : ' (no target set)'}
                                         </span>
-                                        {roll.isCrit && <span style={{ color: '#ff6f00', marginLeft: '4px' }}>(Natural 20!)</span>}
+                                        {roll.isCrit && <span style={{ color: 'var(--crit-text)', marginLeft: '4px' }}>(Natural {roll.accRoll}!)</span>}
                                     </div>
                                     <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                                         {roll.isHit ? (

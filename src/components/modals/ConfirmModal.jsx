@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal } from '../../contexts/index.js';
+import { useConfirmModal } from '../../contexts/index.js';
 
 const DEFAULT_STATE = {
     show: false,
@@ -20,7 +20,7 @@ const DEFAULT_STATE = {
 };
 
 const ConfirmModal = () => {
-    const { confirmModal, setConfirmModal } = useModal();
+    const { confirmModal, setConfirmModal } = useConfirmModal();
     const [inputValue, setInputValue] = useState('');
 
     // Reset input when modal opens
@@ -30,7 +30,11 @@ const ConfirmModal = () => {
         }
     }, [confirmModal.show, confirmModal.inputConfig]);
 
-    const handleClose = () => {
+    // Dismissing (×, backdrop, Escape) never runs onCancel: some dialogs use the Cancel
+    // button for a second real action such as "Replace All", which must be clicked on purpose.
+    const handleDismiss = () => setConfirmModal({ ...DEFAULT_STATE });
+
+    const handleCancel = () => {
         const { onCancel } = confirmModal;
         setConfirmModal({ ...DEFAULT_STATE });
         if (onCancel) onCancel();
@@ -43,7 +47,7 @@ const ConfirmModal = () => {
         if (onConfirm) onConfirm(value);
     };
 
-    const { modalRef } = useModalKeyboard(confirmModal.show, handleClose);
+    const { modalRef } = useModalKeyboard(confirmModal.show, handleDismiss);
 
     if (!confirmModal.show) return null;
 
@@ -51,10 +55,10 @@ const ConfirmModal = () => {
 
     const headerBg = danger
         ? 'linear-gradient(135deg, #e74c3c, #c0392b)'
-        : 'linear-gradient(135deg, #667eea, #764ba2)';
+        : 'var(--gradient-purple)';
 
     return (
-        <div className="modal-overlay" onClick={handleClose} role="presentation">
+        <div className="modal-overlay" onClick={handleDismiss} role="presentation">
             <div
                 ref={modalRef}
                 className="modal"
@@ -78,6 +82,7 @@ const ConfirmModal = () => {
                     <h3
                         id="confirm-modal-title"
                         style={{
+                            color: 'white',
                             margin: 0,
                             fontSize: '18px',
                             fontWeight: '800',
@@ -87,7 +92,8 @@ const ConfirmModal = () => {
                         {title}
                     </h3>
                     <button
-                        onClick={handleClose}
+                        onClick={handleDismiss}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{
@@ -105,14 +111,6 @@ const ConfirmModal = () => {
                             transition: 'all 0.2s ease',
                             fontWeight: 'bold',
                             flexShrink: 0
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.35)';
-                            e.currentTarget.style.transform = 'rotate(90deg)';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.2)';
-                            e.currentTarget.style.transform = 'rotate(0deg)';
                         }}
                     >
                         ×
@@ -155,7 +153,7 @@ const ConfirmModal = () => {
                     padding: '16px 25px 25px 25px'
                 }}>
                     <button
-                        onClick={handleClose}
+                        onClick={handleCancel}
                         style={{
                             padding: '10px 20px',
                             border: '1px solid var(--border-color, #ddd)',
@@ -175,7 +173,7 @@ const ConfirmModal = () => {
                             padding: '10px 20px',
                             border: 'none',
                             borderRadius: '6px',
-                            background: danger ? '#e74c3c' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                            background: danger ? '#e74c3c' : 'var(--gradient-purple)',
                             color: 'white',
                             cursor: (inputConfig && !inputValue.trim()) ? 'not-allowed' : 'pointer',
                             fontSize: '14px',

@@ -4,7 +4,7 @@
 // Manages trainer state and actions
 
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
-import { GAME_DATA } from '../data/configs.js';
+import { useConfirmModal } from './ConfirmModalContext.jsx';
 import { useGameData } from './GameDataContext.jsx';
 import {
     DEFAULT_TRAINER,
@@ -22,7 +22,7 @@ import {
 import { getPointBuyCost, calcModifier } from '../utils/dataUtils.js';
 import toast from '../utils/toast.js';
 import { useUI } from './UIContext.jsx';
-import { useModal } from './ModalContext.jsx';
+import { getFeatureLevel, getFeatureChanges35, applyFeatureChanges35 } from '../utils/classFeatures35.js';
 
 // Returns { creationDelta, levelDelta } (negative = spend, positive = refund).
 // Returns null when the move is impossible (not enough points).
@@ -91,9 +91,12 @@ export const useTrainerContext = () => {
     return context;
 };
 
+// One shared array, so a trainer without a list doesn't look changed on every render
+const EMPTY_LIST = [];
+
 export const TrainerProvider = ({ children }) => {
     const { showLevelUpNotification } = useUI();
-    const { showConfirm } = useModal();
+    const { showConfirm } = useConfirmModal();
     const { GAME_DATA: liveGameData } = useGameData();
 
     // Multi-Trainer Management (owned here; DataProvider populates after loading saved data)
@@ -123,9 +126,9 @@ export const TrainerProvider = ({ children }) => {
     }, [activeTrainerId, setTrainers]);
 
     // Get pokemon for current trainer
-    const party = trainer.party || [];
-    const reserve = trainer.reserve || [];
-    const pokemon = [...party, ...reserve];
+    const party = trainer.party || EMPTY_LIST;
+    const reserve = trainer.reserve || EMPTY_LIST;
+    const pokemon = useMemo(() => [...party, ...reserve], [party, reserve]);
 
     // Helper to update party pokemon
     const setParty = useCallback((updater) => {
@@ -256,7 +259,7 @@ export const TrainerProvider = ({ children }) => {
     // Update trainer stat
     const updateTrainerStat = useCallback((stat, value) => {
         const newValue = parseInt(value) || BASE_STAT_VALUE;
-        const oldValue = trainer.stats[stat] || BASE_STAT_VALUE;
+        const oldValue = trainer.stats?.[stat] || BASE_STAT_VALUE;
 
         if (newValue < BASE_STAT_VALUE || newValue === oldValue) return;
 
@@ -470,7 +473,7 @@ export const TrainerProvider = ({ children }) => {
         // Pop the stat snapshot saved when this level was reached and restore from it
         const statHistory = [...(trainer.statHistory || [])];
         const snapshot = statHistory.pop() || null;
-        const restoredStats = snapshot ? snapshot.stats : trainer.stats;
+        const restoredStats = (snapshot ? snapshot.stats : trainer.stats) || { ...DEFAULT_TRAINER.stats };
         const restoredLevelStatPoints = snapshot
             ? snapshot.levelStatPoints
             : Math.max(0, (trainer.levelStatPoints || 0) + (wasMilestone ? 2 : 0));
@@ -482,8 +485,7 @@ export const TrainerProvider = ({ children }) => {
         Object.entries(trainer.classLevels || {}).forEach(([cls, clvl]) => {
             Object.entries(allFeatures).forEach(([name, data]) => {
                 if (data.category !== cls) return;
-                const m = (data.prerequisites || '').match(/^Level (\d+)$/i);
-                if (m && parseInt(m[1]) === clvl) featuresToRemove.add(name);
+                if ((getFeatureLevel(data) ?? data.formerLevel) === clvl) featuresToRemove.add(name);
             });
         });
 
@@ -513,6 +515,8 @@ export const TrainerProvider = ({ children }) => {
                 '• All classes removed\n' +
                 '• All features removed\n' +
                 '• All skills removed\n' +
+                `• Honors reset to 0 (you have ${trainer.honors || 0})\n` +
+                '• Extra HP from milestone rolls removed\n' +
                 `• ${DEFAULT_TRAINER.statPoints} creation stat points restored\n` +
                 `• Feature drops used (${trainer.featureDropsUsed || 0}/${MAX_FEATURE_DROPS}) carry over — they're a per-career limit, not reset by a respec\n` +
                 '✓ Your Pokémon and notes will be KEPT!\n\n' +
@@ -542,6 +546,7 @@ export const TrainerProvider = ({ children }) => {
                             primaryBaseClass: '',
                             secondaryBaseClasses: [],
                             features: [],
+                            droppedFeatures: [],
                             skills: {},
                             classSkills: {},
                             edges: prev.edges || []
@@ -551,7 +556,26 @@ export const TrainerProvider = ({ children }) => {
                 });
             }
         });
-    }, [setTrainer, showConfirm]);
+    }, [setTrainer, showConfirm, trainer.honors, trainer.featureDropsUsed]);
+
+    // Replace PTA3 class features with the ones the 3.5 Handbook gives at the same class levels
+    const updateFeaturesToRules = useCallback(() => {
+        const allFeatures = liveGameData?.features || {};
+        const { lose, gain } = getFeatureChanges35(trainer, allFeatures);
+        if (lose.length + gain.length === 0) return;
+        showConfirm({
+            title: 'Update Class Features to PTA3.5',
+            message: `The 3.5 Handbook changes these features for ${trainer.name || 'this trainer'}:\n\n`
+                + (lose.length ? `Removed: ${lose.join(', ')}\n\n` : '')
+                + (gain.length ? `Added: ${gain.join(', ')}\n\n` : '')
+                + 'Everything else, including custom features and features you dropped for a stat, stays as it is.',
+            confirmLabel: 'Update',
+            onConfirm: () => {
+                setTrainer(prev => ({ ...prev, features: applyFeatureChanges35(prev, allFeatures) }));
+                toast.success('Class features updated to PTA3.5.');
+            }
+        });
+    }, [trainer, setTrainer, showConfirm, liveGameData]);
 
     // Move pokemon to party
     const moveToParty = useCallback((pokemonId) => {
@@ -618,7 +642,7 @@ export const TrainerProvider = ({ children }) => {
         const setList = isParty ? setParty : setReserve;
         setList(prev => {
             const sorted = [...prev].sort((a, b) => {
-                let cmp = 0;
+                let cmp;
                 switch (sortBy) {
                     case 'species':
                         cmp = (a.species || '').localeCompare(b.species || '');
@@ -640,7 +664,7 @@ export const TrainerProvider = ({ children }) => {
     const dropFeatureForStat = useCallback((featureName, stat) => {
         if (!pendingFeatureDrop) return;
         if ((trainer.featureDropsUsed || 0) >= MAX_FEATURE_DROPS) return;
-        const currentVal = trainer.stats[stat] || 1;
+        const currentVal = trainer.stats?.[stat] || 1;
         if (currentVal >= 10) {
             toast.warning('That stat is already at 10!');
             return;
@@ -649,7 +673,8 @@ export const TrainerProvider = ({ children }) => {
             ...prev,
             features: (prev.features || []).filter(f => (typeof f === 'object' ? f.name : f) !== featureName),
             stats: { ...prev.stats, [stat]: (prev.stats[stat] || 1) + 1 },
-            featureDropsUsed: (prev.featureDropsUsed || 0) + 1
+            featureDropsUsed: (prev.featureDropsUsed || 0) + 1,
+            droppedFeatures: [...(prev.droppedFeatures || []), featureName]
         }));
         const remainingFeatures = pendingFeatureDrop.features.filter(f => f !== featureName);
         const newDropsRemaining = pendingFeatureDrop.dropsRemaining - 1;
@@ -720,7 +745,7 @@ export const TrainerProvider = ({ children }) => {
         toast.success(lines.join(' | '));
     }, [trainer, setTrainer]);
 
-    const value = {
+    const value = useMemo(() => ({
         // Trainer State
         trainers,
         setTrainers,
@@ -753,6 +778,7 @@ export const TrainerProvider = ({ children }) => {
         levelDownTrainer,
         awardHonors,
         respecTrainer,
+        updateFeaturesToRules,
         rollMilestoneHP,
         pendingFeatureDrop,
         dropFeatureForStat,
@@ -774,7 +800,15 @@ export const TrainerProvider = ({ children }) => {
 
         // Rest & Recovery
         restAndRecover
-    };
+    }), [
+        trainers, setTrainers, activeTrainerId, setActiveTrainerId, trainer, setTrainer, party,
+        reserve, pokemon, setParty, setReserve, addNewTrainer, deleteTrainer, duplicateTrainer,
+        archiveTrainer, unarchiveTrainer, calculateModifier, calculateMaxHP, updateTrainerStat,
+        undoStatAllocation, lastStatSnapshot, levelUpTrainer, levelDownTrainer, awardHonors,
+        respecTrainer, updateFeaturesToRules, rollMilestoneHP, pendingFeatureDrop, dropFeatureForStat, dismissFeatureDrop,
+        moveToParty, moveToReserve, movePokemonUp, movePokemonDown, sortPokemonList, reorderPokemon,
+        equipItem, unequipItem, markBonusUsed, resetDailyBonus, restAndRecover
+    ]);
 
     return (
         <TrainerContext.Provider value={value}>

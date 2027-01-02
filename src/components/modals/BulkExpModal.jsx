@@ -6,8 +6,7 @@
 
 import React, { useState } from 'react';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
-import { useModal } from '../../contexts/index.js';
-import { useTrainerContext } from '../../contexts/TrainerContext.jsx';
+import { useModal, useTrainerContext } from '../../contexts/index.js';
 import { HONOR_THRESHOLDS, MAX_TRAINER_LEVEL } from '../../data/constants.js';
 
 const BulkHonorsModal = () => {
@@ -56,7 +55,7 @@ const BulkHonorsModal = () => {
                 <div
                     className="modal-header"
                     style={{
-                        background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                        background: 'var(--gradient-purple)',
                         color: 'white',
                         margin: '-25px -25px 20px -25px',
                         padding: '18px 20px',
@@ -66,32 +65,31 @@ const BulkHonorsModal = () => {
                 >
                     <h3
                         id="bulk-honors-modal-title"
-                        style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
+                        style={{ color: 'white', display: 'flex', alignItems: 'center', gap: '12px', margin: 0, fontSize: '18px', fontWeight: '800', textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
                     >
                         Award Honors
                     </h3>
                     <button
                         onClick={handleClose}
+                        className="modal-close-btn"
                         aria-label="Close modal"
                         title="Close"
                         style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid rgba(255,255,255,0.3)', fontSize: '18px', cursor: 'pointer', color: 'white', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s ease', fontWeight: 'bold' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.35)'; e.currentTarget.style.transform = 'rotate(90deg)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.2)'; e.currentTarget.style.transform = 'rotate(0deg)'; }}
                     >
                         ×
                     </button>
                 </div>
 
-                <div className="modal-content" style={{ padding: '20px' }}>
+                <div className="modal-content modal-body" style={{ padding: '20px' }}>
                     {/* Current Status */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px' }}>
                         <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Current Level</div>
-                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--color-purple)' }}>{currentLevel}</div>
+                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--purple-text)' }}>{currentLevel}</div>
                         </div>
                         <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', textAlign: 'center' }}>
                             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>Current Honors</div>
-                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--color-purple)' }}>{currentHonors}</div>
+                            <div style={{ fontSize: '28px', fontWeight: 'bold', color: 'var(--purple-text)' }}>{currentHonors}</div>
                         </div>
                     </div>
 
@@ -104,7 +102,7 @@ const BulkHonorsModal = () => {
                         </div>
                     )}
                     {currentLevel >= MAX_TRAINER_LEVEL && (
-                        <div style={{ marginBottom: '16px', fontSize: '13px', color: '#4caf50', textAlign: 'center', fontWeight: '600' }}>
+                        <div style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--success-text)', textAlign: 'center', fontWeight: '600' }}>
                             Maximum level reached!
                         </div>
                     )}
@@ -114,7 +112,7 @@ const BulkHonorsModal = () => {
                         <label style={{ display: 'block', marginBottom: '6px', fontWeight: '600', fontSize: '13px' }}>
                             Honors to Award
                         </label>
-                        <input
+                        <input aria-label="Honors to Award"
                             type="number"
                             value={honorAmount}
                             onChange={(e) => setHonorAmount(Math.max(1, parseInt(e.target.value) || 1))}
@@ -141,7 +139,7 @@ const BulkHonorsModal = () => {
                     {/* Result from last award */}
                     {lastResult && (
                         <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', border: '1px solid #a5d6a7' }}>
-                            <div style={{ fontWeight: '600', color: '#2e7d32', marginBottom: '6px' }}>Honors Awarded!</div>
+                            <div style={{ fontWeight: '600', color: 'var(--success-text)', marginBottom: '6px' }}>Honors Awarded!</div>
                             <div>+{lastResult.honorAmount} Honor{lastResult.honorAmount !== 1 ? 's' : ''} — total now {lastResult.newHonors}</div>
                         </div>
                     )}

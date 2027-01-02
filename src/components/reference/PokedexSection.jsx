@@ -3,11 +3,16 @@
 // ============================================================
 // Read-only browser for all species: search, type filter, accordion
 
-import React, { useState, useMemo } from 'react';
-import { useGameData } from '../../contexts/index.js';
+import React, { useState, useMemo, useEffect } from 'react';
+import { usePokedex } from '../../contexts/index.js';
 import { getTypeColor, getContrastTextColor } from '../../utils/typeUtils.js';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
+import { resolveMonsterDie } from '../../utils/dataUtils.js';
 import { POKEMON_TYPES } from '../../data/typeChart.js';
+import { safeLocalStorageGet, safeLocalStorageSet } from '../../utils/storageUtils.js';
+import usePagination from '../../hooks/usePagination.js';
+import Pager from '../common/Pager.jsx';
+import EmptyState from '../common/EmptyState.jsx';
 
 const STAT_LABELS = ['HP', 'ATK', 'DEF', 'SATK', 'SDEF', 'SPD'];
 const STAT_KEYS   = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
@@ -65,7 +70,7 @@ const Chip = ({ label, accent }) => (
         fontSize: '11px',
         background: accent ? 'rgba(245,166,35,0.12)' : 'var(--poke-gray)',
         border: `1px solid ${accent ? 'rgba(245,166,35,0.35)' : 'var(--border-light)'}`,
-        color: accent ? 'var(--poke-orange-dark)' : 'var(--text-primary)',
+        color: accent ? 'var(--poke-orange-text)' : 'var(--text-primary)',
         borderRadius: '6px', padding: '3px 8px', whiteSpace: 'nowrap',
         fontWeight: accent ? 700 : 500
     }}>{label}</span>
@@ -133,6 +138,9 @@ const SpeciesDetail = ({ species }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <SectionLabel>Base Stats</SectionLabel>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        {species.ruleset === 'PTA3' && <span title="Not in the 3.5 Pokédex yet, so this is the PTA3 entry" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--tone-orange-text)' }}>PTA3 entry</span>}
+                        {species.rarity && <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'capitalize' }}>{species.rarity}</span>}
+                        {species.monsterDie && <span title="Monster Die: the die size of moves whose power has none" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>Monster Die {species.monsterDie}</span>}
                         {size && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{size}</span>}
                         {weight && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{weight}</span>}
                         {speedFt && <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{speedFt}ft</span>}
@@ -263,7 +271,7 @@ const SpeciesDetail = ({ species }) => {
                                         )}
                                         {isPTA3 && (
                                             <td style={{ padding: '5px 8px', color: 'var(--text-primary)', fontWeight: 600, fontSize: '11px' }}>
-                                                {move.damage || '—'}
+                                                {resolveMonsterDie(move.damage, species.monsterDie) || '—'}
                                             </td>
                                         )}
                                     </tr>
@@ -365,14 +373,15 @@ const SpeciesDetail = ({ species }) => {
 
 // ── Main component ────────────────────────────────────────────
 
-const PAGE_SIZE = 60;
 
-const PokedexSection = () => {
-    const { pokedex, customSpecies, pokedexLoading } = useGameData();
+const PokedexSection = ({ target, onTargetShown }) => {
+    const { pokedex, customSpecies, pokedexLoading } = usePokedex();
     const [search, setSearch]         = useState('');
     const [typeFilter, setTypeFilter] = useState('');
     const [expandedId, setExpandedId] = useState(null);
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [view, setView] = useState(() => safeLocalStorageGet('pta35-pokedex-view', 'grid'));
+    const isList = view === 'list';
+    const changeView = (next) => { setView(next); safeLocalStorageSet('pta35-pokedex-view', next); };
 
     const allSpecies = useMemo(() =>
         [...(pokedex || []), ...(customSpecies || [])],
@@ -389,6 +398,18 @@ const PokedexSection = () => {
             .sort((a, b) => (a.id || 0) - (b.id || 0)),
         [allSpecies, search, typeFilter]
     );
+
+    const { pageItems, listRef, pager } = usePagination(filtered, `${search}|${typeFilter}`);
+
+    // Show one species, asked for from elsewhere in the app
+    useEffect(() => {
+        if (!target || pokedexLoading) return;
+        const match = allSpecies.find(s => s.species?.toLowerCase() === target.toLowerCase());
+        setSearch(match?.species || target);
+        setTypeFilter('');
+        if (match) setExpandedId(match.id ?? match.species);
+        onTargetShown?.();
+    }, [target, pokedexLoading, allSpecies, onTargetShown]);
 
     const handleRowClick = (id) => setExpandedId(prev => prev === id ? null : id);
 
@@ -413,7 +434,7 @@ const PokedexSection = () => {
                         type="text"
                         placeholder="Search species…"
                         value={search}
-                        onChange={e => { setSearch(e.target.value); setVisibleCount(PAGE_SIZE); }}
+                        onChange={e => { setSearch(e.target.value); }}
                         style={{
                             width: '100%', padding: '8px 32px 8px 12px',
                             borderRadius: '8px', border: '1px solid var(--input-border)',
@@ -424,7 +445,7 @@ const PokedexSection = () => {
                     />
                     {search && (
                         <button
-                            onClick={() => { setSearch(''); setVisibleCount(PAGE_SIZE); }}
+                            onClick={() => { setSearch(''); }}
                             aria-label="Clear search"
                             style={{
                                 position: 'absolute', right: '8px', top: '50%',
@@ -436,9 +457,9 @@ const PokedexSection = () => {
                         >×</button>
                     )}
                 </div>
-                <select
+                <select aria-label="Filter by type"
                     value={typeFilter}
-                    onChange={e => { setTypeFilter(e.target.value); setVisibleCount(PAGE_SIZE); }}
+                    onChange={e => { setTypeFilter(e.target.value); }}
                     style={{
                         padding: '8px 10px', borderRadius: '8px',
                         border: '1px solid var(--input-border)',
@@ -449,6 +470,21 @@ const PokedexSection = () => {
                     <option value="">All Types</option>
                     {POKEMON_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
+                <div role="group" aria-label="Pokédex layout" style={{ display: 'flex', gap: '4px' }}>
+                    {[['grid', 'Grid'], ['list', 'List']].map(([id, label]) => (
+                        <button
+                            key={id}
+                            onClick={() => changeView(id)}
+                            aria-pressed={view === id}
+                            style={{
+                                padding: '8px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
+                                border: '1px solid var(--input-border)',
+                                background: view === id ? '#5a67d8' : 'var(--input-bg)',
+                                color: view === id ? 'white' : 'var(--text-primary)'
+                            }}
+                        >{label}</button>
+                    ))}
+                </div>
             </div>
 
             {/* Count */}
@@ -460,16 +496,10 @@ const PokedexSection = () => {
 
             {/* Species Grid */}
             {filtered.length === 0 ? (
-                <div style={{
-                    padding: '40px', textAlign: 'center',
-                    color: 'var(--text-muted)', fontSize: '14px',
-                    border: '1px solid var(--border-light)', borderRadius: '10px'
-                }}>
-                    No species found.
-                </div>
+                <EmptyState icon="🔍" title="No species found">Try a different search or clear the filters.</EmptyState>
             ) : (
-                <div className="detail-tile-grid">
-                    {filtered.slice(0, visibleCount).map((s) => {
+                <div ref={listRef} className={isList ? 'pokedex-list' : 'detail-tile-grid'}>
+                    {pageItems.map((s) => {
                         const rowId      = s.id ?? s.species;
                         const isExpanded = expandedId === rowId;
                         const spriteUrl  = getPokemonDisplayImage(s);
@@ -513,7 +543,7 @@ const PokedexSection = () => {
                             <button
                                 key={rowId}
                                 onClick={() => handleRowClick(rowId)}
-                                className="detail-tile"
+                                className={`detail-tile ${isList ? 'pokedex-list-row' : ''}`}
                                 style={{ cursor: 'pointer' }}
                             >
                                 <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -522,11 +552,11 @@ const PokedexSection = () => {
                                     ) : null}
                                 </div>
                                 <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>#{s.id || '?'}</span>
-                                <div style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                <div style={{ fontWeight: 700, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px', justifyContent: isList ? 'flex-start' : 'center', flexWrap: 'wrap', ...(isList && { flex: 1, minWidth: 0 }) }}>
                                     {s.species}
                                     {s.legendary && <span title="Legendary Pokémon" style={{ color: '#f9a825', fontSize: '12px' }}>⭐</span>}
                                 </div>
-                                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: isList ? 'flex-end' : 'center' }}>
                                     {(s.types || []).map(t => <TypeChip key={t} type={t} />)}
                                 </div>
                             </button>
@@ -535,19 +565,7 @@ const PokedexSection = () => {
                 </div>
             )}
 
-            {visibleCount < filtered.length && (
-                <button
-                    onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                    style={{
-                        width: '100%', marginTop: '10px', padding: '10px',
-                        borderRadius: '8px', border: '1px solid var(--border-light)',
-                        background: 'var(--surface-bg)', color: 'var(--text-primary)',
-                        fontSize: '13px', fontWeight: 600, cursor: 'pointer'
-                    }}
-                >
-                    Show {Math.min(PAGE_SIZE, filtered.length - visibleCount)} more ({filtered.length - visibleCount} remaining)
-                </button>
-            )}
+            <Pager {...pager} />
         </div>
     );
 };

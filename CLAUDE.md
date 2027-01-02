@@ -1,5 +1,10 @@
 # PTA3 Full Adaptation Plan
 
+> **History.** This describes the move from the older PTA rules to PTA3. The app now follows **PTA3.5**, which
+> changes several rules below (30 creation points, combat stages as damage dice, Monster Die, Styles, the whole
+> Pokédex and class features). See `PTA3.5_RULE_DIFF.md` and `PTA3.5_ADAPTATION_PLAN.md` first.
+> This app must not share files, storage keys or caches with the sibling apps pta-dex and pta3-dex.
+
 ## Context
 The app was built against an older/custom PTA ruleset that diverges significantly from the
 new PTA3 books. This plan adapts every mechanical rule and data set to the new version.

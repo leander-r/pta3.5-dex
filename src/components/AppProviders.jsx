@@ -4,38 +4,60 @@
 // Composes all context providers for the application.
 //
 // Provider order matters — outer providers are available to inner ones:
-//   1. UIProvider       — navigation, theme, save indicator, notifications, Pokemon edit
-//   2. ModalProvider    — all modal state (isolated to reduce re-renders)
-//   3. FilterProvider   — reference tab filter state
-//   4. GameDataProvider — Pokédex, GAME_DATA, custom species
-//   5. TrainerProvider  — Trainer state and actions
-//   6. DataProvider     — Save/Load/Export; owns inventory
-//   7. PokemonProvider  — Pokémon CRUD and move learning
+//   1. UIProvider           — navigation, save indicator, notifications, Pokémon edit
+//   2. ThemeProvider        — theme and compact mode
+//   3. HelpProvider         — help topics, Getting Started, Help Hub
+//   4. ModalProvider        — open/closed state of the other modals
+//   5. ConfirmModalProvider — confirm/prompt dialog
+//   6. DetailModalProvider  — info popup
+//   7. FilterProvider       — reference tab filter state
+//   8. GameDataProvider     — GAME_DATA, custom moves and origins
+//   9. PokedexProvider      — Pokédex and custom species
+//   10. TrainerProvider      — trainer state and actions
+//   11. DataProvider         — Save/Load/Export; owns inventory
+//   12. PokemonProvider      — Pokémon CRUD and move learning
 
 import React from 'react';
-import { UIProvider } from '../contexts/UIContext.jsx';
-import { ModalProvider } from '../contexts/ModalContext.jsx';
-import { FilterProvider } from '../contexts/FilterContext.jsx';
-import { GameDataProvider } from '../contexts/GameDataContext.jsx';
-import { TrainerProvider } from '../contexts/TrainerContext.jsx';
-import { PokemonProvider } from '../contexts/PokemonContext.jsx';
-import { DataProvider } from '../contexts/DataContext.jsx';
+import {
+    UIProvider,
+    ThemeProvider,
+    HelpProvider,
+    ModalProvider,
+    ConfirmModalProvider,
+    DetailModalProvider,
+    FilterProvider,
+    GameDataProvider,
+    PokedexProvider,
+    TrainerProvider,
+    DataProvider,
+    PokemonProvider
+} from '../contexts/index.js';
 
 const AppProviders = ({ children }) => (
     <UIProvider>
-        <ModalProvider>
-            <FilterProvider>
-                <GameDataProvider>
-                    <TrainerProvider>
-                        <DataProvider>
-                            <PokemonProvider>
-                                {children}
-                            </PokemonProvider>
-                        </DataProvider>
-                    </TrainerProvider>
-                </GameDataProvider>
-            </FilterProvider>
-        </ModalProvider>
+        <ThemeProvider>
+            <HelpProvider>
+                <ModalProvider>
+                    <ConfirmModalProvider>
+                        <DetailModalProvider>
+                            <FilterProvider>
+                                <GameDataProvider>
+                                    <PokedexProvider>
+                                        <TrainerProvider>
+                                            <DataProvider>
+                                                <PokemonProvider>
+                                                    {children}
+                                                </PokemonProvider>
+                                            </DataProvider>
+                                        </TrainerProvider>
+                                    </PokedexProvider>
+                                </GameDataProvider>
+                            </FilterProvider>
+                        </DetailModalProvider>
+                    </ConfirmModalProvider>
+                </ModalProvider>
+            </HelpProvider>
+        </ThemeProvider>
     </UIProvider>
 );
 

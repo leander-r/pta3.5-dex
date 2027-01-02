@@ -9,11 +9,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import TrainerStats from '../TrainerStats.jsx';
-import { useTrainerContext, useUI, usePokemonContext } from '../../../contexts/index.js';
+import { useTrainerContext, useHelp, usePokemonContext } from '../../../contexts/index.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useTrainerContext: vi.fn(),
-    useUI: vi.fn(),
+    useHelp: vi.fn(),
     usePokemonContext: vi.fn(),
 }));
 
@@ -53,7 +53,7 @@ function setup(overrides = {}) {
         restAndRecover: vi.fn(),
         setTrainer,
     });
-    useUI.mockReturnValue({ showHelp: vi.fn() });
+    useHelp.mockReturnValue({ showHelp: vi.fn() });
     usePokemonContext.mockReturnValue({ updatePokemon: vi.fn(), party: [], reserve: [] });
 
     const utils = render(<TrainerStats />);

@@ -4,6 +4,10 @@
 // [lndr_rsr:0x6c65616e6465725f727372] Application Core
 export const _0x72 = atob('bGVhbmRlcl9yc3I='); // ownership marker
 
+// Raise when the data files change in a way cached copies must not outlive (35 = the PTA3.5
+// Pokédex). Both loaders ignore a fresh-looking cache written with another value.
+export const DATA_SCHEMA = 35;
+
 export const DATA_CONFIG = {
     // GitHub raw URLs for data files
     pokedexUrl: 'https://raw.githubusercontent.com/leander-r/pta3.5-dex/main/pokedex.min.json',
@@ -28,12 +32,12 @@ export const POKEDEX_CONFIG = {
     cacheDuration: DATA_CONFIG.cacheDuration
 };
 
-// Fallback mini Pokédex — shown when GitHub is unavailable (PTA3 format)
+// Mini Pokédex for when GitHub can't be reached: four entries copied from pokedex.min.json
 export const FALLBACK_POKEDEX = [
-    { id: 1,  species: "Bulbasaur",  types: ["Grass", "Poison"], baseStats: { hp: 30, atk: 5, def: 6, satk: 7, sdef: 7, spd: 5 }, skills: ["Sprouter", "Threaded"],  passives: ["Growl", "Overgrow"] },
-    { id: 4,  species: "Charmander", types: ["Fire"],            baseStats: { hp: 24, atk: 5, def: 5, satk: 6, sdef: 5, spd: 7 }, skills: ["Firestarter", "Sinker"], passives: ["Growl", "Blaze"] },
-    { id: 7,  species: "Squirtle",   types: ["Water"],           baseStats: { hp: 24, atk: 5, def: 8, satk: 5, sdef: 6, spd: 4 }, skills: ["Fountain", "Swimmer"],  passives: ["Withdraw", "Torrent"] },
-    { id: 25, species: "Pikachu",    types: ["Electric"],        baseStats: { hp: 24, atk: 7, def: 5, satk: 6, sdef: 5, spd: 9 }, skills: ["Zapper"],              passives: ["Static", "Lightning Rod"] }
+    {"id": 1, "species": "Bulbasaur", "types": ["Grass", "Poison"], "size": "Small", "weight": "Light", "monsterDie": "d6", "stats": {"hp": 36, "atk": 5, "def": 5, "satk": 7, "sdef": 7, "spd": 5}, "speedFt": 25, "skills": ["Sprouter", "Threaded"], "passives": ["Overgrow"], "moves": [{"name": "Growl", "range": "Self", "type": "Normal", "category": "Style", "frequency": "At-Will", "damage": null, "effect": "When you knock out a foe, target foe within 30ft gets Attack▼. Sound."}, {"name": "Tackle", "range": "Melee", "type": "Normal", "category": "Physical", "frequency": "At-Will", "damage": "2d6", "effect": "On hit, push the target 5ft and move 5ft towards them. Heavier foes are not pushed."}, {"name": "Vine Whip", "range": "Ranged(20ft)", "type": "Grass", "category": "Physical", "frequency": "At-Will", "damage": "2d6", "effect": "On hit, pull the target 10ft towards you if they are the same weight or lighter."}, {"name": "Leech Seed", "range": "Ranged(10ft)", "type": "Grass", "category": "Status", "frequency": "1/day", "damage": null, "effect": "On hit, the target gets a Seed Coat with the following effect: \"At the start of your turn, if you are within 20 ft of the enemy who gave you the Seed Coat, you lose 1d12 HP and they heal an equal amount.\""}], "accuracyMods": {"atk": 2, "satk": 3, "eff": 2}, "proficiencies": ["Grass", "Poison", "Floral"], "rarity": "rare"},
+    {"id": 4, "species": "Charmander", "types": ["Fire"], "size": "Small", "weight": "Light", "monsterDie": "d6", "stats": {"hp": 32, "atk": 5, "def": 4, "satk": 6, "sdef": 5, "spd": 7}, "speedFt": 35, "skills": ["Firestarter", "Sinker"], "passives": ["Blaze"], "moves": [{"name": "Leer", "range": "Self", "type": "Normal", "category": "Style", "frequency": "At-Will", "damage": null, "effect": "When you knock out a foe, target foe within 30ft gets Defense▼."}, {"name": "Scratch", "range": "Melee", "type": "Normal", "category": "Physical", "frequency": "At-Will", "damage": "2d6", "effect": "If you have hit with Scratch at least once this combat, Scratch is Lethal."}, {"name": "Ember", "range": "Ranged(10ft)", "type": "Fire", "category": "Special", "frequency": "At-Will", "damage": "2d6", "effect": "Create a Cinder Hazard in one of the target's spaces. Cinder Hazard is dangerous terrain [Burned]."}, {"name": "Smoke Screen", "range": "Ranged(10ft burst)", "type": "Normal", "category": "Status", "frequency": "3/day", "damage": null, "effect": "Place Smokescreen Hazard in the targeted area. Moves made into or out of the Smokescreen Hazard have disadvantage."}], "accuracyMods": {"atk": 2, "satk": 3, "eff": 3}, "proficiencies": ["Fire"], "rarity": "rare"},
+    {"id": 7, "species": "Squirtle", "types": ["Water"], "size": "Small", "weight": "Light", "monsterDie": "d6", "stats": {"hp": 32, "atk": 5, "def": 7, "satk": 5, "sdef": 6, "spd": 4}, "speedFt": 20, "skills": ["Fountain", "Swimmer"], "passives": ["Torrent"], "moves": [{"name": "Withdraw", "range": "Self", "type": "Water", "category": "Style", "frequency": "At-Will", "damage": null, "effect": "When hit by an attack, you may gain Defense▲, but also gain Speed▼."}, {"name": "Tackle", "range": "Melee", "type": "Normal", "category": "Physical", "frequency": "At-Will", "damage": "2d6", "effect": "On hit, push the target 5ft and move 5ft towards them. Heavier foes are not pushed."}, {"name": "Water Gun", "range": "Ranged(20ft)", "type": "Water", "category": "Special", "frequency": "At-Will", "damage": "2d6", "effect": "On hit, push the target 5ft. If they're adjacent to you, push them 15 ft instead."}, {"name": "Rapid Spin", "range": "Melee", "type": "Normal", "category": "Physical", "frequency": "At-Will", "damage": "1d6", "effect": "While you move around this turn, you may destroy Coats on any adjacent targets you pass, and free adjacent Bound allies, and destroy any Hazards."}], "accuracyMods": {"atk": 2, "satk": 2, "eff": 2}, "proficiencies": ["Ice", "Water"], "rarity": "rare"},
+    {"id": 25, "species": "Pikachu", "types": ["Electric"], "size": "Small", "weight": "Light", "monsterDie": "d8", "stats": {"hp": 32, "atk": 6, "def": 4, "satk": 6, "sdef": 5, "spd": 9}, "speedFt": 45, "skills": ["Zapper"], "passives": ["Focused", "Lightning Rod", "Static"], "moves": [{"name": "Tail Whip", "range": "Self", "type": "Normal", "category": "Style", "frequency": "At-Will", "damage": null, "effect": "When you are damaged by an attack that lowers you to 30HP or below, the attacking foe gets Defense▼."}, {"name": "Quick Attack", "range": "Melee", "type": "Normal", "category": "Physical", "frequency": "At-Will", "damage": "2d4", "effect": "Quick Attack has Priority."}, {"name": "Electro Ball", "range": "Ranged(15ft)", "type": "Electric", "category": "Special", "frequency": "3/day", "damage": "3dMD", "effect": "You may use your Speed instead of your Special Attack during AC."}, {"name": "Iron Tail", "range": "Melee", "type": "Steel", "category": "Physical", "frequency": "3/day", "damage": "3d6", "effect": "On hit, move the target 10ft away. If the target collides, it takes +2d6 more damage."}], "accuracyMods": {"atk": 3, "satk": 3, "eff": 4}, "proficiencies": ["Cutesy", "Electric"], "rarity": "uncommon"}
 ];
 
 // ============================================================
@@ -214,7 +218,7 @@ export let GAME_DATA = {
             lifestyle: 'Difficult',
             savings: '12,500 credits',
             startingEquipment: "Studious Pack or Dig Kit, Traveler's Pack, 6 Basic Balls, Potion, Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 3, pool: ['Concentration', 'History', 'Investigate', 'Nature', 'Perception', 'Programming'] }],
             feature: 'Academic Specialty'
         },
@@ -222,7 +226,7 @@ export let GAME_DATA = {
             lifestyle: 'Comfortable',
             savings: '75,000 credits',
             startingEquipment: "Choose one of (Drawing Kit, Camera Bag, Make Up Kit, Sewing Kit, or Groomer's Kit), Traveler's Pack, 3 Basic Balls, 1 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to one first or second stage uncommon or common Pokémon you worked with to entertain others.',
+            startingPokemon: 'One starter Pokémon, up to one first or second stage uncommon or common Pokémon you worked with to entertain others (Monster Die d6 or lower).',
             skillTalents: [{ fixed: ['Perform'] }, { chooseN: 1, pool: ['Bluff/Deception', 'Concentration', 'Diplomacy/Persuasion', 'History', 'Insight'] }],
             feature: 'Beautiful World'
         },
@@ -230,7 +234,7 @@ export let GAME_DATA = {
             lifestyle: 'Comfortable',
             savings: '75,000 credits',
             startingEquipment: "Trainer's Pack, Traveler's Pack, 2 Basic Balls, 3 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to one uncommon first or second stage Pokémon you worked with to train yourself as an athlete.',
+            startingPokemon: 'One starter Pokémon, up to one uncommon first or second stage Pokémon you worked with to train yourself as an athlete (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 1, pool: ['Acrobatics', 'Athletics'] }, { chooseN: 1, pool: ['Concentration', 'Constitution', 'Sleight of Hand'] }],
             feature: 'Athleticism'
         },
@@ -238,7 +242,7 @@ export let GAME_DATA = {
             lifestyle: 'Difficult',
             savings: '7,500 credits',
             startingEquipment: "Traveler's Pack, Dig Kit, Fishing Kit, 2 Basic Balls, 3 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon you traveled with.',
+            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon you traveled with (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 3, pool: ['Athletics', 'Constitution', 'Nature', 'Perception', 'Pokémon Handling', 'Stealth'] }],
             feature: 'Wandering Road'
         },
@@ -246,7 +250,7 @@ export let GAME_DATA = {
             lifestyle: 'Comfortable',
             savings: '75,000 credits',
             startingEquipment: 'Medical Field Kit or Portable Chemistry Set, 3 Basic Balls, 6 Potion Water.',
-            startingPokemon: 'One starter Pokémon, up to two uncommon or common first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to two uncommon or common first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ fixed: ['Medicine'] }, { chooseN: 1, pool: ['Concentration', 'Diplomacy/Persuasion', 'Insight', 'Sleight of Hand'] }],
             feature: 'Good Doctor'
         },
@@ -254,7 +258,7 @@ export let GAME_DATA = {
             lifestyle: 'Difficult',
             savings: '10,000 credits',
             startingEquipment: "Choose one of (Basic Tool Kit, Dig Kit, Miscreant's Pack), 6 Basic Balls.",
-            startingPokemon: 'Up to two common first or second stage Pokémon you worked with in your criminal history, and up to two uncommon first or second stage Pokémon you worked with in your criminal history.',
+            startingPokemon: 'Up to two common first or second stage Pokémon you worked with in your criminal history (Monster Die d4 or lower), up to two uncommon first or second stage Pokémon you worked with in your criminal history (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 3, pool: ['Bluff/Deception', 'Diplomacy/Persuasion', 'Insight', 'Programming', 'Sleight of Hand', 'Stealth'] }],
             feature: 'Criminal Talent'
         },
@@ -262,7 +266,7 @@ export let GAME_DATA = {
             lifestyle: 'Modest',
             savings: '20,000 credits',
             startingEquipment: "Trainer's Pack, Traveler's Pack, 6 Basic Balls, 3 Potions, 1 Potion Water.",
-            startingPokemon: 'Up to two uncommon first or second stage Pokémon you worked with in your gym, up to one rare first or second stage Pokémon you worked with in your gym. All of your starting Pokémon should share a type, family, or theme.',
+            startingPokemon: 'Up to two uncommon first or second stage Pokémon you worked with in your gym (Monster Die d6 or lower), up to one rare first or second stage Pokémon you worked with in your gym (Monster Die d8 or lower). All of your starting Pokémon should share a type, family, or theme.',
             skillTalents: [{ chooseN: 2, pool: ['Concentration', 'Diplomacy/Persuasion', 'History', 'Insight', 'Perception', 'Pokémon Handling'] }],
             feature: 'Strategy Insider'
         },
@@ -270,7 +274,7 @@ export let GAME_DATA = {
             lifestyle: 'Modest',
             savings: '35,000 credits',
             startingEquipment: "Basic Tool Kit, Traveler's Pack, 6 Basic Balls, 3 Potions, 3 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon, up to one uncommon first or second stage Pokémon who you worked with.',
+            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon (Monster Die d6 or lower), up to one uncommon first or second stage Pokémon who you worked with (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 2, pool: ['Athletics', 'Constitution', 'Engineering/Operation', 'Nature', 'Perception', 'Pokémon Handling'] }],
             feature: 'Honest Work'
         },
@@ -278,7 +282,7 @@ export let GAME_DATA = {
             lifestyle: 'Modest',
             savings: '40,000 credits',
             startingEquipment: "Styler (Ranger only/optional), Traveler's Pack, 2 Basic Balls, 3 Potions, 2 Full Heal, 3 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to one uncommon first or second stage Pokémon who you worked with.',
+            startingPokemon: 'One starter Pokémon, up to one uncommon first or second stage Pokémon who you worked with (Monster Die d8 or lower).',
             skillTalents: [{ chooseN: 2, pool: ['Concentration', 'Constitution', 'Diplomacy/Persuasion', 'Investigate', 'Nature', 'Stealth'] }],
             feature: 'Serve and Protect',
             note: 'Special: If you take this origin but choose not to gain its skill talents, lifestyle, or feature, you may instead take another origin and still qualify for the Ranger base class.'
@@ -287,7 +291,7 @@ export let GAME_DATA = {
             lifestyle: 'Special',
             savings: '7,500 credits',
             startingEquipment: "Traveler's Pack, Mess Kit, 6 Basic Balls, Folding Bike.",
-            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 1, pool: ['Athletics', 'Concentration', 'Constitution', 'Engineering/Operation', 'History', 'Investigate', 'Medicine', 'Nature', 'Programming', 'Bluff/Deception', 'Diplomacy/Persuasion', 'Insight', 'Perception', 'Perform', 'Pokémon Handling', 'Acrobatics', 'Sleight of Hand', 'Stealth'] }],
             feature: 'I Want to Be the Very Best'
         },
@@ -295,7 +299,7 @@ export let GAME_DATA = {
             lifestyle: 'Comfortable',
             savings: '60,000 credits',
             startingEquipment: "Choose one of (Studious Pack, Drawing Kit, Camera Bag), Traveler's Pack, 6 Basic Balls.",
-            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 2, pool: ['Concentration', 'Diplomacy/Persuasion', 'History', 'Insight', 'Perform', 'Programming'] }],
             feature: 'Nine to Five'
         },
@@ -303,7 +307,7 @@ export let GAME_DATA = {
             lifestyle: 'Difficult',
             savings: '15,000 credits',
             startingEquipment: "Choose one of (Studious Pack, Trainer's Pack, Miscreant's Pack, Cooking Kit, Sewing Kit, Make Up Kit, Drawing Kit), Traveler's Pack, 6 Basic Balls, 1 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to three common first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to three common first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 3, pool: ['Bluff/Deception', 'Concentration', 'Constitution', 'Diplomacy/Persuasion', 'Insight', 'Investigate', 'Perform'] }],
             feature: 'Have a Good Day'
         },
@@ -311,7 +315,7 @@ export let GAME_DATA = {
             lifestyle: 'Difficult',
             savings: '10,000 credits',
             startingEquipment: "Traveler's Pack, Spiritualist's Pack, Mess Kit, 4 Basic Balls, 6 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon, up to one uncommon first stage pet Pokémon.',
+            startingPokemon: 'One starter Pokémon, up to two common first stage pet Pokémon (Monster Die d6 or lower), up to one uncommon first stage pet Pokémon (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 3, pool: ['Concentration', 'Diplomacy/Persuasion', 'History', 'Insight', 'Medicine', 'Nature', 'Pokémon Handling'] }],
             feature: 'Spiritual Guidance'
         },
@@ -319,7 +323,7 @@ export let GAME_DATA = {
             lifestyle: 'Comfortable',
             savings: '60,000 credits',
             startingEquipment: "Engineer's Tool Kit or Poke Ball Smith Kit, Traveler's Pack, 6 Basic Balls, 2 Potions, 2 Potion Water.",
-            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon, up to one uncommon first stage Pokémon you worked with.',
+            startingPokemon: 'One starter Pokémon, up to one common first stage pet Pokémon (Monster Die d6 or lower), up to one uncommon first stage Pokémon you worked with (Monster Die d6 or lower).',
             skillTalents: [{ chooseN: 2, pool: ['Concentration', 'Engineering/Operation', 'Investigate', 'Programming', 'Sleight of Hand'] }],
             feature: 'Technical Know-How'
         },
@@ -327,7 +331,7 @@ export let GAME_DATA = {
             lifestyle: 'Wealthy',
             savings: '400,000 credits',
             startingEquipment: 'Anything you want, short of rare or unique items (Master Ball, Mega Stones, Dynamax Bands, etc.).',
-            startingPokemon: 'Up to two rare first stage pet Pokémon.',
+            startingPokemon: 'Up to two rare first stage pet Pokémon (Monster Die d8 or lower).',
             skillTalents: [],
             feature: 'Big Bucks'
         }

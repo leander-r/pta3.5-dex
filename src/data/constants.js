@@ -38,6 +38,7 @@ export const DEFAULT_TRAINER = {
     primaryBaseClass: '',      // First base class ever taken — only one to receive Level 15 feature
     secondaryBaseClasses: [],  // Base classes taken as 2nd/3rd slot (1 talent, no Lv15 feature)
     featureDropsUsed: 0,       // How many features have been dropped for +1 stat (max 4)
+    droppedFeatures: [],       // Their names, so a rules update doesn't hand them back
     skills: {},                // Skills with talents: { 'Athletics': 1, 'Stealth': 2 }
     features: [],
     notes: '',
@@ -96,24 +97,6 @@ export const TABS = {
     REFERENCE: 'reference',
     NOTES: 'notes',
     GM: 'gm'
-};
-
-/**
- * Reference sub-tab identifiers
- */
-export const REFERENCE_TABS = {
-    TYPES: 'types',
-    MOVES: 'moves',
-    ABILITIES: 'abilities',
-    FEATURES: 'features'
-};
-
-/**
- * Pokemon view modes
- */
-export const POKEMON_VIEW = {
-    PARTY: 'party',
-    RESERVE: 'reserve'
 };
 
 /**
@@ -187,6 +170,10 @@ export const SPEED_STAGE_FLAT_PER_STAGE = 5;
 /**
  * STAB bonus (PTA3: fixed +4, no level scaling)
  */
+// PTA3.5 Monster Die: every species has one, and it is the die size of any power written
+// without a number ("3dMD" in the data files, "3d" + skull icon in the book).
+export const MONSTER_DICE = ['d4', 'd6', 'd8', 'd10', 'd12'];
+
 export const STAB_BONUS = 4;
 
 /**
@@ -244,6 +231,28 @@ export const AUTOSAVE_DEBOUNCE_MS = 1000;
  * Auto-save interval (ms) — periodic save regardless of debounce
  */
 export const AUTOSAVE_INTERVAL_MS = 2 * 60 * 1000;
+
+/**
+ * Save schema version. Bump it when adding a step to SAVE_MIGRATIONS (dataMigration.js).
+ * Saves written before versioning was enforced all say '2.1'.
+ */
+export const CURRENT_SAVE_VERSION = 3;
+
+// This app's own marker in saves and exported files. pta-dex, pta3-dex and this app share one
+// origin and one file layout, so the marker is what keeps their files apart.
+export const APP_ID = 'pta35';
+// This app wrote pta3-dex's marker until January 2027. Under this app's own storage keys it is
+// ours; in a file it could be from either app.
+export const LEGACY_APP_ID = 'pta3';
+export const isOwnAppId = (app) => app === APP_ID || app === LEGACY_APP_ID;
+export const POKEMON_FILE_TYPE = 'pta35-pokemon';
+export const CUSTOM_SPECIES_FILE_TYPE = 'pta35-custom-species';
+
+
+/**
+ * How many past saves the rolling auto-backup keeps
+ */
+export const AUTO_BACKUP_GENERATIONS = 5;
 
 /**
  * Z-Move table — keyed by type, each dealing 8d12 damage, 1/day.

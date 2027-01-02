@@ -6,12 +6,12 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ConfirmModal from '../ConfirmModal.jsx';
-import ModalContext from '../../../contexts/ModalContext.jsx';
+import ConfirmModalContext from '../../../contexts/ConfirmModalContext.jsx';
 
 afterEach(cleanup);
 
 /**
- * Render ConfirmModal wrapped in a minimal ModalContext.
+ * Render ConfirmModal wrapped in a minimal ConfirmModalContext.
  * Only the fields used by ConfirmModal are required.
  */
 const BASE = {
@@ -28,9 +28,9 @@ const BASE = {
 
 const renderModal = (confirmModal, setConfirmModal = vi.fn()) =>
     render(
-        <ModalContext.Provider value={{ confirmModal, setConfirmModal }}>
+        <ConfirmModalContext.Provider value={{ confirmModal, setConfirmModal }}>
             <ConfirmModal />
-        </ModalContext.Provider>
+        </ConfirmModalContext.Provider>
     );
 
 // ── Visibility ───────────────────────────────────────────────
@@ -82,14 +82,14 @@ describe('ConfirmModal', () => {
 
         const header = document.querySelector('.modal-header');
         expect(header).not.toBeNull();
-        expect(header.style.background).toContain('#e74c3c');
+        expect(header.style.background).toContain('rgb(231, 76, 60)');
     });
 
     it('applies purple gradient in non-danger mode', () => {
         renderModal({ ...BASE, danger: false });
 
         const header = document.querySelector('.modal-header');
-        expect(header.style.background).toContain('#667eea');
+        expect(header.style.background).toContain('--gradient-purple');
     });
 
     // ── inputConfig ───────────────────────────────────────────
@@ -149,5 +149,16 @@ describe('ConfirmModal', () => {
         expect(setConfirmModal).toHaveBeenCalledWith(
             expect.objectContaining({ show: false })
         );
+    });
+
+    it.each(['close button', 'backdrop', 'Escape'])('does not run onCancel when dismissed via %s', (how) => {
+        const onCancel = vi.fn();
+        const setConfirmModal = vi.fn();
+        renderModal({ ...BASE, onCancel }, setConfirmModal);
+        if (how === 'close button') fireEvent.click(screen.getByLabelText('Close modal'));
+        else if (how === 'backdrop') fireEvent.click(screen.getByRole('dialog').parentElement);
+        else fireEvent.keyDown(document, { key: 'Escape' });
+        expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
+        expect(onCancel).not.toHaveBeenCalled();
     });
 });

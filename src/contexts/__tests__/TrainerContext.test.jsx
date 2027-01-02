@@ -21,8 +21,8 @@ vi.mock('../GameDataContext.jsx', () => ({
 vi.mock('../UIContext.jsx', () => ({
     useUI: () => ({ showLevelUpNotification }),
 }));
-vi.mock('../ModalContext.jsx', () => ({
-    useModal: () => ({ showConfirm }),
+vi.mock('../ConfirmModalContext.jsx', () => ({
+    useConfirmModal: () => ({ showConfirm }),
 }));
 
 function renderTrainer() {

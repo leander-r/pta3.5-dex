@@ -5,7 +5,7 @@ import { safeLocalStorageGet, safeLocalStorageSet } from '../utils/storageUtils.
 export const useOnboarding = () => {
     const { trainer, party, reserve } = useTrainerContext();
     const [dismissed, setDismissed] = useState(
-        () => safeLocalStorageGet('pta-onboarding-dismissed', false)
+        () => safeLocalStorageGet('pta35-onboarding-dismissed', false)
     );
 
     const hasPokemon = (party?.length || 0) + (reserve?.length || 0) > 0;
@@ -20,7 +20,7 @@ export const useOnboarding = () => {
     const allDone = steps.every(s => s.done);
 
     const dismiss = () => {
-        safeLocalStorageSet('pta-onboarding-dismissed', true);
+        safeLocalStorageSet('pta35-onboarding-dismissed', true);
         setDismissed(true);
     };
 

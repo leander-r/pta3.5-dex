@@ -9,7 +9,10 @@ import {
     cleanupLegacyFeatures,
     fixStatPointAccounting,
     capImportedPayloadSizes,
+    prepareSave,
 } from '../dataMigration.js';
+import { sanitizeImportedSave } from '../importSanitizers.js';
+import { CURRENT_SAVE_VERSION } from '../../data/constants.js';
 
 // ── isOldSaveFormat ──────────────────────────────────────────
 
@@ -356,5 +359,67 @@ describe('capImportedPayloadSizes', () => {
     it('handles missing/malformed data gracefully', () => {
         expect(capImportedPayloadSizes(null)).toBe(null);
         expect(capImportedPayloadSizes({})).toEqual({ trainers: undefined, trainer: undefined, inventory: undefined, customSpecies: undefined, customMoves: undefined, customOrigins: undefined, npcs: undefined });
+    });
+});
+
+// ── prepareSave (versioned pipeline) ─────────────────────────
+
+describe('prepareSave', () => {
+    const oldTrainer = { id: 1, name: 'Red', level: 5, stats: { hp: 10, atk: 20, def: 10, satk: 10, sdef: 10, spd: 10 } };
+    const newTrainer = { id: 1, name: 'Red', level: 5, stats: { atk: 4, def: 4, satk: 4, sdef: 4, spd: 4 }, party: [], reserve: [], skills: {} };
+
+    it('converts the oldest single-trainer format all the way to the current one', () => {
+        const { data, migrated } = prepareSave({
+            trainer: { ...oldTrainer, class: 'Ace Trainer', skills: ['Stealth'] },
+            pokemon: Array.from({ length: 7 }, (_, i) => ({ id: i, baseStats: { hp: 5 }, addedStats: { hp: 2 } })),
+            inventory: [{ name: 'Potion' }], customMoves: [{ name: 'Zap' }]
+        });
+        expect(migrated).toBe(true);
+        expect(data.version).toBe(CURRENT_SAVE_VERSION);
+        expect(data.activeTrainerId).toBe(1);
+        expect(data.inventory).toHaveLength(1);
+        expect(data.customMoves).toHaveLength(1);
+        const [t] = data.trainers;
+        expect(t).toMatchObject({ classes: ['Ace Trainer'], skills: { Stealth: 1 }, stats: { atk: 8 }, honors: 5, maxHp: 20 });
+        expect(t.party).toHaveLength(6);
+        expect(t.reserve).toHaveLength(1);
+        expect(t.party[0].baseStats.hp).toBe(7);
+    });
+
+    it('converts saves this app marked 2.1, and pta-dex saves that carry a higher version', () => {
+        expect(prepareSave({ app: 'pta3', version: '2.1', trainers: [oldTrainer] }).migrated).toBe(true);
+        expect(prepareSave({ app: 'pta35', version: CURRENT_SAVE_VERSION, trainers: [newTrainer] }).migrated).toBe(false);
+        expect(prepareSave({ version: 3, trainers: [oldTrainer] }).migrated).toBe(true);
+    });
+
+    it('skips the steps for a current save, unless the version cannot be trusted', () => {
+        const save = { app: 'pta3', version: CURRENT_SAVE_VERSION, trainers: [newTrainer] };
+        expect(prepareSave(save)).toEqual({ data: save, migrated: false, changed: false });
+        const spoofed = { ...save, trainers: [oldTrainer] };
+        expect(prepareSave(spoofed, { trustVersion: false }).migrated).toBe(true);
+    });
+
+    it('is stable: preparing its own output changes nothing', () => {
+        const { data } = prepareSave({ trainers: [oldTrainer] });
+        const again = prepareSave({ app: 'pta3', ...data });
+        expect(again.changed).toBe(false);
+        expect(again.data.trainers).toEqual(data.trainers);
+    });
+
+    it('keeps features when game data is not loaded, and cleans unknown ones when it is', () => {
+        const save = { trainers: [{ ...newTrainer, features: ['Known', 'Gone'] }] };
+        expect(prepareSave(save, { features: {} }).data.trainers[0].features).toEqual(['Known', 'Gone']);
+        expect(prepareSave(save, { features: { Known: {} } }).data.trainers[0].features).toEqual(['Known']);
+    });
+
+    it('fills in missing stats before working out remaining creation points', () => {
+        const { data } = prepareSave({ trainers: [{ id: 1, level: 0 }] }, { sanitize: sanitizeImportedSave });
+        expect(data.trainers[0].stats).toEqual({ atk: 3, def: 3, satk: 3, sdef: 3, spd: 3 });
+        expect(data.trainers[0].statPoints).toBe(15);
+    });
+
+    it('survives junk trainers', () => {
+        expect(prepareSave({ trainers: [null, 5, newTrainer] }).data.trainers).toHaveLength(1);
+        expect(() => prepareSave({ trainers: 'nope' }, { sanitize: sanitizeImportedSave })).not.toThrow();
     });
 });

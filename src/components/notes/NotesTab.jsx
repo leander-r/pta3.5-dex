@@ -4,12 +4,14 @@
 // Campaign notes, session notes, and quest log
 
 import React, { useState, useCallback, useRef } from 'react';
-import { useTrainerContext, useModal, useUI } from '../../contexts/index.js';
+import { useConfirmModal, useHelp, useTrainerContext } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
+import useTabListKeyboard from '../../hooks/useTabListKeyboard.js';
+import EmptyState from '../common/EmptyState.jsx';
 
 const QUEST_STATUSES = [
     { key: 'active',     label: 'Active',     color: '#4caf50' },
-    { key: 'completed',  label: 'Completed',  color: '#667eea' },
+    { key: 'completed',  label: 'Completed',  color: 'var(--purple-text)' },
     { key: 'abandoned',  label: 'Abandoned',  color: '#9e9e9e' },
 ];
 
@@ -18,9 +20,10 @@ const QUEST_STATUSES = [
  * Uses TrainerContext for trainer state
  */
 const NotesTab = () => {
+    const onTabKeyDown = useTabListKeyboard();
     const { trainer, setTrainer } = useTrainerContext();
-    const { showConfirm } = useModal();
-    const { showHelp } = useUI();
+    const { showConfirm } = useConfirmModal();
+    const { showHelp } = useHelp();
     const [noteTab, setNoteTab] = useState('campaign');
     const [isFocused, setIsFocused] = useState(false);
     const [lastSaved, setLastSaved] = useState(null);
@@ -125,15 +128,15 @@ const NotesTab = () => {
             </p>
 
             {/* Tab switcher */}
-            <div className="tabs" style={{ marginBottom: '15px' }}>
-                <button className={`tab ${isCampaign ? 'active' : ''}`} onClick={() => setNoteTab('campaign')}>
-                    📖 Campaign
+            <div className="tabs" role="tablist" aria-label="Note sections" onKeyDown={onTabKeyDown} style={{ marginBottom: '15px' }}>
+                <button className={`tab ${isCampaign ? 'active' : ''}`} role="tab" aria-selected={isCampaign} tabIndex={isCampaign ? 0 : -1} onClick={() => setNoteTab('campaign')}>
+                    <span aria-hidden="true">📖</span> Campaign
                 </button>
-                <button className={`tab ${isSession ? 'active' : ''}`} onClick={() => setNoteTab('session')}>
-                    🗒️ Session
+                <button className={`tab ${isSession ? 'active' : ''}`} role="tab" aria-selected={isSession} tabIndex={isSession ? 0 : -1} onClick={() => setNoteTab('session')}>
+                    <span aria-hidden="true">🗒️</span> Session
                 </button>
-                <button className={`tab ${isQuests ? 'active' : ''}`} onClick={() => setNoteTab('quests')}>
-                    📋 Quests{activeCount > 0 && ` (${activeCount})`}
+                <button className={`tab ${isQuests ? 'active' : ''}`} role="tab" aria-selected={isQuests} tabIndex={isQuests ? 0 : -1} onClick={() => setNoteTab('quests')}>
+                    <span aria-hidden="true">📋</span> Quests{activeCount > 0 && ` (${activeCount})`}
                 </button>
             </div>
 
@@ -253,7 +256,7 @@ Examples:
                             onClick={handleAddQuest}
                             disabled={!newQuestTitle.trim()}
                             style={{
-                                padding: '8px 14px', background: newQuestTitle.trim() ? '#667eea' : '#ccc',
+                                padding: '8px 14px', background: newQuestTitle.trim() ? '#5a67d8' : '#ccc',
                                 color: 'white', border: 'none', borderRadius: '6px',
                                 cursor: newQuestTitle.trim() ? 'pointer' : 'not-allowed',
                                 fontSize: '12px', fontWeight: 'bold', whiteSpace: 'nowrap'
@@ -265,9 +268,7 @@ Examples:
 
                     {/* Quest list grouped by status */}
                     {quests.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                            No quests yet. Add your first quest above.
-                        </div>
+                        <EmptyState compact icon="📋" title="No quests yet">Add your first quest above.</EmptyState>
                     ) : (
                         <div style={{ display: 'grid', gap: '8px' }}>
                             {QUEST_STATUSES.map(({ key, label, color }) => {

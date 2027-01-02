@@ -3,7 +3,7 @@
 // ============================================================
 
 import React, { useState } from 'react';
-import { useUI } from '../../contexts/index.js';
+import { useHelp } from '../../contexts/index.js';
 import { HELP_BTN_STYLE } from '../common/helpBtnStyle.js';
 import toast from '../../utils/toast.js';
 import { GAME_DATA } from '../../data/configs.js';
@@ -77,7 +77,7 @@ const SKILL_DC_TABLE = [
 ];
 
 const EncounterGuide = () => {
-    const { showHelp } = useUI();
+    const { showHelp } = useHelp();
     const [d20Roll, setD20Roll] = useState(null);
     const [natureRoll, setNatureRoll] = useState(null);
 
@@ -133,13 +133,13 @@ const EncounterGuide = () => {
                 <div style={{ display: 'grid', gap: '6px', marginBottom: '12px' }}>
                     {FILLER_TABLE.map(row => (
                         <div key={row.range} style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '8px 12px', borderRadius: '6px', background: 'var(--input-bg)' }}>
-                            <span style={{ fontWeight: 'bold', color: '#667eea', minWidth: '45px', fontSize: '13px' }}>{row.range}</span>
+                            <span style={{ fontWeight: 'bold', color: 'var(--purple-text)', minWidth: '45px', fontSize: '13px' }}>{row.range}</span>
                             <span style={{ fontSize: '13px' }}>{row.result}</span>
                         </div>
                     ))}
                 </div>
                 <button onClick={rollD20}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
                     🎲 Roll d20
                     {d20Roll !== null && <span style={{ marginLeft: '8px', background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: '10px' }}>{d20Roll}</span>}
                 </button>
@@ -152,7 +152,7 @@ const EncounterGuide = () => {
                     Randomly determine the nature of a wild Pokémon.
                 </p>
                 <button onClick={rollNature}
-                    style={{ padding: '8px 20px', background: 'linear-gradient(135deg, #667eea, #764ba2)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
+                    style={{ padding: '8px 20px', background: 'var(--gradient-purple)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>
                     🎲 Roll Nature
                 </button>
                 {natureRoll && (
@@ -231,7 +231,7 @@ const EncounterGuide = () => {
                             { skill: 'Pokémon Handling', examples: ['10 — Identify Pokémon mood', '15 — Stay mounted on loyal Pokémon in battle', '20 — Calm angry domestic Pokémon', '25 — Calm angry wild Pokémon'] },
                         ].map(({ skill, examples }) => (
                             <div key={skill} style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--input-bg)' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: '4px', color: '#667eea' }}>{skill}</div>
+                                <div style={{ fontWeight: 'bold', fontSize: '13px', marginBottom: '4px', color: 'var(--purple-text)' }}>{skill}</div>
                                 {examples.map((ex, i) => (
                                     <div key={i} style={{ fontSize: '12px', color: 'var(--text-muted)', paddingLeft: '8px' }}>• {ex}</div>
                                 ))}

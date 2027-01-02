@@ -86,7 +86,7 @@ export interface InventoryItem {
 }
 
 export interface SaveData {
-  version: string;
+  version: number;
   trainers: Trainer[];
   activeTrainerId: number;
   inventory: InventoryItem[];

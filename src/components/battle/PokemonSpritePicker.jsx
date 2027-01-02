@@ -11,9 +11,9 @@ import React, { useState } from 'react';
 import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
 
 const hpColor = (current, max) => {
-    if (max <= 0) return '#4caf50';
+    if (max <= 0) return 'var(--hp-high-text)';
     const percent = (current / max) * 100;
-    return percent > 50 ? '#4caf50' : percent > 25 ? '#ff9800' : '#f44336';
+    return percent > 50 ? 'var(--hp-high-text)' : percent > 25 ? 'var(--hp-mid-text)' : 'var(--hp-low-text)';
 };
 
 const SpriteThumb = ({ pokemon, size, faded }) => {
@@ -34,7 +34,7 @@ const SpriteThumb = ({ pokemon, size, faded }) => {
     ) : (
         <div style={{
             width: `${size}px`, height: `${size}px`, borderRadius: '50%', flexShrink: 0,
-            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+            background: 'var(--gradient-purple)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: `${Math.round(size * 0.5)}px`,
             filter: faded ? 'grayscale(1)' : 'none',

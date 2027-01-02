@@ -34,17 +34,17 @@ const OnboardingChecklist = ({ setActiveTab, onClose }) => {
             <div style={{
                 padding: '10px 12px',
                 borderRadius: '8px',
-                background: '#e8f5e9',
+                background: 'var(--tone-green-bg)',
                 border: '1px solid #a5d6a7',
                 fontSize: '13px',
-                color: '#2e7d32',
+                color: 'var(--tone-green-text)',
                 lineHeight: '1.5'
             }}>
                 <div style={{ fontWeight: 700, marginBottom: '6px' }}>✓ All set! You're ready to play.</div>
                 <button
                     onClick={handleDismiss}
                     style={{
-                        background: 'none', border: 'none', color: '#2e7d32',
+                        background: 'none', border: 'none', color: 'var(--tone-green-text)',
                         cursor: 'pointer', fontSize: '13px', padding: '4px 0',
                         textDecoration: 'underline'
                     }}
@@ -60,7 +60,7 @@ const OnboardingChecklist = ({ setActiveTab, onClose }) => {
                     step.done ? (
                         <div key={step.id} style={{
                             padding: '7px 4px', display: 'flex', alignItems: 'center', gap: '8px',
-                            color: '#2e7d32', fontWeight: 600, fontSize: '13px'
+                            color: 'var(--tone-green-text)', fontWeight: 600, fontSize: '13px'
                         }}>
                             <span>✓</span>
                             <span style={{ textDecoration: 'line-through', opacity: 0.7 }}>{step.label}</span>

@@ -84,7 +84,7 @@ class ErrorBoundary extends React.Component {
                             onClick={this.reset}
                             style={{
                                 padding: '8px 18px',
-                                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                background: 'var(--gradient-purple)',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '6px',
@@ -101,7 +101,7 @@ class ErrorBoundary extends React.Component {
                             </summary>
                             <pre style={{
                                 padding: '8px',
-                                background: 'rgba(0,0,0,0.05)',
+                                background: 'var(--bg-secondary)',
                                 borderRadius: '4px',
                                 fontSize: '11px',
                                 overflow: 'auto',
@@ -120,20 +120,20 @@ class ErrorBoundary extends React.Component {
                 <div style={{
                     padding: '40px',
                     textAlign: 'center',
-                    background: '#fff3f3',
+                    background: 'var(--danger-bg)',
                     borderRadius: '15px',
                     margin: '20px',
-                    border: '2px solid #ff6b6b'
+                    border: '2px solid var(--danger-border)'
                 }}>
-                    <h2 style={{ color: '#e53935', marginBottom: '15px' }}>⚠️ Something went wrong</h2>
-                    <p style={{ marginBottom: '15px', color: '#666' }}>
+                    <h2 style={{ color: 'var(--danger-text)', marginBottom: '15px' }}>⚠️ Something went wrong</h2>
+                    <p style={{ marginBottom: '15px', color: 'var(--text-secondary)' }}>
                         The application encountered an error. Your data should be safe in storage.
                     </p>
                     <button
                         onClick={() => window.location.reload()}
                         style={{
                             padding: '10px 20px',
-                            background: '#f5a623',
+                            background: 'var(--poke-orange)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -144,10 +144,10 @@ class ErrorBoundary extends React.Component {
                         🔄 Reload Application
                     </button>
                     <details style={{ marginTop: '20px', textAlign: 'left' }}>
-                        <summary style={{ cursor: 'pointer', color: '#888' }}>Technical Details</summary>
+                        <summary style={{ cursor: 'pointer', color: 'var(--text-muted)' }}>Technical Details</summary>
                         <pre style={{
                             padding: '10px',
-                            background: '#f5f5f5',
+                            background: 'var(--bg-secondary)',
                             borderRadius: '5px',
                             fontSize: '11px',
                             overflow: 'auto',

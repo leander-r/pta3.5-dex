@@ -1,6 +1,6 @@
 {
-  "name": "PTA3 Dex",
-  "short_name": "PTA3 Dex",
+  "name": "PTA3.5 Dex",
+  "short_name": "PTA3.5 Dex",
   "description": "Pokémon Tabletop Adventures 3rd Edition Character Manager",
   "start_url": "./",
   "scope": "./",
@@ -8,6 +8,7 @@
   "background_color": "#1a1a2e",
   "theme_color": "#667eea",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }

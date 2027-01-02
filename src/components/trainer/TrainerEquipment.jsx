@@ -5,8 +5,7 @@
 // daily bonus tracking.
 
 import React, { useState, useMemo } from 'react';
-import { useTrainerContext, useModal, useUI, useData } from '../../contexts/index.js';
-import { useGameData } from '../../contexts/GameDataContext.jsx';
+import { useDetailModal, useHelp, useGameData, useTrainerContext, useData } from '../../contexts/index.js';
 
 const TYPE_COLORS = {
     armor:     '#546e7a',
@@ -31,8 +30,8 @@ const TrainerEquipment = () => {
     const { trainer, equipItem, unequipItem, markBonusUsed, resetDailyBonus } = useTrainerContext();
     const { GAME_DATA } = useGameData();
     const { inventory } = useData();
-    const { showDetail } = useModal();
-    const { showHelp } = useUI();
+    const { showDetail } = useDetailModal();
+    const { showHelp } = useHelp();
     const [collapsed, setCollapsed] = useState(true);
     const [quickEquipValue, setQuickEquipValue] = useState('');
 
@@ -207,7 +206,7 @@ const TrainerEquipment = () => {
                     {/* Quick-equip from item catalog */}
                     {equippableNotEquipped.length > 0 && (
                         <div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
-                            <select
+                            <select aria-label="Item to equip"
                                 value={quickEquipValue}
                                 onChange={(e) => setQuickEquipValue(e.target.value)}
                                 style={{ flex: 1, padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.1)', color: 'white', fontSize: '13px' }}

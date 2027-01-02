@@ -3,11 +3,11 @@
 // ============================================================
 
 import React from 'react';
-import { useModal, useTrainerContext, useGameData } from '../../contexts/index.js';
+import { useDetailModal, useModal, useGameData, useTrainerContext } from '../../contexts/index.js';
 import useModalKeyboard from '../../hooks/useModalKeyboard.js';
 import { getActualStats, calculatePokemonHP } from '../../utils/dataUtils.js';
 import { getTypeColor } from '../../utils/typeUtils.js';
-import { getPokemonDisplayImage } from '../../utils/pokemonSprite.js';
+import { getPokemonDisplayImage, SHINY_RING, shinySparkleStyle } from '../../utils/pokemonSprite.js';
 
 const STAT_LABELS = {
     hp: 'HP', atk: 'ATK', def: 'DEF', satk: 'SATK', sdef: 'SDEF', spd: 'SPD'
@@ -15,7 +15,8 @@ const STAT_LABELS = {
 const STAT_KEYS = ['hp', 'atk', 'def', 'satk', 'sdef', 'spd'];
 
 const ComparisonModal = () => {
-    const { showComparisonModal, comparisonIds, closeComparison, showDetail } = useModal();
+    const { showComparisonModal, comparisonIds, closeComparison } = useModal();
+    const { showDetail } = useDetailModal();
     const { pokemon: allPokemon } = useTrainerContext();
     const { GAME_DATA: gameData } = useGameData();
 
@@ -52,7 +53,12 @@ const ComparisonModal = () => {
                     {(() => {
                         const img = getPokemonDisplayImage(pok);
                         return img
-                            ? <img src={img} alt="" style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${primaryColor}`, marginBottom: '8px' }} />
+                            ? (
+                                <div style={{ position: 'relative', width: '64px', margin: '0 auto 8px' }}>
+                                    <img src={img} alt="" style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: `3px solid ${primaryColor}`, display: 'block', boxShadow: pok.isShiny ? SHINY_RING : undefined }} />
+                                    {pok.isShiny && <span role="img" aria-label="Shiny" style={shinySparkleStyle('-2px', '15px')}>✨</span>}
+                                </div>
+                            )
                             : <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: `linear-gradient(135deg, ${primaryColor}, #764ba2)`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', fontSize: '28px' }}>🔴</div>;
                     })()}
                     <div style={{ fontWeight: 'bold', fontSize: '18px', color: 'var(--text-primary)' }}>
@@ -97,7 +103,7 @@ const ComparisonModal = () => {
                                     <div style={{
                                         width: `${(val / maxVal) * 100}%`,
                                         height: '100%',
-                                        background: isHigher ? '#4caf50' : isEqual ? '#667eea' : 'var(--border-medium)',
+                                        background: isHigher ? '#4caf50' : isEqual ? '#5a67d8' : 'var(--border-medium)',
                                         borderRadius: '3px',
                                         transition: 'width 0.3s ease'
                                     }} />
@@ -179,6 +185,7 @@ const ComparisonModal = () => {
                     </h2>
                     <button
                         onClick={closeComparison}
+                        className="modal-close-btn modal-close-btn-dark"
                         aria-label="Close modal"
                         title="Close"
                         style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer', color: 'var(--text-primary)', lineHeight: 1 }}

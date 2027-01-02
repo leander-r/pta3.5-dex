@@ -1,7 +1,7 @@
 // ============================================================
 // PokemonCard Component Tests (focused subset)
 // ============================================================
-// PokemonCard is ~2500 lines covering many editor panels; this file does not
+// PokemonCard's editor spans several tab files; this file does not
 // attempt exhaustive coverage. It focuses on: collapsed-tile rendering,
 // expand-to-edit, the Stats/Moves tab readouts, and a regression test for
 // a real bug found while writing these tests (see below).
@@ -10,14 +10,17 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import PokemonCard from '../PokemonCard.jsx';
-import { useGameData, useModal, usePokemonContext, useUI } from '../../../contexts/index.js';
+import { useGameData, usePokedex, useModal, useConfirmModal, useDetailModal, usePokemonContext, useHelp } from '../../../contexts/index.js';
 import { MAX_TOTAL_MOVES } from '../../../data/constants.js';
 
 vi.mock('../../../contexts/index.js', () => ({
     useGameData: vi.fn(),
+    usePokedex: vi.fn(),
     useModal: vi.fn(),
+    useConfirmModal: vi.fn(),
+    useDetailModal: vi.fn(),
     usePokemonContext: vi.fn(),
-    useUI: vi.fn(),
+    useHelp: vi.fn(),
 }));
 
 const GAME_DATA = { natures: { Hardy: {} }, items: {}, moves: {} };
@@ -38,20 +41,20 @@ const BASE_POKEMON = {
 let updatePokemon, restorePokemon, deletePokemon, setEditing, applySpeciesToPokemon;
 
 function renderCard({ pokedex = [], ...props } = {}) {
-    useGameData.mockReturnValue({
-        pokedex, pokedexLoading: false, GAME_DATA,
-        customSpecies: [], setCustomSpecies: vi.fn(), customMoves: [],
-    });
+    useGameData.mockReturnValue({ GAME_DATA, customMoves: [] });
+    usePokedex.mockReturnValue({ pokedex, pokedexLoading: false, customSpecies: [], setCustomSpecies: vi.fn() });
+    useConfirmModal.mockReturnValue({ showConfirm: vi.fn() });
+    useDetailModal.mockReturnValue({ showDetail: vi.fn() });
     useModal.mockReturnValue({
-        showDetail: vi.fn(), setShowCustomSpeciesModal: vi.fn(), setEditingCustomSpeciesId: vi.fn(),
-        setShowMoveLearnModal: vi.fn(), setMoveLearnData: vi.fn(), showConfirm: vi.fn(), openCustomMoveModal: vi.fn(),
+        setShowCustomSpeciesModal: vi.fn(), setEditingCustomSpeciesId: vi.fn(),
+        setShowMoveLearnModal: vi.fn(), setMoveLearnData: vi.fn(), openCustomMoveModal: vi.fn(),
     });
     applySpeciesToPokemon = vi.fn();
     usePokemonContext.mockReturnValue({
         getEvolutionOptions: () => ({ canEvolve: [], canDevolve: null }),
         applySpeciesToPokemon,
     });
-    useUI.mockReturnValue({ showHelp: vi.fn() });
+    useHelp.mockReturnValue({ showHelp: vi.fn() });
 
     updatePokemon = vi.fn();
     restorePokemon = vi.fn();
@@ -100,14 +103,17 @@ describe('collapsed tile', () => {
 
 describe('expanded / editing view', () => {
     function renderEditing(props = {}) {
-        return renderCard({ isEditing: true, ...props });
+        const view = renderCard({ isEditing: true, ...props });
+        // Cards open on the tab used last, which may be from an earlier test
+        fireEvent.click(screen.getByRole('tab', { name: 'info' }));
+        return view;
     }
 
     it('renders the edit tabs and defaults to the info tab', () => {
         renderEditing();
         expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
         ['info', 'stats', 'moves', 'skills', 'evolution'].forEach(tab => {
-            expect(screen.getByRole('button', { name: tab })).toBeInTheDocument();
+            expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument();
         });
     });
 
@@ -126,20 +132,20 @@ describe('expanded / editing view', () => {
 
     it('Stats tab shows the fixed species Max HP (no allocation UI)', () => {
         renderEditing();
-        fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
         const maxHpTile = screen.getByText('Max HP').closest('.detail-tile');
         expect(within(maxHpTile).getByText('35')).toBeInTheDocument();
     });
 
     it('Moves tab shows the move count against the 6-move cap', () => {
         renderEditing();
-        fireEvent.click(screen.getByRole('button', { name: 'moves' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'moves' }));
         expect(screen.getByText(`Moves: 2/${MAX_TOTAL_MOVES} (single pool)`)).toBeInTheDocument();
     });
 
     // Regression test: the Info tab's inline species-search dropdown used to
     // reimplement species/ability/move application itself instead of delegating to
-    // PokemonContext.applySpeciesToPokemon (the function RegionalFormModal uses) — and
+    // PokemonContext.applySpeciesToPokemon — and
     // had diverged: it never set pokemon.ability (the field actually rendered
     // elsewhere), only an unused pokemon.abilities/availableAbilities shape. Pin that
     // picking a species from this dropdown now goes through the one real code path.
@@ -182,21 +188,21 @@ describe('expanded / editing view', () => {
     describe('Current HP controls (regression: must call updatePokemon with ONE argument)', () => {
         it('−1 HP increases currentDamage by 1', () => {
             renderEditing();
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Take 1 damage'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 1 });
         });
 
         it('+1 HP (heal) decreases currentDamage by 1, floored at 0', () => {
             renderEditing({ pokemon: { ...BASE_POKEMON, currentDamage: 1 } });
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Heal 1 HP'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 0 });
         });
 
         it('Full heal sets currentDamage to 0', () => {
             renderEditing({ pokemon: { ...BASE_POKEMON, currentDamage: 20 } });
-            fireEvent.click(screen.getByRole('button', { name: 'stats' }));
+            fireEvent.click(screen.getByRole('tab', { name: 'stats' }));
             fireEvent.click(screen.getByTitle('Full heal'));
             expect(updatePokemon).toHaveBeenCalledWith({ currentDamage: 0 });
         });

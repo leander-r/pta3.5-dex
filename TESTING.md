@@ -61,8 +61,8 @@ When you add a feature, add tests in the same PR, placed by what changed:
 | A new nav tab or app-shell affordance | Also extend `e2e/smoke.spec.js` with one shallow `@smoke`-tagged check |
 
 **Mocking sibling contexts in a context-provider test** (testing `TrainerContext`/
-`PokemonContext` themselves): they call `useGameData()` / `useUI()` / `useModal()` /
-`useData()`. Don't pull in the *real* providers (they do network fetches and IndexedDB).
+`PokemonContext` themselves): they call `useGameData()` / `usePokedex()` /
+`useUI()` / `useModal()` / `useConfirmModal()` / `useData()`. Don't pull in the *real* providers (they do network fetches and IndexedDB).
 Instead `vi.mock` the sibling context module with either a static object (if the test
 never needs it to change) or a tiny stateful stand-in built with
 `createContext`/`useState` (if the code under test reads *and* writes that state — see
@@ -104,12 +104,11 @@ files, 37 e2e tests / 6 files):
 - **Well covered (logic):** `utils/dataUtils.js`, `utils/dataMigration.js` (incl.
   `capImportedPayloadSizes`), `utils/inventoryUtils.js`, `utils/exportUtils.js`,
   `utils/discordEmbeds.js`, `utils/typeUtils.js`, `utils/storageUtils.js`,
-  `hooks/useInventory.js`, `hooks/useDiceRoller.js`, `contexts/TrainerContext.jsx`,
-  `contexts/PokemonContext.jsx`.
+  `utils/pokemonSprite.js`, `contexts/TrainerContext.jsx`, `contexts/PokemonContext.jsx`.
 - **Covered (components):** `ConfirmModal`, `ErrorBoundary`, `CombatStagesPanel`,
   `TypeMatchupDisplay`, `TrainerStats`, `TrainerSkills`, `TrainerClasses`,
-  `MoveLearnModal`, `CustomFeatureModal`, `PokemonCard` (focused subset — it's ~2500
-  lines; the evolution edit panel and move/held-item browsers are not unit-tested, only
+  `MoveLearnModal`, `CustomFeatureModal`, `PokemonTab` (re-render isolation only), `PokemonCard`
+  (focused subset; the evolution edit panel and move/held-item browsers are not unit-tested, only
   smoke-checked via `e2e/pokemon.spec.js`).
 - **Covered (e2e):** app shell navigation (`smoke.spec.js`), Trainer and Pokémon Team
   flows, Inventory (add/expand/remove an item), GM Tools (all 8 sub-sections navigate +
@@ -165,7 +164,7 @@ bugs — each now fixed with a regression test pinning the correct behavior:
    `capImportedPayloadSizes`.
 7. **`PokemonCard.jsx` species dropdown**: the Info tab's inline species-search
    dropdown reimplemented species/ability/move application independently of
-   `PokemonContext.applySpeciesToPokemon` (the function `RegionalFormModal` uses), and
+   `PokemonContext.applySpeciesToPokemon` (the function that also handles regional forms), and
    had diverged — it wrote an `abilities`/`availableAbilities` shape nothing in the
    file ever reads, and never set `pokemon.ability` (the field the Info tab's ability
    dropdown actually uses), so picking a species from this specific dropdown silently
